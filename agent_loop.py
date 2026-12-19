@@ -37,8 +37,6 @@ class Endpoint(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         requests = self.server.trace
         requests.append(body)
-        case = getattr(self.server, "case", "read")
-        returned = feedback(body)
         if not hasattr(self.server, "case"):
             print(self.path, len(requests), len(body["messages"]))
         self.send_response(200)
@@ -52,6 +50,17 @@ class Endpoint(BaseHTTPRequestHandler):
         emit("message_start", message=dict(id=f"msg_{len(requests)}", type="message",
              role="assistant", model=body["model"], content=[], stop_reason=None,
              stop_sequence=None, usage=dict(input_tokens=1, output_tokens=0)))
+        block, delta, stop = self.reply(requests)
+        emit("content_block_start", index=0, content_block=block)
+        emit("content_block_delta", index=0, delta=delta)
+        emit("content_block_stop", index=0)
+        emit("message_delta", delta=dict(stop_reason=stop, stop_sequence=None), usage=dict(output_tokens=1))
+        emit("message_stop")
+
+    def reply(self, requests):
+        body = requests[-1]
+        case = getattr(self.server, "case", "read")
+        returned = feedback(body)
         # Script only model decisions. Harness owns the loop and tool execution.
         first_call = len(requests) == 1 and case != "direct"
         repair = case == "repair" and len(requests) == 2 and any(
@@ -67,11 +76,7 @@ class Endpoint(BaseHTTPRequestHandler):
             block = dict(type="text", text="")
             match = re.search(r'V[0-9]+-[a-f0-9]{16}', str(returned))
             delta = dict(type="text_delta", text=match.group() if match else "missing")
-        emit("content_block_start", index=0, content_block=block)
-        emit("content_block_delta", index=0, delta=delta)
-        emit("content_block_stop", index=0)
-        emit("message_delta", delta=dict(stop_reason=stop, stop_sequence=None), usage=dict(output_tokens=1))
-        emit("message_stop")
+        return block, delta, stop
 
 
 def run_case(case, work, home):

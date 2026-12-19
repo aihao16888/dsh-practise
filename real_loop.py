@@ -56,13 +56,7 @@ class Relay(BaseHTTPRequestHandler):
         body = json.loads(raw)
         if body.get("model") != MODEL:
             return self.send_error(400, "Unexpected model")
-        if not s.trace:
-            print("模型", MODEL, "| 可选工具", ", ".join(t["name"] for t in body.get("tools", [])), flush=True)
-        summary = summarize(body, s.marker)
-        s.trace.append(summary)
-        count, results, seen = summary
-        print(f"请求 {len(s.trace)} | 消息 {count} | 历史工具结果 {list(results)} | 标识可见 {seen}",
-              flush=True)
+        s.observe(body)
         headers = {"content-type": "application/json", "x-api-key": s.key,
                    "anthropic-version": self.headers.get("anthropic-version", "2023-06-01")}
         conn = s.connect()
@@ -115,29 +109,52 @@ def verify(result, trace, marker):
     return all(checks.values())
 
 
-def run(key, offline=None):
-    with TemporaryDirectory() as temp, serve(Relay) as proxy:
-        work = Path(temp) / "work"
-        work.mkdir()
-        proxy.marker = "V2-" + secrets.token_hex(8)
-        proxy.trace = []
+@contextmanager
+def relay(key, offline, observe):
+    """One observer per experiment. Only the relay receives the upstream key."""
+    with serve(Relay) as proxy:
+        proxy.observe = observe
         proxy.key, proxy.token = key, secrets.token_hex(32)
         proxy.route = "/anthropic/v1/messages"
         proxy.connect = lambda: http.client.HTTPSConnection("api.deepseek.com", timeout=90)
         if offline is not None:
             proxy.route = "/v1/messages"
             proxy.connect = lambda: http.client.HTTPConnection("127.0.0.1", offline, timeout=10)
+        yield proxy
+
+
+def runtime(proxy, work, home, profile="sdk"):
+    return DeepSeekHarness(cwd=str(work), runtime_cwd=str(work),
+                           dsh_home=str(home), profile=profile,
+                           provider="deepseek-official", model=MODEL,
+                           base_url=f"http://127.0.0.1:{proxy.server_port}",
+                           api_key=proxy.token, request_timeout_seconds=180)
+
+
+def run(key, offline=None):
+    marker = "V2-" + secrets.token_hex(8)
+    trace = []
+
+    def observe(body):
+        if not trace:
+            print("模型", MODEL, "| 可选工具", ", ".join(t["name"] for t in body.get("tools", [])), flush=True)
+        summary = summarize(body, marker)
+        trace.append(summary)
+        count, results, seen = summary
+        print(f"请求 {len(trace)} | 消息 {count} | 历史工具结果 {list(results)} | 标识可见 {seen}",
+              flush=True)
+
+    with TemporaryDirectory() as temp, relay(key, offline, observe) as proxy:
+        work = Path(temp) / "work"
+        work.mkdir()
         metadata = {"project": "Echo", "purpose": "输出输入文本", "entry": "echo.py",
-                    "build": proxy.marker}
+                    "build": marker}
         (work / "versions.json").write_text(json.dumps(metadata), encoding="utf-8")
         (work / "echo.py").write_text("print(input())\n", encoding="utf-8")
         print("任务", PROMPT, flush=True)
-        with DeepSeekHarness(cwd=str(work), runtime_cwd=str(work),
-                             dsh_home=str(Path(temp) / "home"), provider="deepseek-official", model=MODEL,
-                             base_url=f"http://127.0.0.1:{proxy.server_port}",
-                             api_key=proxy.token, request_timeout_seconds=180) as harness:
+        with runtime(proxy, work, Path(temp) / "home") as harness:
             result = harness.run(PROMPT)
-        passed = verify(result, proxy.trace, proxy.marker)
+        passed = verify(result, trace, marker)
         if offline is None:
             print(result.final_response or "无最终回答")
         return passed
