@@ -55,3 +55,31 @@ python3 -m venv .venv
 **失败对照**：把工具入参 file_path 改成 path 时，读文件返回参数错误。模拟端随后返回 missing，任务仍显示 completed。检查结果内容才能识别这次失败。
 
 本实验验证工具结果回填。模型选工具的决定由脚本指定，真实模型能否自主选中 read 仍待单独验证。
+
+## 第一章 · 01B 官方模型如何获取项目资料
+
+沿用上面的 Python 环境。在仓库根目录执行 `python real_loop.py` 可离线复用 01 的模拟端。离线端只返回标识，用来检查通信和证据关联，不评价 Markdown。
+
+在 Mac 的 zsh 中执行以下命令进行真实实验。使用官方 deepseek-flash，可能发生多次计费请求。密钥只在子 shell 中输入，不写入仓库。已有环境变量时直接执行最后的 Python 命令。
+
+```zsh
+(
+  read -rs 'DEEPSEEK_API_KEY?DeepSeek API Key: '
+  echo
+  export DEEPSEEK_API_KEY
+  python real_loop.py --live
+)
+```
+
+### 观察一次 run 怎样产生多个步骤
+
+脚本创建临时 Echo 项目，里面只有 echo.py 与 versions.json。任务要求生成 Markdown 项目说明，未指定工具或文件名。运行时可以自行选择工具。工作目录和 Harness home 是临时目录，不能替代系统沙箱。请在无敏感资料的隔离环境运行。官方服务会收到模型请求及工具返回的上下文。
+
+1. 先读 run 和 PROMPT。随机构建标识只写入项目资料。第一次 messages 应看不到它。
+2. Relay 只监听本机，实时打印请求摘要。真实模式经 HTTPS 转发到官方 Anthropic 兼容接口。每次请求的历史工具结果可能重复出现，不能据此累计执行次数。
+3. verify 在运行结束后按 SDK 事件顺序回放步骤。用 tool/call 的 callId 关联 tool/result 的 toolCallId，再匹配后续请求中的 tool_use_id。观察哪个工具带回了标识。
+4. PASS 要求首轮消息不含标识、匹配的成功工具结果带着标识进入后续请求、回答含标识且正常结束。人工核对 Markdown 是否准确描述 Echo 和 echo.py。completed 只说明本轮结束。若模型未调用工具或证据不全，脚本返回非零。
+
+对照练习：在本地临时将 summarize 中的 results 返回值替换为 {}。即使工具成功、答案正确，关联验证也应失败。这模拟丢失观测证据，并未改变模型输入。
+
+源码对照：[SDK 入口](https://github.com/deepseek-ai/deepseek-harness/blob/master/python/sdk/src/deepseek_harness/api.py) 的 run 发起任务。[Runtime](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-loop/src/agent.ts) 搜索 step/start、this.step 和 toolCalls.length，跟踪一次步骤如何执行以及没有工具调用时的完成分支。链接指向上游 master，具体行为以本仓库锁定的 0.3.0rc2 运行记录为准。
