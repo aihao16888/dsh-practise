@@ -18,11 +18,28 @@ Nexus 是用 Python 系统学习 DeepSeek Harness 的公开实践项目。用模
 
 在 test 分支的仓库根目录执行。验证环境为 Python 3.12，SDK 和配套运行时均为 0.3.0rc2。只需本机回环端口，无需配置模型密钥。
 
+### Mac 本地运行
+
+如果已经克隆仓库，在项目根目录运行 `git switch test` 和 `git pull --ff-only origin test`。首次下载可执行：
+
+```bash
+git clone -b test https://github.com/aihao16888/nexus.git
+cd nexus
+```
+
+确认 `python3 --version`，推荐使用 Python 3.12。首次运行时创建虚拟环境并安装 [requirements.txt](requirements.txt) 声明的 SDK。pip 会自动安装配套运行时。
+
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install deepseek-harness-sdk==0.3.0rc2
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python agent_loop.py
 ```
+
+以后在项目根目录直接执行 `.venv/bin/python agent_loop.py`。依赖文件更新时重新执行安装命令。若已经激活独立的 nexus Conda 环境，可直接使用 `python -m pip install -r requirements.txt` 和 `python agent_loop.py`，无需再建 .venv。
+
+### 调试
+
+在 IDE 中选择项目的 `.venv/bin/python` 或已安装依赖的 Conda 解释器。可在 `requests.append(body)` 打断点，对比两次 `body["messages"]`。也可以在 `first, second = server.trace` 的下一行停下，查看 first、second 和 result.events，避开请求超时。
 
 先读 [agent_loop.py](agent_loop.py) 的 main，再读 Endpoint.do_POST。main 每次生成带随机码的版本表，调用一次 harness.run。Endpoint 模拟模型，第一轮固定请求 read，第二轮从收到的消息中提取版本和校验码。SDK、运行时和文件读取均实际执行。
 
