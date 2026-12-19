@@ -2,19 +2,18 @@
 
 Nexus 是用 Python 系统学习 DeepSeek Harness 的公开实践项目。用模拟业务任务观察运行过程，再依据实验结果设计面向业务系统的 Agent 服务。
 
-## 第一个问题
+## 第一章 · 谁决定 Agent 继续还是结束？
 
-用户只给出文件编号，助手怎样得到一条只有文件里才有的版本记录？
+同一个问题，Python 只调用一次 `harness.run()`。如果模型直接回答、要求读文件、传入错误参数，Harness 各自会做什么？
 
-第一轮实验用 Python SDK 发起一次任务。每次运行都生成一份带随机校验码的模拟版本表。沿同一次会话依次检查工具调用、对应结果、后续模型输入、最终回答和结束事件。看不到的环节标为待验证。
-
-实验代码与运行方法见 [test 分支](https://github.com/aihao16888/nexus/tree/test)。后续依次研究同会话追问、重启恢复和异常处理。
+1. **01A 对照实验**。先预测每组会请求几次模型，再运行 `python agent_loop.py --compare`。用固定的模型响应研究运行时的控制流程，无需密钥。
+2. **01B 真实任务**。运行 `python real_loop.py --live`，让官方模型自己选择工具生成项目说明。用 01A 的判断方法解释这次执行。需要密钥，按用量计费。
 
 ## 公开材料范围
 
 只使用合成数据。凭据、原始会话、个人配置和真实业务材料留在本地。发布实验结论时注明版本、复现步骤和证据缺口。
 
-## 实验 01 · 工具结果怎样进入下一次模型请求
+## 第一章 · 01A 同一个问题的四条执行路径
 
 在 test 分支的仓库根目录执行。验证环境为 Python 3.12，SDK 和配套运行时均为 0.3.0rc2。只需本机回环端口，无需配置模型密钥。
 
@@ -32,33 +31,52 @@ cd nexus
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python agent_loop.py
+.venv/bin/python agent_loop.py --compare
 ```
 
-以后在项目根目录直接执行 `.venv/bin/python agent_loop.py`。依赖文件更新时重新执行安装命令。若已经激活独立的 nexus Conda 环境，可直接使用 `python -m pip install -r requirements.txt` 和 `python agent_loop.py`，无需再建 .venv。
+若已激活安装了依赖的 Conda 环境，执行 `python agent_loop.py --compare` 即可。不加 `--compare` 时只跑 B 组，输出六项检查。
 
-### 调试
+### 先预测，再看运行结果
 
-在 IDE 中选择项目的 `.venv/bin/python` 或已安装依赖的 Conda 解释器。可在 `requests.append(body)` 打断点，对比两次 `body["messages"]`。也可以在 `first, second = server.trace` 的下一行停下，查看 first、second 和 result.events，避开请求超时。
+同一份 `versions.json` 中保存一个随机值。四组都使用同一句提问、同一份文件，每组启动独立会话。只有模拟模型的回答策略不同。SDK、Runtime、工具参数校验和文件读取都真实执行。
 
-先读 [agent_loop.py](agent_loop.py) 的 main，再读 Endpoint.do_POST。main 每次生成带随机码的版本表，调用一次 harness.run。Endpoint 模拟模型，第一轮固定请求 read，第二轮从收到的消息中提取版本和校验码。SDK、运行时和文件读取均实际执行。
+先想两个问题。模型看见 `read` 就会执行它吗？如果工具参数错了，谁决定再试一次？
 
-| 观察点 | 本次结果 |
-|---|---|
-| 第一次请求 | 1 条消息，包含 read 工具定义，未携带随机码 |
-| 工具执行 | tool/call 与 tool/result 通过同一 callId 关联，结果包含随机码 |
-| 第二次请求 | 3 条消息，最后一条含对应的 tool_result 和随机码 |
-| 结束 | 答案与文件匹配，收到 turn/end，状态为 completed |
+| 组别 | 模拟模型的行为 | 实测请求数 / Step 数 | 工具调用数 | 结束原因 | 答案命中随机值 |
+|---|---|---|---|---|---|
+| A | 直接回答 missing | 1 / 1 | 0 | completed | 否 |
+| B | 请求 read，参数为 file_path，随后回答 | 2 / 2 | 1 | completed | 是 |
+| C | 把参数写成 path，收到错误后回答 missing | 2 / 2 | 1 | completed | 否 |
+| D | 先传 path，收到错误后改为 file_path 再请求 read | 3 / 3 | 2 | completed | 是 |
 
-六项检查全部通过时退出码为 0。脚本只打印请求路径、请求序号、消息数和检查结论。
+**A 与 B 看工具选择。** 两组第一次请求都提供 read。A 的模型回复里没有工具调用，Harness 没有读文件。B 的模型发出调用，Harness 执行并将结果带入下一次请求。
 
-**失败对照**：把工具入参 file_path 改成 path 时，读文件返回参数错误。模拟端随后返回 missing，任务仍显示 completed。检查结果内容才能识别这次失败。
+**C 与 D 看谁决定重试。** 两组的第一个调用都在参数校验时失败，都将错误送入第二次请求。只有 D 的第二次模型响应发出新的工具调用。第一条 ID 对应错误，第二条 ID 对应成功。这次修正由模拟模型明确提出。这里研究的是参数错误后的再次调用，网络请求重试另有机制。
 
-本实验验证工具结果回填。模型选工具的决定由脚本指定，真实模型能否自主选中 read 仍待单独验证。
+```mermaid
+flowchart TD
+    A["C 和 D 第一次都传 path"] --> B["Harness 返回 INVALID_ARGS"]
+    B --> C["第二次模型请求带上错误结果"]
+    C --> D{"模型又发出工具调用吗？"}
+    D -->|C 组没有| E["回答 missing，结束"]
+    D -->|D 组有| F["用新调用 ID 传入 file_path"]
+    F --> G["第三次请求带上读取结果"]
+    G --> H["回答正确，结束"]
+    style C fill:#FFF1C2,stroke:#BA6B00,color:#222
+    style D fill:#FFD18B,stroke:#BA6B00,color:#222
+```
+
+**B 和 C 看任务是否成功。** 步数相同、结束原因相同，答案却不同。判断是否完成用户要求，需要核对文件真值。对照实验退出码为 0 表示四组行为符合预期，包括 A 和 C 没有答对。
+
+### 对照代码找原因
+
+先看 [agent_loop.py](agent_loop.py) 的 `run_case`，找到唯一一次 `harness.run`。再看 `Endpoint.do_POST`，它只响应收到的请求。最后看 `check_case` 如何把 SDK 事件与下一次 HTTP 请求中的工具结果按 ID、内容和错误状态配对。终端按步骤回放，四组都检查请求数和步骤数，实际应用中两者可能因重试而不同。
+
+沿着官方 [step 的返回值](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/core/agent-loop/src/agent.ts#L568-L579) 往上追到 [turn 的退出条件](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/core/agent-loop/src/agent.ts#L357-L384)。正常路径下，没有工具调用时 step 返回 completed。工具批次没有要求结束时，step 返回 null，外层循环继续。即使 step 已完成，turn 还要检查是否有等待处理的下一步输入。[下一次请求组装](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/core/agent-loop/src/agent.ts#L710-L725) 从会话取出消息。源码链接用于理解机制，实测数据来自仓库锁定的 SDK 与运行时。
 
 ## 第一章 · 01B 官方模型如何获取项目资料
 
-沿用上面的 Python 环境。在仓库根目录执行 `python real_loop.py` 可离线复用 01 的模拟端。离线端只返回标识，用来检查通信和证据关联，不评价 Markdown。
+沿用上面的 Python 环境。在仓库根目录执行 `python real_loop.py` 可离线复用 01A 的模拟端。离线端只返回标识，用来检查通信和证据关联，不评价 Markdown。
 
 在 Mac 的 zsh 中执行以下命令进行真实实验。使用官方 deepseek-flash，可能发生多次计费请求。密钥只在子 shell 中输入，不写入仓库。已有环境变量时直接执行最后的 Python 命令。
 
