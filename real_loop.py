@@ -40,7 +40,7 @@ def summarize(body, marker):
                 if isinstance(b, dict) and b.get("type") == "tool_result":
                     results[b["tool_use_id"]] = (
                         not b.get("is_error") and marker in str(b.get("content")))
-    return len(messages), results, marker in str(messages)
+    return len(messages), results, marker in str(body)
 
 
 class Relay(BaseHTTPRequestHandler):
@@ -53,7 +53,12 @@ class Relay(BaseHTTPRequestHandler):
         if self.path != "/v1/messages" or self.headers.get("x-api-key") != s.token:
             return self.send_error(403)
         raw = self.rfile.read(int(self.headers["Content-Length"]))
-        summary = summarize(json.loads(raw), s.marker)
+        body = json.loads(raw)
+        if body.get("model") != MODEL:
+            return self.send_error(400, "Unexpected model")
+        if not s.trace:
+            print("模型", MODEL, "| 可选工具", ", ".join(t["name"] for t in body.get("tools", [])), flush=True)
+        summary = summarize(body, s.marker)
         s.trace.append(summary)
         count, results, seen = summary
         print(f"请求 {len(s.trace)} | 消息 {count} | 历史工具结果 {list(results)} | 标识可见 {seen}",
@@ -64,6 +69,7 @@ class Relay(BaseHTTPRequestHandler):
         try:
             conn.request("POST", s.route, raw, headers)
             response = conn.getresponse()
+            print("上游 HTTP", response.status, flush=True)
             self.send_response(response.status)
             self.send_header("Content-Type", response.getheader("Content-Type", "text/event-stream"))
             self.end_headers()
@@ -75,9 +81,13 @@ class Relay(BaseHTTPRequestHandler):
 
 def verify(result, trace, marker):
     calls, successful = set(), set()
+    ended = False
     for event in result.events:
         kind, data = event["type"], event["data"]
-        if kind in ("step/start", "step/end", "turn/end"):
+        if kind == "turn/end":
+            ended = data.get("reason", {}).get("kind") == "completed"
+            print(kind, data.get("reason", {}).get("kind"))
+        elif kind in ("step/start", "step/end", "assistant/message"):
             print(kind, data.get("step", ""))
         elif kind == "tool/call":
             calls.add(data["callId"])
@@ -86,16 +96,23 @@ def verify(result, trace, marker):
             msg = data["message"]
             cid = msg["toolCallId"]
             found = marker in str(msg["content"])
-            if cid in calls and found and not msg.get("isError"):
+            if cid and cid in calls and found and not msg.get("isError"):
                 successful.add(cid)
             print("返回", cid, "包含标识", found)
-    linked = any(ok and cid in successful for _, results, _ in trace[1:]
-                 for cid, ok in results.items())
+    linked = {cid for _, results, _ in trace[1:] for cid, ok in results.items()
+              if ok and cid in successful}
     answer = result.final_response or ""
-    print("结束", result.finish_reason, "| 同一调用结果已回填", linked,
-          "| 答案含标识", marker in answer)
-    return bool(trace and not trace[0][2] and linked and marker in answer
-                and result.finish_reason == "completed")
+    print("结束", result.finish_reason, "| 回填匹配 ID", sorted(linked))
+    checks = {
+        "首次请求不含构建标识": bool(trace) and not trace[0][2],
+        "成功工具结果包含标识": bool(successful),
+        "同一调用结果进入后续请求": bool(linked),
+        "回答包含标识": marker in answer,
+        "收到正常结束事件": ended and result.finish_reason == "completed",
+    }
+    for label, ok in checks.items():
+        print("PASS" if ok else "FAIL", label)
+    return all(checks.values())
 
 
 def run(key, offline=None):
@@ -114,8 +131,9 @@ def run(key, offline=None):
                     "build": proxy.marker}
         (work / "versions.json").write_text(json.dumps(metadata), encoding="utf-8")
         (work / "echo.py").write_text("print(input())\n", encoding="utf-8")
+        print("任务", PROMPT, flush=True)
         with DeepSeekHarness(cwd=str(work), runtime_cwd=str(work),
-                             dsh_home=str(Path(temp) / "home"), model=MODEL,
+                             dsh_home=str(Path(temp) / "home"), provider="deepseek-official", model=MODEL,
                              base_url=f"http://127.0.0.1:{proxy.server_port}",
                              api_key=proxy.token, request_timeout_seconds=180) as harness:
             result = harness.run(PROMPT)

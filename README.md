@@ -75,11 +75,49 @@ python3 -m venv .venv
 
 脚本创建临时 Echo 项目，里面只有 echo.py 与 versions.json。任务要求生成 Markdown 项目说明，未指定工具或文件名。运行时可以自行选择工具。工作目录和 Harness home 是临时目录，不能替代系统沙箱。请在无敏感资料的隔离环境运行。官方服务会收到模型请求及工具返回的上下文。
 
-1. 先读 run 和 PROMPT。随机构建标识只写入项目资料。第一次 messages 应看不到它。
+1. 先读 run 和 PROMPT。随机构建标识只写入项目资料。第一次请求 应看不到它。
 2. Relay 只监听本机，实时打印请求摘要。真实模式经 HTTPS 转发到官方 Anthropic 兼容接口。每次请求的历史工具结果可能重复出现，不能据此累计执行次数。
 3. verify 在运行结束后按 SDK 事件顺序回放步骤。用 tool/call 的 callId 关联 tool/result 的 toolCallId，再匹配后续请求中的 tool_use_id。观察哪个工具带回了标识。
-4. PASS 要求首轮消息不含标识、匹配的成功工具结果带着标识进入后续请求、回答含标识且正常结束。人工核对 Markdown 是否准确描述 Echo 和 echo.py。completed 只说明本轮结束。若模型未调用工具或证据不全，脚本返回非零。
+4. PASS 要求首次请求不含标识、匹配的成功工具结果带着标识进入后续请求、回答含标识且正常结束。人工核对 Markdown 是否准确描述 Echo 和 echo.py。completed 只说明本轮结束。若模型未调用工具或证据不全，脚本返回非零。
 
 对照练习：在本地临时将 summarize 中的 results 返回值替换为 {}。即使工具成功、答案正确，关联验证也应失败。这模拟丢失观测证据，并未改变模型输入。
 
 源码对照：[SDK 入口](https://github.com/deepseek-ai/deepseek-harness/blob/master/python/sdk/src/deepseek_harness/api.py) 的 run 发起任务。[Runtime](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-loop/src/agent.ts) 搜索 step/start、this.step 和 toolCalls.length，跟踪一次步骤如何执行以及没有工具调用时的完成分支。链接指向上游 master，具体行为以本仓库锁定的 0.3.0rc2 运行记录为准。
+
+### 请求与事件怎样对应
+
+```mermaid
+sequenceDiagram
+    participant N as Nexus · real_loop.py
+    participant H as Harness Runtime
+    participant R as 本地观察服务
+    participant M as DeepSeek 官方模型
+    N->>H: 调用一次 run
+    loop 每次模型请求
+        H->>R: 消息与可选工具
+        R->>M: 记录摘要并原样转发请求体
+        M-->>R: 流式响应
+        R-->>H: 原样转发响应体
+        alt 模型要求执行工具
+            H->>H: 执行工具并记录结果，判断是否继续
+        else 模型给出最终回答
+            H->>H: 检查待处理消息与结束条件
+        end
+    end
+    H-->>N: 执行事件与最终回答
+```
+
+01B 实时显示请求摘要和首次可选工具，结束后回放事件。工具列表表示可用范围，实际选择看 tool/call。重试可能产生额外请求，不能直接用请求数计算 Step 数。在线模式使用[官方 Anthropic 兼容接口](https://api-docs.deepseek.com/guides/anthropic_api/)。离线模式的 HTTP 200 仅来自本机。
+
+| 观察终端 | 验证逻辑 | 对照官方源码 |
+|---|---|---|
+| 首次请求标识可见为 False，可选工具列表中有没有 read | 工具可用和模型选中是两件事 | [preStep 捕获工具并组装提示](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/core/agent-loop/src/agent.ts#L286-L313) |
+| 事件回放中的调用、结果和编号 | Harness 从模型响应提取工具调用，执行后决定是否继续 | [step 与 tools.execute](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/core/agent-loop/src/agent.ts#L568-L579) |
+| 后续请求携带相同 ID 和随机值 | 工具结果已经进入发出的消息，另一次请求由运行时发起 | [turn 循环](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/core/agent-loop/src/agent.ts#L332-L385) 和 [buildRequest 中的 deriveMessages](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/core/agent-loop/src/agent.ts#L650) |
+| 结束原因和答案中的标识 | 分别判断任务是否结束、答案是否正确 | [turn/end](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/core/agent-loop/src/agent.ts#L400-L420) |
+
+上表链接是源码阅读基线，未确认与 SDK 0.3.0rc2 打包提交完全一致。
+
+### 自动验证
+
+运行 `python -m unittest -v test_real_loop`，无需密钥。测试复用 SDK 与本地服务，检查真实读文件的过程。另用合成事件验证丢失回填、编号不符、工具错误、首次请求泄露标识和缺失结束事件都能被识别。
