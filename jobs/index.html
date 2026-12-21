@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>深圳岗位搜索 · DSH Practise</title>
+<link rel="stylesheet" href="/jobs.css">
+<script defer src="/jobs.js"></script>
+</head>
+<body>
+<header><nav>
+  <strong><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#ee5c20"/><path d="M7 21V9h6a6 6 0 0 1 0 12H7m6-6h10" stroke="white" stroke-width="2.8" fill="none"/></svg>DSH Practise</strong>
+  <span id="config">正在连接本机…</span>
+</nav></header>
+<main>
+  <div class="hero">
+    <div><h1>深圳岗位搜索</h1><p>聚焦 AI 应用研发社招，逐条核对岗位详情与要求。</p></div>
+    <svg class="city" viewBox="0 0 440 135" fill="none" aria-hidden="true">
+      <circle cx="315" cy="78" r="56" fill="#ffda99"/>
+      <g stroke="#bc7137" stroke-linejoin="round" stroke-width="1.4">
+        <path fill="#ffedcc" d="M18 130v-16h33V92h17v-9h10v47m12 0V95l14-8v43m6 0V69h8V56h8v13h7v61m10 0V90h40v40m55 0V73h15V58h13v72m50 0V79l20 12v39m6 0V99h29v31m12 0v-18h26v18"/>
+        <path fill="#fff9ec" d="M180 130l10-89 10-34 10 34 10 89zM272 130Q266 62 289 36q19 44 16 94zM56 130V96l11-8v42m64 0V84h26v46m64 0V92h26v38"/>
+        <path d="M200 7v123m-10-89 3 89m17-89-3 89m82-94q-10 44 5 94m-14-76q5 47 23 63M118 69v61m20-41v41m10-41v41M31 130h389"/>
+        <path fill="#ffdfa4" d="M87 130q60-27 101 0zm154 0q29-32 85-16l37 16z"/>
+        <path d="M57 53l7 3 7-6m67-18 8 4 8-6m212 30 6 3 6-5"/>
+      </g>
+    </svg>
+  </div>
+  <form id="search">
+    <fieldset id="controls" disabled>
+      <div class="fields">
+        <label class="role">岗位关键词<input name="role" required maxlength="50" value="AI 应用工程师"></label>
+        <label>工作城市<input value="深圳" readonly></label>
+        <label>工作经验（年）<input name="years" type="number" min="0" max="40" required value="3"></label>
+        <label>期望岗位数<select name="target"><option value="1">1 个</option><option value="2">2 个</option><option value="3">3 个</option><option value="4">4 个</option><option value="5">5 个</option></select></label>
+        <button class="primary" id="live"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>联网搜索</button>
+      </div>
+      <div class="sub"><span>期望岗位数指希望筛出的数量，找不够会显示还差几个。</span>
+      <button type="button" id="demo">运行离线演示 ↗</button></div>
+    </fieldset>
+  </form>
+  <section aria-labelledby="heading">
+    <div class="top"><h2 id="heading">搜索结果</h2><span id="mode"></span></div>
+    <div id="state" role="status"></div>
+    <div id="results"></div>
+    <div id="trace"></div>
+  </section>
+  <footer>DeepSeek Harness · deepseek-flash　/　仅查询公开网页，不自动投递。联网调用按用量计费。</footer>
+</main>
+<dialog id="confirm">
+  <h2>确认联网搜索</h2>
+  <p id="terms"></p>
+  <p>将搜索条件发送给 DeepSeek，使用 deepseek-flash 和网页工具，按用量计费。每次最多 16 次模型请求、3 次搜索、10 次详情读取。240 秒后停止发起新请求，已发出的请求可能继续计费。</p>
+  <p id="keyHint"></p>
+  <div class="actions"><button id="cancel">取消</button><button class="primary" id="accept">确认并搜索</button></div>
+</dialog>
+</body></html>

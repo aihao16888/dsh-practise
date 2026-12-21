@@ -2,15 +2,17 @@
 
 用一次真实的 SDK 调用，追踪 Harness 怎样选择下一步、执行工具、把结果送回模型，最后结束任务。这里独立维护 Python 实验和验证记录。实验可复现、可解释、可脱敏回放后，再选择成熟部分同步到 AI Agent Builder。
 
-**第一次来**　先按[本地安装说明](#mac-setup)运行 `python agent_loop.py --compare`。对比 C、D 两组，找出是哪一次模型回复让工具用正确参数再试。无需密钥。带 `--live` 的命令才使用官方模型，可能产生费用。
+**直接搜深圳岗位（Mac）**　在本地项目根目录双击 [Start-Jobs.command](Start-Jobs.command)，浏览器会打开[岗位搜索页](docs/job-research-agent.md#page)。默认深圳、AI 应用工程师、3 年经验、期望 1 个岗位。点「联网搜索」确认条件和费用，或点「运行离线演示」免费验证流程。首次启动需要 Python 3.10 以上，推荐 3.12，启动器会在项目内准备依赖。
 
-**整体设计**　[产品与九个专题](docs/product-design.md) · [交互原型](docs/workbench/) · [架构画布](docs/compare-workbench.svg) · [技术架构与移交方案](docs/technical-design.md) · [Python SDK 集成分析](docs/runtime-integration.md)。现有 SDK 实验通过命令行运行。工作台原型提供五条合成路径用于交互评审。
+**从基础实验开始**　先按[本地安装说明](#mac-setup)运行 `python agent_loop.py --compare`。对比 C、D 两组，找出是哪一次模型回复让工具用正确参数再试。无需密钥。命令行使用 `--live` 或在岗位页确认联网搜索会调用官方模型，可能产生费用。
+
+**整体设计**　[产品与九个专题](docs/product-design.md) · [交互原型](docs/workbench/) · [架构画布](docs/compare-workbench.svg) · [技术架构与移交方案](docs/technical-design.md) · [Python SDK 集成分析](docs/runtime-integration.md)。岗位搜索页和命令行共用 SDK 执行逻辑。工作台原型提供五条合成路径用于交互评审。
 
 **打开原型**　在本地用浏览器打开 [docs/workbench/index.html](docs/workbench/index.html)，保留同目录的 CSS 和 JS。macOS 可在仓库根目录执行 `open docs/workbench/index.html`。点击「定位首个差异」，再点「文件读取」和底部 R2，检查同一调用在源码与返回字段中的变化。无需密钥，不会调用模型。
 
 **主线实践 · [岗位研究 Agent](docs/job-research-agent.md)**　安装后在仓库根目录运行 `python -m jobs`。两次运行只改第一个岗位的招聘类型。比较第 3 次模型请求收到的详情，找出谁触发了第 2 次搜索。采用真实 SDK 和内置网页工具，本地代答模型及网页服务。[接入说明和源码](docs/job-research-agent.md#sdk) · [运行时序](docs/job-research-agent.md#trace)。
 
-**联网查询**　在本机配置 `DEEPSEEK_API_KEY` 后使用 `python -m jobs --live --city 上海 --years 3 --target 1`。调用官方模型和 Search、Fetch API，可能产生费用。尚未用官方密钥联测。查阅[运行方法与数据范围](docs/job-research-agent.md#verify)，不需要 MCP 和 OpenCLI。
+**可选命令行查询**　在本机配置 `DEEPSEEK_API_KEY` 后使用 `python -m jobs --live --city 深圳 --years 3 --target 1`。调用官方模型和 Search、Fetch API，可能产生费用。尚未用官方密钥联测。查阅[运行方法与数据范围](docs/job-research-agent.md#verify)，不需要 MCP 和 OpenCLI。
 
 [文件读取对照](docs/runtime-integration.md#first-pair)保留为 T4 基础实验。下表只列已有代码，完整问题与实践条件见[专题对照](docs/product-design.md#topics)。
 
