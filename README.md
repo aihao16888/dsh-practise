@@ -4,7 +4,9 @@
 
 **第一次来**　先按[本地安装说明](#mac-setup)运行 `python agent_loop.py --compare`。对比 C、D 两组，找出是哪一次模型回复让工具用正确参数再试。无需密钥。带 `--live` 的命令才使用官方模型，可能产生费用。
 
-**整体设计**　[产品与九个专题](docs/product-design.md) · [工作台界面示意](docs/compare-workbench.svg) · [技术架构与移交方案](docs/technical-design.md) · [Python SDK 集成分析](docs/runtime-integration.md)。当前可用的是命令行实验。可视化工作台仍处于设计阶段。
+**整体设计**　[产品与九个专题](docs/product-design.md) · [交互原型](docs/workbench/) · [架构画布](docs/compare-workbench.svg) · [技术架构与移交方案](docs/technical-design.md) · [Python SDK 集成分析](docs/runtime-integration.md)。现有 SDK 实验通过命令行运行。工作台原型提供五条合成路径用于交互评审。
+
+**打开原型**　在本地用浏览器打开 [docs/workbench/index.html](docs/workbench/index.html)，保留同目录的 CSS 和 JS。macOS 可在仓库根目录执行 `open docs/workbench/index.html`。点击「定位首个差异」，再点「文件读取」和底部 R2，检查同一调用在源码与返回字段中的变化。无需密钥，不会调用模型。
 
 **下一项待验证**　[同一份文件读一行和两行，下一次请求到底拿到什么？](docs/runtime-integration.md#first-pair) P2.4 尚未启动。下表列出已有代码能研究的部分，完整问题与实践条件见[专题对照](docs/product-design.md#topics)。
 
