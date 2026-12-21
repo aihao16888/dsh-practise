@@ -2,7 +2,6 @@
 import argparse
 from contextlib import ExitStack
 import json
-import os
 from pathlib import Path
 import secrets
 from tempfile import TemporaryDirectory
@@ -10,7 +9,7 @@ from xml.etree.ElementTree import ParseError
 
 from deepseek_harness.errors import JsonRpcError
 
-from real_loop import relay, runtime, serve
+from real_loop import api_key, relay, runtime, serve
 from .evidence import Evidence, require
 from .offline import Reviewer
 from .reports import compare, display, prepare
@@ -105,7 +104,7 @@ def main():
     parser.add_argument("--junit", nargs=2, metavar=("BEFORE", "AFTER"), help="两份可信 JUnit XML")
     parser.add_argument("--live", action="store_true", help="连接 DeepSeek 官方 API，按用量计费")
     args = parser.parse_args()
-    key = os.environ.pop("DEEPSEEK_API_KEY", "").strip()
+    key = api_key()
     if args.junit and args.topic == "profiles":
         parser.error("工具清单对照使用内置数据，不需要报告")
     if args.live and args.topic == "profiles":

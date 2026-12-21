@@ -10,7 +10,7 @@
 
 **主线实践 · [岗位研究 Agent](docs/job-research-agent.md)**　安装后在仓库根目录运行 `python -m jobs`。两次运行只改第一个岗位的招聘类型。比较第 3 次模型请求收到的详情，找出谁触发了第 2 次搜索。采用真实 SDK 和内置网页工具，本地代答模型及网页服务。[接入说明和源码](docs/job-research-agent.md#sdk) · [运行时序](docs/job-research-agent.md#trace)。
 
-**联网查询**　在本机配置 `DEEPSEEK_API_KEY` 后使用 `python -m jobs --live --city 上海 --years 3 --target 1`。调用官方模型和 Search、Fetch API，可能产生费用。尚未用官方密钥联测。查阅[运行方法与数据范围](docs/job-research-agent.md#verify)，不需要 MCP 和 OpenCLI。
+**联网查询**　在环境变量或项目根目录 `.env` 中配置 `DEEPSEEK_API_KEY` 后使用 `python -m jobs --live --city 上海 --years 3 --target 1`。调用官方模型和 Search、Fetch API，可能产生费用。尚未用官方密钥联测。查阅[运行方法与数据范围](docs/job-research-agent.md#verify)，不需要 MCP 和 OpenCLI。
 
 [文件读取对照](docs/runtime-integration.md#first-pair)保留为 T4 基础实验。下表只列已有代码，完整问题与实践条件见[专题对照](docs/product-design.md#topics)。
 
@@ -123,6 +123,8 @@ flowchart TD
   python real_loop.py --live
 )
 ```
+
+长期使用可把密钥写进仓库根目录的 `.env`，内容为 `DEEPSEEK_API_KEY=sk-...`。该文件已被 `.gitignore` 排除。程序先读环境变量，缺失时再读 `.env`，取值后会从环境中移除，不交给子进程。之后直接执行 `python real_loop.py --live` 或 `python -m jobs --live`。
 
 ### 观察一次 run 怎样产生多个步骤
 

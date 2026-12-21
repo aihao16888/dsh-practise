@@ -18,6 +18,24 @@ PROMPT = ("根据工作区的项目资料生成一份简短的 Markdown 项目�
           "只读取当前目录中的资料，不修改文件，不联网。直接返回 Markdown。")
 
 
+def api_key(name="DEEPSEEK_API_KEY"):
+    """取密钥：环境变量优先，缺失时读项目根目录 .env。取到的值从环境中移除。"""
+    value = os.environ.pop(name, "").strip()
+    if value:
+        return value
+    path = Path(__file__).with_name(".env")
+    if not path.is_file():
+        return ""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        if key.strip() == name:
+            return val.strip().strip("'\" ")
+    return ""
+
+
 @contextmanager
 def serve(handler):
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -164,9 +182,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="调用官方 API，按用量计费")
     if parser.parse_args().live:
-        key = os.environ.pop("DEEPSEEK_API_KEY", "").strip()
+        key = api_key()
         if not key:
-            raise SystemExit("请先设置 DEEPSEEK_API_KEY")
+            raise SystemExit("请先设置 DEEPSEEK_API_KEY，或在项目根目录 .env 中配置")
         ok = run(key)
     else:
         from agent_loop import Endpoint

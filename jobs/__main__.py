@@ -1,7 +1,6 @@
 """一次 SDK 输入，追踪岗位搜索、详情读取与回填。默认运行离线对照。"""
 import argparse
 import json
-import os
 import sys
 from datetime import datetime
 from importlib.metadata import version
@@ -9,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
 
 from deepseek_harness import DeepSeekHarness
-from real_loop import serve
+from real_loop import api_key, serve
 from jobs.evidence import check_report, correlate
 from jobs.gateway import Gateway, Relay
 
@@ -92,14 +91,13 @@ def run(gateway, city, years, target, record):
         annotate(record, result, session.id, callbacks, target)
 
 
-def experiment(args, first=None):
+def experiment(args, first=None, key=""):
     record = {}
     base = Path("runs/jobs")
     base.mkdir(parents=True, exist_ok=True)
     path = Path(mkdtemp(dir=base, prefix="live-" if args.live else "check-")) / "trace.json"
     try:
         if args.live:
-            key = os.environ.pop("DEEPSEEK_API_KEY").strip()
             run(Gateway(key, args.model), args.city, args.years, args.target, record)
         else:
             from jobs.offline import Fixture, SOCIAL, FIRST, SECOND
@@ -140,11 +138,12 @@ def main():
     parser.add_argument("--model", default="deepseek-flash")
     args = parser.parse_args()
     if args.live:
-        if not os.environ.get("DEEPSEEK_API_KEY", "").strip():
-            parser.error("请先在本地设置 DEEPSEEK_API_KEY")
+        key = api_key()
+        if not key:
+            parser.error("请先在本地设置 DEEPSEEK_API_KEY，或写入项目根目录 .env")
         if not args.city.strip() or args.years < 0:
             parser.error("请检查城市和工作年限")
-        return experiment(args)
+        return experiment(args, key=key)
     from jobs.offline import SOCIAL, CAMPUS
     return all([experiment(args, SOCIAL), experiment(args, CAMPUS)])
 

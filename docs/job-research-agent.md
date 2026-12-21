@@ -35,7 +35,7 @@
 )
 ```
 
-已在本机环境中配置密钥时，可以直接执行 `.venv/bin/python -m jobs --live`。默认城市上海、3 年经验、5 个岗位，`--target` 接受 1 至 5，`--model` 默认 `deepseek-flash`。密钥须能访问对话及 [Search 和 Fetch API](https://api-docs.deepseek.com/guides/search/)。模型可用不等于两种网页服务都可用。只研究公开招聘信息，不使用个人账号，不自动投递。
+已在本机环境中配置密钥时，可以直接执行 `.venv/bin/python -m jobs --live`。长期使用可在仓库根目录 `.env` 写 `DEEPSEEK_API_KEY=sk-...`（已排除出 Git），入口会先读环境变量，缺失时再读该文件。默认城市上海、3 年经验、5 个岗位，`--target` 接受 1 至 5，`--model` 默认 `deepseek-flash`。密钥须能访问对话及 [Search 和 Fetch API](https://api-docs.deepseek.com/guides/search/)。模型可用不等于两种网页服务都可用。只研究公开招聘信息，不使用个人账号，不自动投递。
 
 <a id="sdk"></a>
 
