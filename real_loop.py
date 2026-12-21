@@ -1,4 +1,4 @@
-"""Nexus 01B: observe tool results on the wire without logging request bodies."""
+"""DSH Practise 01B: observe tool results on the wire without logging request bodies."""
 import argparse
 import http.client
 import json
