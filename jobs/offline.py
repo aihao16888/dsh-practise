@@ -6,8 +6,8 @@ from jobs.gateway import MODEL, SEARCH
 
 FIRST = "https://example.org/jobs/1"
 SECOND = "https://example.org/jobs/2"
-SOCIAL = "社会招聘，上海，3 年以上经验"
-CAMPUS = "校园招聘，上海，3 年以上经验"
+SOCIAL = "社会招聘，深圳，3 年以上经验"
+CAMPUS = "校园招聘，深圳，3 年以上经验"
 
 
 class Fixture(Endpoint):
@@ -17,11 +17,11 @@ class Fixture(Endpoint):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == SEARCH:
             url = SECOND if "智能体" in data["query"] else FIRST
-            payload = {"results": [dict(url=url, title="AI 应用开发工程师",
-                                        summary="上海，点击查看要求", snippet="招聘", date=None)]}
+            payload = {"results": [dict(url=url, title="AI 应用工程师",
+                                        summary="深圳，点击查看要求", snippet="招聘", date=None)]}
         else:
             line = self.server.first if data["url"] == FIRST else SOCIAL
-            payload = {"content": f"示例科技 AI 应用开发工程师\n{line}\n要求 Python"}
+            payload = {"content": f"示例科技 AI 应用工程师\n{line}\n要求 Python"}
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -36,18 +36,18 @@ class Fixture(Endpoint):
         current = requests[-1]
         blocks = feedback(current)
         if not blocks and len(current["messages"]) == 1:
-            return action("C1", "web_search", queries=["上海 AI 应用开发工程师"])
+            return action("C1", "web_search", queries=["深圳 AI 应用工程师"])
         answer = "缺少对应的工具结果"
         if len(blocks) == 1 and not blocks[0].get("is_error"):
             cid, body = blocks[0]["tool_use_id"], str(blocks[0]["content"])
             if cid == "C1" and FIRST in body:
                 return action("C2", "web_fetch", url=FIRST)
             if cid == "C2" and CAMPUS in body:
-                return action("C3", "web_search", queries=["上海 智能体开发工程师"])
+                return action("C3", "web_search", queries=["深圳 智能体开发工程师"])
             if cid == "C3" and SECOND in body:
                 return action("C4", "web_fetch", url=SECOND)
             if cid in ("C2", "C4") and SOCIAL in body:
-                job = dict(company="示例科技", title="AI 应用开发工程师", city="上海",
+                job = dict(company="示例科技", title="AI 应用工程师", city="深圳",
                            experience="3 年以上", required="Python", preferred="未说明",
                            url=FIRST if cid == "C2" else SECOND, quote=SOCIAL)
                 excluded = [] if cid == "C2" else [dict(url=FIRST, quote=CAMPUS, reason="校招")]

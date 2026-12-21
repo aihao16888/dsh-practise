@@ -82,7 +82,7 @@ def correlate(events, requests):
     return list(calls.values()), pages
 
 
-def check_report(answer, pages, target, sources):
+def check_report(answer, pages, target, sources, city=None):
     """Check provenance only. Human review is still needed for eligibility."""
     raw = answer.strip()
     if raw.startswith("```json") and raw.endswith("```"):
@@ -118,4 +118,12 @@ def check_report(answer, pages, target, sources):
     if (count > target or type(report.get("shortfall")) is not int
             or report["shortfall"] != target - count or not report.get("summary")):
         raise ValueError("数量或缺口不一致")
+    if city:
+        # Never count a city that only appeared in the prompt or the model's answer.
+        for job in report["included"][:]:
+            if not (isinstance(job["city"], str) and city in job["city"] and city in pages[job["url"]]):
+                report["included"].remove(job)
+                report["pending"].append({**job, "reason": f"岗位地点或详情原文无法确认在{city}"})
+                report["shortfall"] += 1
+                report["summary"] = "部分岗位的地点需要复核，暂不汇总共同要求。"
     return report
