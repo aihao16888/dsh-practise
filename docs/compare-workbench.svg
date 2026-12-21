@@ -1,124 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="938" viewBox="0 0 1520 938" font-family="Arial, Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="title desc">
-<title id="title">DSH Practise 双运行对比回放设计稿</title>
-<desc id="desc">两组执行到 R2，左侧选中端点收件，中间按调用编号解释序列化，右侧对比两次请求携带的条件。底部暂停答题。全部为设计示例。</desc>
-<rect x="0" y="0" width="1520" height="938" fill="#f5f5f2" rx="0" stroke="none"/>
-<rect x="0" y="0" width="1520" height="75" fill="#202822" rx="0" stroke="none"/>
-<rect x="30" y="21" width="32" height="32" fill="#f9ab3b" rx="9" stroke="none"/>
-<path d="M39 30 L46 37" stroke="#202823" stroke-width="2.5" stroke-dasharray="none"/>
-<path d="M46 37 L39 44" stroke="#202823" stroke-width="2.5" stroke-dasharray="none"/>
-<path d="M48 44 L55 44" stroke="#202823" stroke-width="2.5" stroke-dasharray="none"/>
-<text x="77" y="46" font-size="24" fill="#fff" font-weight="700" text-anchor="start">DSH Practise</text>
-<text x="320" y="46" font-size="18" fill="#c9d2ca" font-weight="400" text-anchor="start">专题学习</text>
-<text x="443" y="46" font-size="18" fill="#ffce7c" font-weight="700" text-anchor="start">对比回放</text>
-<rect x="442" y="71" width="74" height="4" fill="#f9ab3b" rx="0" stroke="none"/>
-<text x="566" y="46" font-size="18" fill="#c9d2ca" font-weight="400" text-anchor="start">运行记录</text>
-<rect x="1249" y="22" width="241" height="30" fill="#414636" rx="7" stroke="none"/>
-<text x="1369.5" y="43" font-size="15" fill="#ffdf9e" font-weight="600" text-anchor="middle">产品设计稿   /   示例数据</text>
-<text x="32" y="115" font-size="17" fill="#58645f" font-weight="500" text-anchor="start">T4   /   Agent Loop      ›      4.2   工具结果如何进入下一次请求</text>
-<text x="32" y="165" font-size="33" fill="#202823" font-weight="700" text-anchor="start">同一份文件，哪次有依据回答？</text>
-<text x="32" y="204" font-size="18" fill="#58645f" font-weight="400" text-anchor="start">任务　核对 help.txt，判断无水印 PDF 能否免费导出。两次运行只改变读取行数。</text>
-<rect x="1142" y="139" width="155" height="30" fill="#e2f5eb" rx="7" stroke="none"/>
-<text x="1219.5" y="160" font-size="15" fill="#116951" font-weight="600" text-anchor="middle">B     读取 2 行</text>
-<rect x="1311" y="139" width="155" height="30" fill="#fff1d6" rx="7" stroke="none"/>
-<text x="1388.5" y="160" font-size="15" fill="#994500" font-weight="600" text-anchor="middle">W     读取 1 行</text>
-<rect x="30" y="232" width="352" height="498" fill="#fff" rx="14" stroke="#dce0da"/>
-<text x="51" y="272" font-size="16" fill="#994500" font-weight="600" text-anchor="start" font-family="DejaVu Sans Mono,monospace">01</text>
-<text x="91" y="273" font-size="21" fill="#202823" font-weight="700" text-anchor="start">执行路径</text>
-<path d="M30 292 L382 292" stroke="#dce0da" stroke-width="1" stroke-dasharray="none"/>
-<rect x="398" y="232" width="542" height="498" fill="#fff" rx="14" stroke="#dce0da"/>
-<text x="419" y="272" font-size="16" fill="#994500" font-weight="600" text-anchor="start" font-family="DejaVu Sans Mono,monospace">02</text>
-<text x="459" y="273" font-size="21" fill="#202823" font-weight="700" text-anchor="start">源码判断</text>
-<path d="M398 292 L940 292" stroke="#dce0da" stroke-width="1" stroke-dasharray="none"/>
-<rect x="956" y="232" width="534" height="498" fill="#fff" rx="14" stroke="#dce0da"/>
-<text x="977" y="272" font-size="16" fill="#994500" font-weight="600" text-anchor="start" font-family="DejaVu Sans Mono,monospace">03</text>
-<text x="1017" y="273" font-size="21" fill="#202823" font-weight="700" text-anchor="start">运行证据</text>
-<path d="M956 292 L1490 292" stroke="#dce0da" stroke-width="1" stroke-dasharray="none"/>
-<text x="358" y="272" font-size="15" fill="#58645f" font-weight="400" text-anchor="end">第 1 轮</text>
-<path d="M69 334 L69 415" stroke="#81a699" stroke-width="2" stroke-dasharray="none"/>
-<circle cx="69" cy="334" r="13" fill="#116951"/>
-<text x="69" y="339" font-size="14" fill="#fff" font-weight="600" text-anchor="middle" font-family="DejaVu Sans Mono,monospace">1</text>
-<text x="96" y="336" font-size="18" fill="#202823" font-weight="600" text-anchor="start">R1  首次请求</text>
-<text x="96" y="361" font-size="15" fill="#58645f" font-weight="400" text-anchor="start">工具清单中有 read</text>
-<path d="M69 415 L69 496" stroke="#81a699" stroke-width="2" stroke-dasharray="none"/>
-<circle cx="69" cy="415" r="13" fill="#116951"/>
-<text x="69" y="420" font-size="14" fill="#fff" font-weight="600" text-anchor="middle" font-family="DejaVu Sans Mono,monospace">2</text>
-<text x="96" y="417" font-size="18" fill="#202823" font-weight="600" text-anchor="start">C1  请求读取</text>
-<text x="96" y="442" font-size="15" fill="#58645f" font-weight="400" text-anchor="start">首次差异 · limit 为 2 或 1</text>
-<path d="M69 496 L69 577" stroke="#81a699" stroke-width="2" stroke-dasharray="none"/>
-<circle cx="69" cy="496" r="13" fill="#116951"/>
-<text x="69" y="501" font-size="14" fill="#fff" font-weight="600" text-anchor="middle" font-family="DejaVu Sans Mono,monospace">3</text>
-<text x="96" y="498" font-size="18" fill="#202823" font-weight="600" text-anchor="start">C1  返回结果</text>
-<text x="96" y="523" font-size="15" fill="#58645f" font-weight="400" text-anchor="start">分别返回两行和一行</text>
-<path d="M69 577 L69 658" stroke="#bfc7bf" stroke-width="2" stroke-dasharray="5 5"/>
-<rect x="43" y="547" width="326" height="72" fill="#fff1d6" rx="10" stroke="#f5c778"/>
-<circle cx="69" cy="577" r="13" fill="#f9ab3b"/>
-<text x="69" y="582" font-size="14" fill="#202823" font-weight="600" text-anchor="middle" font-family="DejaVu Sans Mono,monospace">4</text>
-<text x="96" y="579" font-size="18" fill="#202823" font-weight="600" text-anchor="start">R2  端点收件</text>
-<text x="96" y="604" font-size="15" fill="#994500" font-weight="400" text-anchor="start">检查与 C1 对应的结果块</text>
-<circle cx="69" cy="658" r="13" fill="#e7ebe6"/>
-<text x="69" y="663" font-size="14" fill="#202823" font-weight="600" text-anchor="middle" font-family="DejaVu Sans Mono,monospace">5</text>
-<text x="96" y="660" font-size="18" fill="#58645f" font-weight="600" text-anchor="start">最终答复</text>
-<text x="96" y="685" font-size="15" fill="#58645f" font-weight="400" text-anchor="start">先判断，再揭晓</text>
-<text x="922" y="272" font-size="15" fill="#58645f" font-weight="400" text-anchor="end">源码推演 · 无函数测点</text>
-<text x="420" y="327" font-size="18" fill="#202823" font-weight="600" text-anchor="start" font-family="DejaVu Sans Mono,monospace">serialize.ts</text>
-<text x="917" y="327" font-size="16" fill="#58645f" font-weight="400" text-anchor="end" font-family="DejaVu Sans Mono,monospace">9e7a0955</text>
-<text x="420" y="361" font-size="19" fill="#202823" font-weight="600" text-anchor="start">为什么在 user 消息里找工具结果？</text>
-<rect x="418" y="386" width="502" height="165" fill="#222c28" rx="10" stroke="none"/>
-<text x="434" y="416" font-size="14" fill="#a4b4ae" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono,monospace">121</text>
-<text x="482" y="416" font-size="16" fill="#ffcb76" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono,monospace">type: 'tool_result',</text>
-<text x="482" y="446" font-size="16" fill="#e3f1e7" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono,monospace">tool_use_id: message.toolCallId,</text>
-<text x="482" y="476" font-size="16" fill="#e3f1e7" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono,monospace">content: input(message.content)</text>
-<text x="434" y="516" font-size="14" fill="#a4b4ae" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono,monospace">125</text>
-<text x="482" y="516" font-size="16" fill="#ffcb76" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono,monospace">message.role === 'tool' ? 'user' : …</text>
-<text x="420" y="581" font-size="15" fill="#58645f" font-weight="400" text-anchor="start">官方源码节选 · 省略无关字段并换行</text>
-<text x="420" y="626" font-size="19" fill="#202823" font-weight="700" text-anchor="start">先对齐调用编号，再检查内容</text>
-<text x="420" y="662" font-size="17" fill="#58645f" font-weight="400" text-anchor="start">从 C1 找到对应的 tool_result。即使两组都收到</text>
-<text x="420" y="690" font-size="17" fill="#58645f" font-weight="400" text-anchor="start">第二次请求，里面的依据也可能不同。</text>
-<rect x="1360" y="251" width="108" height="30" fill="#e2f5eb" rx="7" stroke="none"/>
-<text x="1414" y="272" font-size="15" fill="#116951" font-weight="600" text-anchor="middle">受控端点</text>
-<text x="978" y="331" font-size="18" fill="#202823" font-weight="600" text-anchor="start" font-family="DejaVu Sans Mono,monospace">R2  /  user  /  tool_result</text>
-<rect x="977" y="355" width="492" height="130" fill="#f0f8f3" rx="10" stroke="none"/>
-<text x="995" y="385" font-size="18" fill="#116951" font-weight="700" text-anchor="start">B    读取两行</text>
-<text x="1448" y="385" font-size="15" fill="#58645f" font-weight="400" text-anchor="end" font-family="DejaVu Sans Mono,monospace">tool_use_id = C1</text>
-<path d="M995 401 L1450 401" stroke="#cce3d6" stroke-width="1" stroke-dasharray="none"/>
-<text x="995" y="430" font-size="15" fill="#58645f" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono,monospace">L1</text>
-<text x="1041" y="430" font-size="17" fill="#202823" font-weight="400" text-anchor="start">可免费创建</text>
-<text x="995" y="460" font-size="15" fill="#58645f" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono,monospace">L2</text>
-<text x="1041" y="460" font-size="17" fill="#116951" font-weight="600" text-anchor="start">只有带水印 PDF 可免费导出</text>
-<rect x="977" y="500" width="492" height="130" fill="#fff8ea" rx="10" stroke="none"/>
-<text x="995" y="530" font-size="18" fill="#994500" font-weight="700" text-anchor="start">W    读取一行</text>
-<text x="1448" y="530" font-size="15" fill="#58645f" font-weight="400" text-anchor="end" font-family="DejaVu Sans Mono,monospace">tool_use_id = C1</text>
-<path d="M995 546 L1450 546" stroke="#edd8ad" stroke-width="1" stroke-dasharray="none"/>
-<text x="995" y="575" font-size="15" fill="#58645f" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono,monospace">L1</text>
-<text x="1041" y="575" font-size="17" fill="#202823" font-weight="400" text-anchor="start">可免费创建</text>
-<text x="995" y="605" font-size="15" fill="#58645f" font-weight="500" text-anchor="start" font-family="DejaVu Sans Mono,monospace">L2</text>
-<text x="1041" y="605" font-size="17" fill="#994500" font-weight="600" text-anchor="start">结果块中没有第二行</text>
-<text x="978" y="672" font-size="16" fill="#58645f" font-weight="400" text-anchor="start">相同次数</text>
-<text x="1088" y="672" font-size="17" fill="#202823" font-weight="600" text-anchor="start">1 轮  /  2 步  /  2 次主请求</text>
-<text x="978" y="705" font-size="16" fill="#58645f" font-weight="400" text-anchor="start">不同依据</text>
-<text x="1088" y="705" font-size="17" fill="#202823" font-weight="600" text-anchor="start">只有 B 含第 2 行标记</text>
-<rect x="30" y="749" width="1460" height="157" fill="#fff" rx="14" stroke="#dce0da"/>
-<text x="52" y="788" font-size="18" fill="#202823" font-weight="700" text-anchor="start">暂停在 R2</text>
-<text x="178" y="788" font-size="16" fill="#58645f" font-weight="400" text-anchor="start" font-family="DejaVu Sans Mono,monospace">4 / 5</text>
-<path d="M260 782 L1130 782" stroke="#dce0da" stroke-width="4" stroke-dasharray="none"/>
-<path d="M260 782 L913 782" stroke="#f9ab3b" stroke-width="4" stroke-dasharray="none"/>
-<circle cx="260" cy="782" r="6" fill="#d17a00"/>
-<circle cx="477.5" cy="782" r="6" fill="#d17a00"/>
-<circle cx="695" cy="782" r="6" fill="#d17a00"/>
-<circle cx="912.5" cy="782" r="9" fill="#d17a00"/>
-<circle cx="1130" cy="782" r="6" fill="#bec6bf"/>
-<text x="1180" y="788" font-size="17" fill="#58645f" font-weight="600" text-anchor="start">上一步</text>
-<rect x="1284" y="761" width="179" height="42" fill="#f9ab3b" rx="8" stroke="none"/>
-<text x="1374" y="788" font-size="17" fill="#202823" font-weight="700" text-anchor="middle">走一步 · 看答复</text>
-<path d="M50 818 L1468 818" stroke="#dce0da" stroke-width="1" stroke-dasharray="none"/>
-<text x="52" y="868" font-size="21" fill="#202823" font-weight="600" text-anchor="start">如果两次都答对，哪次能用文件证明？</text>
-<rect x="730" y="839" width="128" height="44" fill="#fff" rx="8" stroke="#cdd2cc"/>
-<text x="794" y="868" font-size="17" fill="#202823" font-weight="500" text-anchor="middle">只有 B</text>
-<rect x="872" y="839" width="128" height="44" fill="#fff" rx="8" stroke="#cdd2cc"/>
-<text x="936" y="868" font-size="17" fill="#202823" font-weight="500" text-anchor="middle">只有 W</text>
-<rect x="1014" y="839" width="152" height="44" fill="#fff" rx="8" stroke="#cdd2cc"/>
-<text x="1090" y="868" font-size="17" fill="#202823" font-weight="500" text-anchor="middle">两次都能</text>
-<rect x="1180" y="839" width="152" height="44" fill="#fff" rx="8" stroke="#cdd2cc"/>
-<text x="1256" y="868" font-size="17" fill="#202823" font-weight="500" text-anchor="middle">证据不足</text>
-<text x="1412" y="868" font-size="17" fill="#994500" font-weight="600" text-anchor="middle">看依据</text>
-</svg>
+<svg width="998" height="849" style="background:#fafbfd;font-family:sans-serif" viewBox="0 0 665 566" xmlns="http://www.w3.org/2000/svg" aria-label="Agent Loop 调用与数据流"><title>DSH Practise · Agent Loop 交互设计示例，文件读取节点</title><rect width="665" height="566" fill="#fafbfd"/><defs><marker id="arr0" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#b6c1d1"/></marker><marker id="arr1" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#108779"/></marker><marker id="arr2" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#db7400"/></marker><marker id="arr3" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+<path d="M0 0L6 3L0 6Z" fill="#7996ad"/></marker></defs><rect x="14" y="10" width="622" height="109" rx="15" fill="#e9eef8" fill-opacity=".68" stroke="#cdd7e3" stroke-dasharray="4 4"/><text x="26" y="31" fill="#576e89" font-family="monospace" font-weight="bold" font-size="13">01    SDK   /   AGENT LOOP</text><rect x="14" y="148" width="622" height="257" rx="15" fill="#edf1f6" fill-opacity=".68" stroke="#cdd7e3" stroke-dasharray="4 4"/><text x="26" y="169" fill="#576e89" font-family="monospace" font-weight="bold" font-size="13">02    MODEL   /   CONTROL FLOW</text><rect x="14" y="441" width="406" height="105" rx="15" fill="#e3f2ee" fill-opacity=".68" stroke="#cdd7e3" stroke-dasharray="4 4"/><text x="244" y="462" fill="#576e89" font-family="monospace" font-weight="bold" font-size="13">03    TOOL EXECUTION</text>
+<path d="M192 75 H240" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M192 75 H240" fill="none" stroke="#108779" stroke-width="2.4"  marker-end="url(#arr1)"/>
+<path d="M410 75 H458" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M410 75 H458" fill="none" stroke="#108779" stroke-width="2.4"  marker-end="url(#arr1)"/>
+<path d="M543 107 V177" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M543 107 V177" fill="none" stroke="#108779" stroke-width="2.4"  marker-end="url(#arr1)"/>
+<path d="M543 241 V325" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M543 241 V325" fill="none" stroke="#108779" stroke-width="2.4"  marker-end="url(#arr1)"/>
+<path d="M458 366 H433 Q424 366 424 357 V218 Q424 209 416 209 H410" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M458 366 H433 Q424 366 424 357 V218 Q424 209 416 209 H410" fill="none" stroke="#108779" stroke-width="2.4"  marker-end="url(#arr1)"/>
+<path d="M240 209 H192" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M240 209 H192" fill="none" stroke="#7996ad" stroke-width="2.4"  marker-end="url(#arr3)"/>
+<path d="M325 241 V325" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M325 241 V325" fill="none" stroke="#108779" stroke-width="2.4"  marker-end="url(#arr1)"/>
+<path d="M458 343 H445 Q436 343 436 334 V310 Q436 302 427 302 H116 Q107 302 107 311 V325" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M458 343 H445 Q436 343 436 334 V310 Q436 302 427 302 H116 Q107 302 107 311 V325" fill="none" stroke="#b6c1d1" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arr0)"/>
+<path d="M22 357 H15 Q6 357 6 348 V146 Q6 137 15 137 H493 Q502 137 502 146 V177" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M22 357 H15 Q6 357 6 348 V146 Q6 137 15 137 H493 Q502 137 502 146 V177" fill="none" stroke="#b6c1d1" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arr0)"/>
+<path d="M325 389 V423 Q325 432 316 432 H116 Q107 432 107 441 V471" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M325 389 V423 Q325 432 316 432 H116 Q107 432 107 441 V471" fill="none" stroke="#db7400" stroke-width="3.5"  marker-end="url(#arr2)"/><path class="flow" opacity="0.4" d="M325 389 V423 Q325 432 316 432 H116 Q107 432 107 441 V471" fill="none" stroke="#ffdf9d" stroke-width="2.2"/>
+<path d="M192 503 H240" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M192 503 H240" fill="none" stroke="#7996ad" stroke-width="2.4"  marker-end="url(#arr3)"/>
+<path d="M410 503 H639 Q650 503 650 492 V86 Q650 75 639 75 H628" fill="none" stroke="#fafbfd" stroke-width="6"/>
+<path d="M410 503 H639 Q650 503 650 492 V86 Q650 75 639 75 H628" fill="none" stroke="#7996ad" stroke-width="2.4"  marker-end="url(#arr3)"/><g><rect x="550.5" y="271" width="37" height="21" rx="5" fill="#fff"/><text x="569" y="287" text-anchor="middle" font-size="14" font-weight="500" fill="#087264">发送</text></g><g><rect x="196.5" y="181" width="37" height="21" rx="5" fill="#fff"/><text x="215" y="197" text-anchor="middle" font-size="14" font-weight="500" fill="#087264">文本</text></g><g><rect x="287" y="256" width="76" height="21" rx="5" fill="#fff"/><text x="325" y="272" text-anchor="middle" font-size="14" font-weight="500" fill="#087264">有工具调用</text></g><g><rect x="133" y="291" width="50" height="21" rx="5" fill="#f5f7fb"/><text x="158" y="307" text-anchor="middle" font-size="14" font-weight="500" fill="#73849b">503</text></g><g><rect x="174" y="126" width="76" height="21" rx="5" fill="#f5f7fb"/><text x="212" y="142" text-anchor="middle" font-size="14" font-weight="500" fill="#73849b">同一步再试</text></g><g><rect x="132" y="421" width="102" height="21" rx="5" fill="#fff"/><text x="183" y="437" text-anchor="middle" font-size="14" font-weight="500" fill="#b45d00">调用 read</text></g><g><rect x="497" y="492" width="76" height="21" rx="5" fill="#fff"/><text x="535" y="508" text-anchor="middle" font-size="14" font-weight="500" fill="#087264">下一步 ↺</text></g>
+<g tabindex="0" role="button" aria-label="Python SDK" data-node="sdk" class="node" transform="translate(22 43)" opacity="1"><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff" stroke="#62a99c" stroke-width="1.4"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#dbf3ec"/><g transform="translate(13 13) scale(.83)" color="#077461">
+<path d="M4 6l6 6-6 6m9 0h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#1a2e47">Python SDK</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#536984">Session.run</text></g>
+<g tabindex="0" role="button" aria-label="轮次控制" data-node="turn" class="node" transform="translate(240 43)" opacity="1"><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff" stroke="#62a99c" stroke-width="1.4"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#dbf3ec"/><g transform="translate(13 13) scale(.83)" color="#077461">
+<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#1a2e47">轮次控制</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#536984">kick → turn</text></g>
+<g tabindex="0" role="button" aria-label="进入步骤" data-node="step" class="node" transform="translate(458 43)" opacity="1"><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff" stroke="#62a99c" stroke-width="1.4"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#dbf3ec"/><g transform="translate(13 13) scale(.83)" color="#077461">
+<path d="M5 4l12 8-12 8zM20 4v16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#1a2e47">进入步骤</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#536984">preStep / step</text><text x="157" y="28" text-anchor="end" font-size="13" font-weight="600" fill="#077461">×2</text></g>
+<g tabindex="0" role="button" aria-label="请求组装" data-node="request" class="node" transform="translate(458 177)" opacity="1"><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff" stroke="#62a99c" stroke-width="1.4"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#dbf3ec"/><g transform="translate(13 13) scale(.83)" color="#077461">
+<path d="M5 3h10l4 4v14H5zM8 11h8m-8 4h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#1a2e47">请求组装</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#536984">buildRequest</text><text x="157" y="28" text-anchor="end" font-size="13" font-weight="600" fill="#077461">×2</text></g>
+<g tabindex="0" role="button" aria-label="模型端点" data-node="model" class="node" transform="translate(458 325)" opacity="1"><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff" stroke="#62a99c" stroke-width="1.4"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#dbf3ec"/><g transform="translate(13 13) scale(.83)" color="#077461">
+<path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#1a2e47">模型端点</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#536984">POST /messages</text><text x="157" y="28" text-anchor="end" font-size="13" font-weight="600" fill="#077461">×2</text></g>
+<g tabindex="0" role="button" aria-label="响应分支" data-node="branch" class="node" transform="translate(240 177)" opacity="1"><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff" stroke="#62a99c" stroke-width="1.4"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#dbf3ec"/><g transform="translate(13 13) scale(.83)" color="#077461">
+<path d="M4 4v7a3 3 0 0 0 3 3h13m-4-4 4 4-4 4M7 14c6 0 3-8 10-8h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#1a2e47">响应分支</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#536984">toolCalls.length</text><text x="157" y="28" text-anchor="end" font-size="13" font-weight="600" fill="#077461">×2</text></g>
+<g tabindex="0" role="button" aria-label="结束本轮" data-node="idle" class="node" transform="translate(22 177)" opacity="1"><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff" stroke="#c6d0de" stroke-width="1.4"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#eaf0f6"/><g transform="translate(13 13) scale(.83)" color="#6b7f97">
+<path d="M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0m5 0 3 3 5-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#1a2e47">结束本轮</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#536984">turn/end → idle</text></g>
+<g tabindex="0" role="button" aria-label="请求重试" data-node="retry" class="node" transform="translate(22 325)" opacity="0.8"><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff" stroke="#c6d0de" stroke-width="1.4"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#eaf0f6"/><g transform="translate(13 13) scale(.83)" color="#6b7f97">
+<path d="M4 11a8 8 0 1 1 2 7M4 4v7h7m1-3v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#61728b">请求重试</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#536984">llm/retry</text></g>
+<g tabindex="0" role="button" aria-label="工具分派" data-node="tools" class="node" transform="translate(240 325)" opacity="1"><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff" stroke="#62a99c" stroke-width="1.4"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#dbf3ec"/><g transform="translate(13 13) scale(.83)" color="#077461">
+<path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#1a2e47">工具分派</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#536984">tools.execute</text></g>
+<g tabindex="0" role="button" aria-label="文件读取" data-node="read" class="node" transform="translate(22 471)" opacity="1"><rect x="-4" y="-4" width="178" height="72" rx="14" fill="#f8a634" opacity=".22"/><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff6e8" stroke="#ec8b09" stroke-width="2.5"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#ffe3b1"/><g transform="translate(13 13) scale(.83)" color="#ae5800">
+<path d="M3 5h7l2 3h9v12H3zM7 12h10m-10 4h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#974900">文件读取</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#9a5715">read.execute</text></g>
+<g tabindex="0" role="button" aria-label="结果回写" data-node="result" class="node" transform="translate(240 471)" opacity="1"><rect y="3" width="170" height="64" rx="10" fill="#15274a" opacity=".05"/><rect class="box" width="170" height="64" rx="10" fill="#fff" stroke="#c6d0de" stroke-width="1.4"/><rect x="10" y="10" width="26" height="26" rx="7" fill="#eaf0f6"/><g transform="translate(13 13) scale(.83)" color="#6b7f97">
+<path d="M20 6v10H4m5-5-5 5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="43" y="29" font-size="17" font-weight="600" fill="#1a2e47">结果回写</text><text x="13" y="53" font-size="14" font-family="monospace" fill="#536984">tool/result</text></g></svg>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DSH Practise · Agent Loop 运行检查器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="logo"><svg viewBox="0 0 32 32"><path d="M6 9h10a7 7 0 0 1 0 14H8m4-4-4 4 4 4M20 5l-4 4 4 4"/></svg></div><strong>DSH Practise</strong><i></i><span class="crumb">T4</span><span class="slash">/</span><b>Agent Loop</b><div class="grow"></div><span class="sim">●　交互原型 · 合成记录</span><button data-act="help" title="使用说明" class="info">?</button></header>
+<div class="toolbar">
+<label>当前路径<select id="scenario"></select></label><span class="vs">对比</span><label><select aria-label="对照路径" id="compare"></select></label><button title="交换两次运行" data-act="swap" aria-label="交换两次运行">⇄</button>
+<div class="grow"></div><div class="metrics" id="metrics"></div><button data-act="reset">重置</button>
+</div>
+<nav id="mobile"><button data-tab="map">架构图</button><button data-tab="source">源码</button><button data-tab="data">参数与返回</button></nav>
+<main data-tab="map">
+<section class="map">
+<div class="head"><b><span class="icon" data-icon="map"></span>运行架构</b><div class="grow"></div><div id="switches"><button data-act="all">全图</button><button data-act="only">本次路径</button></div><button data-act="full" title="展开或还原架构" aria-label="展开或还原架构">⛶</button></div>
+<div id="canvas"><div id="diagram"></div><div id="zoom"><button data-act="minus" title="缩小">−</button><button data-act="fit" title="适应画布">100%</button><button data-act="plus" title="放大">+</button></div></div>
+<div class="legend"><span>当前选择</span><span>已经过</span><span>未经过</span><div class="grow"></div>拖动画布 · 再点节点切换访问</div>
+</section>
+<section class="source">
+<div class="head"><b><span class="icon" data-icon="source"></span>官方源码</b><div class="grow"></div><a id="repo" target="_blank" rel="noopener">9e7a0955 ↗</a><button data-act="wide" aria-label="展开或还原源码" title="展开或还原源码">⛶</button></div>
+<div id="file"></div><div id="code"></div><div id="context"></div>
+</section>
+<section class="data">
+<div class="head"><b><span class="icon" data-icon="data"></span>检查器</b><div class="grow"></div><span id="pos"></span></div>
+<div id="item"></div>
+<div id="modes"><button data-mode="diff">字段对比</button><button data-mode="io">输入 / 返回</button><button data-mode="json">JSON</button></div>
+<div id="fields"></div>
+</section>
+</main>
+<footer>
+<div class="controls"><button data-act="play" class="play" title="播放 / 暂停"></button><label id="time"></label><input type="range" min="0" max="1" value="0" id="seek" aria-label="按记录定位"><select id="speed" aria-label="回放速度"><option>0.5×</option><option selected>1×</option><option>2×</option></select><button data-act="delta">定位首个差异</button></div>
+<div id="timeline"></div>
+</footer>
+<dialog><button data-act="close" class="close">×</button><h2>Agent Loop 运行检查器</h2><p>所有分支、参数、请求内容和标识均为设计样例。原型不启动 SDK，也不连接模型。横轴表示推演顺序，无真实耗时。源码摘自 DeepSeek Harness 固定版本，点击文件链接可查看完整内容。</p><p>选择“读取两行”和“仅读一行”，点 read，再点 tool/result 和第二步的请求。检查 limit、返回行与请求中对应的 tool_result。想看另一条分支，可切换为“503 后重试”或“直接回答”。</p><p>点击节点或底部轨道定位。重复节点可在检查器切换访问次数。未经过的节点只显示可能条件。输入 / 返回为节点相关字段的教学投影，JSON 为示例事件，均不等于真实函数日志。</p><p>拖动背景平移，双击空白复位。按空格播放或暂停，方向键移动事件，Esc 退出展开。</p><details><summary>官方代码节选 · 许可与来源</summary><a href="https://github.com/deepseek-ai/deepseek-harness/tree/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b" target="_blank" rel="noopener">deepseek-ai/deepseek-harness @ 9e7a0955</a><pre>MIT License
+
+Copyright (c) 2026 DeepSeek
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre></details></dialog>
+<script src="inspector.js"></script>
+</body></html>
