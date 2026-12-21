@@ -1,0 +1,52 @@
+# sdk profile, 0.3.0rc2. Both APIs follow the Messages origin (our local relay).
+- id: web
+  config:
+    searchProvider: deepseek-search-api
+    fetchProvider: deepseek-fetch-api
+- id: tool-web
+  config:
+    searchMaxQueries: 1
+    searchMaxResults: 6
+    searchTimeoutMs: 45000
+    fetchTimeoutMs: 45000
+    fetchMaxOutputChars: 16000
+- id: web-deepseek-api
+  config:
+    sendOriginalQuestion: false
+- id: session-log-deepseek
+  disabled: true
+# Disable unrelated capabilities. Check the resulting roster on every model request.
+- id: user-questions
+  disabled: true
+- id: present
+  disabled: true
+- id: tool-schedule
+  disabled: true
+- id: tool-cordis
+  disabled: true
+- id: tool-plugin-manager
+  disabled: true
+- id: tool-bash
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-fs
+  disabled: true
+- id: tool-fs-search
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: tool-todo
+  disabled: true
+- id: tool-goal
+  disabled: true
