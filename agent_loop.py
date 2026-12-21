@@ -11,8 +11,8 @@ from threading import Thread
 from deepseek_harness import DeepSeekHarness
 
 PROMPT = "请用 read 读取 versions.json，回答文件 10086 的最新版本与校验码。"
-CALL = "call_nexus_01"
-RETRY = "call_nexus_02"
+CALL = "call_dsh_01"
+RETRY = "call_dsh_02"
 CASES = {
     "direct": "A 直接回答",
     "read": "B 正确调用 read",

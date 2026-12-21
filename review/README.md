@@ -2,7 +2,7 @@
 
 在同一个开发任务里研究工具、会话与恢复。第一次测试有失败项，第二次测试后报告被覆盖。哪些用例转为通过？哪些刚开始失败？哪些只是没再运行？
 
-在 Nexus 根目录执行。默认使用合成报告和本地模拟模型，SDK 与 dsh 实际运行。环境安装见[项目入口](../README.md)。
+在 dsh-practise 根目录执行。默认使用合成报告和本地模拟模型，SDK 与 dsh 实际运行。环境安装见[项目入口](../README.md)。
 
 ```bash
 python -m review profiles
@@ -27,7 +27,7 @@ python -m unittest discover -v
 
 ```mermaid
 sequenceDiagram
-    participant N as Nexus
+    participant N as DSH Practise
     participant H as Harness
     participant M as 模型
     participant F as 临时工作区

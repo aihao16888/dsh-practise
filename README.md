@@ -1,6 +1,17 @@
-# Nexus · 智汇中台
+# DSH Practise · DeepSeek Harness 源码与 Python 实践
 
-Nexus 是用 Python 系统学习 DeepSeek Harness 的公开实践项目。用模拟业务任务观察运行过程，再依据实验结果设计面向业务系统的 Agent 服务。
+用一次真实的 SDK 调用，追踪 Harness 怎样选择下一步、执行工具、把结果送回模型，最后结束任务。这里独立维护 Python 实验和验证记录。实验可复现、可解释、可脱敏回放后，再选择成熟部分同步到 AI Agent Builder。
+
+**第一次来**　先按[本地安装说明](#mac-setup)运行 `python agent_loop.py --compare`。对比 C、D 两组，找出是哪一次模型回复让工具用正确参数再试。无需密钥。带 `--live` 的命令才使用官方模型，可能产生费用。
+
+**工程进度**　[Python SDK 集成设计 · P2.3](docs/runtime-integration.md) 已完成设计，下一组计划验证[同一文件读一行和两行时，下一次请求到底拿到什么](docs/runtime-integration.md#first-pair)。下列命令属于已存在的实验，新对照尚未实施。
+
+| 研究专题 | 先看什么 | 在哪里核对 |
+|---|---|---|
+| T4 Agent Loop | 为什么一次输入可以触发多次模型请求？ | [01A](agent_loop.py) 的 `run_case` 和 `check_case`，再看 [01B](real_loop.py) 的 `verify` |
+| T2 启动、T5 工具 | 换 Profile 后，工具还在清单里吗？调用成功了吗？ | [profiles](review/__main__.py) 对照请求定义与执行结果 |
+| T3 会话、T6 上下文 | 文件已换，旧信息从哪里来？ | [sessions](review/__main__.py) 与 [Evidence](review/evidence.py) |
+| T1 任务选择、T7 插件、T8 协作、T9 执行治理 | 这些专题还需要各自的对照实验 | 待设计或实施，现有脚本未覆盖完整专题 |
 
 ## 从哪个问题开始？
 
@@ -28,14 +39,18 @@ Nexus 是用 Python 系统学习 DeepSeek Harness 的公开实践项目。用模
 
 在 test 分支的仓库根目录执行。验证环境为 Python 3.12，SDK 和配套运行时均为 0.3.0rc2。只需本机回环端口，无需配置模型密钥。
 
+<a id="mac-setup"></a>
+
 ### Mac 本地运行
 
-如果已经克隆仓库，在项目根目录运行 `git switch test` 和 `git pull --ff-only origin test`。首次下载可执行：
+首次下载请直接选择 `test` 分支。
 
 ```bash
-git clone -b test https://github.com/aihao16888/nexus.git
-cd nexus
+git clone -b test https://github.com/aihao16888/dsh-practise.git
+cd dsh-practise
 ```
+
+如果已经克隆过原仓库，无需重新下载或改本地目录名。在原目录运行 `git remote -v`。仅当 `origin` 仍指向原 `aihao16888/nexus` 仓库时，用 `git remote set-url origin https://github.com/aihao16888/dsh-practise.git` 更新 HTTPS 地址。使用 SSH 时对应地址为 `git@github.com:aihao16888/dsh-practise.git`。确认本地改动已保存后，执行 `git switch test` 和 `git pull --ff-only origin test`。
 
 确认 `python3 --version`，推荐使用 Python 3.12。首次运行时创建虚拟环境并安装 [requirements.txt](requirements.txt) 声明的 SDK。pip 会自动安装配套运行时。
 
@@ -104,20 +119,20 @@ flowchart TD
 
 脚本创建临时 Echo 项目，里面只有 echo.py 与 versions.json。任务要求生成 Markdown 项目说明，未指定工具或文件名。运行时可以自行选择工具。工作目录和 Harness home 是临时目录，不能替代系统沙箱。请在无敏感资料的隔离环境运行。官方服务会收到模型请求及工具返回的上下文。
 
-1. 先读 run 和 PROMPT。随机构建标识只写入项目资料。第一次请求 应看不到它。
+1. 先读 run 和 PROMPT。随机构建标识只写入项目资料。第一次请求应看不到它。
 2. Relay 只监听本机，实时打印请求摘要。真实模式经 HTTPS 转发到官方 Anthropic 兼容接口。每次请求的历史工具结果可能重复出现，不能据此累计执行次数。
 3. verify 在运行结束后按 SDK 事件顺序回放步骤。用 tool/call 的 callId 关联 tool/result 的 toolCallId，再匹配后续请求中的 tool_use_id。观察哪个工具带回了标识。
 4. PASS 要求首次请求不含标识、匹配的成功工具结果带着标识进入后续请求、回答含标识且正常结束。人工核对 Markdown 是否准确描述 Echo 和 echo.py。completed 只说明本轮结束。若模型未调用工具或证据不全，脚本返回非零。
 
 对照练习：在本地临时将 summarize 中的 results 返回值替换为 {}。即使工具成功、答案正确，关联验证也应失败。这模拟丢失观测证据，并未改变模型输入。
 
-源码对照：[SDK 入口](https://github.com/deepseek-ai/deepseek-harness/blob/master/python/sdk/src/deepseek_harness/api.py) 的 run 发起任务。[Runtime](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/agent-loop/src/agent.ts) 搜索 step/start、this.step 和 toolCalls.length，跟踪一次步骤如何执行以及没有工具调用时的完成分支。链接指向上游 master，具体行为以本仓库锁定的 0.3.0rc2 运行记录为准。
+源码对照：[SDK 入口](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/python/sdk/src/deepseek_harness/api.py) 的 run 发起任务。[Runtime](https://github.com/deepseek-ai/deepseek-harness/blob/9e7a0955611d0ce6ad198b8b750cbb90ee1d120b/packages/core/agent-loop/src/agent.ts) 搜索 step/start、this.step 和 toolCalls.length，跟踪一次步骤如何执行以及没有工具调用时的完成分支。链接固定在上游 9e7a0955，具体行为以本仓库锁定的 0.3.0rc2 运行记录为准。
 
 ### 请求与事件怎样对应
 
 ```mermaid
 sequenceDiagram
-    participant N as Nexus · real_loop.py
+    participant N as DSH Practise · real_loop.py
     participant H as Harness Runtime
     participant R as 本地观察服务
     participant M as DeepSeek 官方模型
