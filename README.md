@@ -4,14 +4,16 @@
 
 **第一次来**　先按[本地安装说明](#mac-setup)运行 `python agent_loop.py --compare`。对比 C、D 两组，找出是哪一次模型回复让工具用正确参数再试。无需密钥。带 `--live` 的命令才使用官方模型，可能产生费用。
 
-**工程进度**　[Python SDK 集成设计 · P2.3](docs/runtime-integration.md) 已完成设计，下一组计划验证[同一文件读一行和两行时，下一次请求到底拿到什么](docs/runtime-integration.md#first-pair)。下列命令属于已存在的实验，新对照尚未实施。
+**整体设计**　[产品与九个专题](docs/product-design.md) · [工作台界面示意](docs/compare-workbench.svg) · [技术架构与移交方案](docs/technical-design.md) · [Python SDK 集成分析](docs/runtime-integration.md)。当前可用的是命令行实验。可视化工作台仍处于设计阶段。
+
+**下一项待验证**　[同一份文件读一行和两行，下一次请求到底拿到什么？](docs/runtime-integration.md#first-pair) P2.4 尚未启动。下表列出已有代码能研究的部分，完整问题与实践条件见[专题对照](docs/product-design.md#topics)。
 
 | 研究专题 | 先看什么 | 在哪里核对 |
 |---|---|---|
 | T4 Agent Loop | 为什么一次输入可以触发多次模型请求？ | [01A](agent_loop.py) 的 `run_case` 和 `check_case`，再看 [01B](real_loop.py) 的 `verify` |
 | T2 启动、T5 工具 | 换 Profile 后，工具还在清单里吗？调用成功了吗？ | [profiles](review/__main__.py) 对照请求定义与执行结果 |
 | T3 会话、T6 上下文 | 文件已换，旧信息从哪里来？ | [sessions](review/__main__.py) 与 [Evidence](review/evidence.py) |
-| T1 任务选择、T7 插件、T8 协作、T9 执行治理 | 这些专题还需要各自的对照实验 | 待设计或实施，现有脚本未覆盖完整专题 |
+| T1 任务选择、T7 插件、T8 协作、T9 执行治理 | 按题选用材料判读、源码推演或有条件的实验 | 见[实践边界](docs/product-design.md#topics)，不强制每题执行 SDK |
 
 ## 从哪个问题开始？
 
