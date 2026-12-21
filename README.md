@@ -8,7 +8,9 @@
 
 **打开原型**　在本地用浏览器打开 [docs/workbench/index.html](docs/workbench/index.html)，保留同目录的 CSS 和 JS。macOS 可在仓库根目录执行 `open docs/workbench/index.html`。点击「定位首个差异」，再点「文件读取」和底部 R2，检查同一调用在源码与返回字段中的变化。无需密钥，不会调用模型。
 
-**下一项待验证**　[同一份文件读一行和两行，下一次请求到底拿到什么？](docs/runtime-integration.md#first-pair) P2.4 尚未启动。下表列出已有代码能研究的部分，完整问题与实践条件见[专题对照](docs/product-design.md#topics)。
+**主线实践 · [岗位研究 Agent](docs/job-research-agent.md)**　一次提交搜索任务。岗位详情从社招改为校招，下一次请求收到什么，模型会继续查找吗？先看 [SDK 与 MCP 怎样接入](docs/job-research-agent.md#sdk)，再看[两组完整链路](docs/job-research-agent.md#trace)。当前为设计稿，下一项是 [J0 工具接入检查](docs/job-research-agent.md#verify)，尚未运行。
+
+[文件读取对照](docs/runtime-integration.md#first-pair)保留为 T4 基础实验。下表只列已有代码，完整问题与实践条件见[专题对照](docs/product-design.md#topics)。
 
 | 研究专题 | 先看什么 | 在哪里核对 |
 |---|---|---|
