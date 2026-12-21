@@ -8,7 +8,9 @@
 
 **打开原型**　在本地用浏览器打开 [docs/workbench/index.html](docs/workbench/index.html)，保留同目录的 CSS 和 JS。macOS 可在仓库根目录执行 `open docs/workbench/index.html`。点击「定位首个差异」，再点「文件读取」和底部 R2，检查同一调用在源码与返回字段中的变化。无需密钥，不会调用模型。
 
-**主线实践 · [岗位研究 Agent](docs/job-research-agent.md)**　一次提交搜索任务。岗位详情从社招改为校招，下一次请求收到什么，模型会继续查找吗？先看 [SDK 与 MCP 怎样接入](docs/job-research-agent.md#sdk)，再看[两组完整链路](docs/job-research-agent.md#trace)。当前为设计稿，下一项是 [J0 工具接入检查](docs/job-research-agent.md#verify)，尚未运行。
+**主线实践 · [岗位研究 Agent](docs/job-research-agent.md)**　安装后在仓库根目录运行 `python -m jobs`。两次运行只改第一个岗位的招聘类型。比较第 3 次模型请求收到的详情，找出谁触发了第 2 次搜索。采用真实 SDK 和内置网页工具，本地代答模型及网页服务。[接入说明和源码](docs/job-research-agent.md#sdk) · [运行时序](docs/job-research-agent.md#trace)。
+
+**联网查询**　在本机配置 `DEEPSEEK_API_KEY` 后使用 `python -m jobs --live --city 上海 --years 3 --target 1`。调用官方模型和 Search、Fetch API，可能产生费用。尚未用官方密钥联测。查阅[运行方法与数据范围](docs/job-research-agent.md#verify)，不需要 MCP 和 OpenCLI。
 
 [文件读取对照](docs/runtime-integration.md#first-pair)保留为 T4 基础实验。下表只列已有代码，完整问题与实践条件见[专题对照](docs/product-design.md#topics)。
 
@@ -27,6 +29,7 @@
 | 02 换一套启动配置，助手还读得到测试报告吗？ | `python -m review profiles` | 工具清单和调用结果 |
 | 03 报告被替换后，助手怎样对比上次结果？ | `python -m review sessions` | 原会话、新会话、重启恢复三种请求 |
 | 04 真实模型能否正确复盘？ | `python -m review sessions --live` | 先配置密钥，按用量计费。模型的五组判断与本地计算分别核对 |
+| 05 哪条岗位详情触发补搜？ | `python -m jobs` | [对比两份 trace.json](docs/job-research-agent.md#trace) |
 
 先按下文安装依赖，在仓库根目录运行。上表 `python` 指当前虚拟环境的解释器，未激活时用 `.venv/bin/python`。02–04 共用[测试复盘助手](review/README.md)，可直接比较两份 JUnit XML。无需给每个概念创建独立脚本。
 
