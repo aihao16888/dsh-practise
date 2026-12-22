@@ -8,7 +8,9 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from jobs.experiment import compare, replay
 from jobs.offline import CAMPUS, SOCIAL
+from jobs.probe import ROOT, installed
 from jobs.runner import DEFAULT_ROLE, execute
 from real_loop import api_key
 
@@ -55,21 +57,6 @@ def options(data):
 def local_key():
     """Read only the expected key, without evaluating a shell or loading unrelated secrets."""
     return api_key()
-
-
-def replay(record):
-    """Project the trace onto the fields needed to follow calls and outbound requests."""
-    return {
-        "instruction": record.get("instruction", ""), "sdk": record.get("sdk"),
-        "steps": record.get("steps", []), "finish": record.get("finish"),
-        "calls": [{key: call[key] for key in (
-            "id", "step", "tool", "request", "state", "error", "error_kind", "sources", "characters", "terms",
-            "event_ms", "call_seq", "result_seq") if key in call}
-            | {"args": {k: v for k, v in call["args"].items() if k in ("url", "queries")}
-               if isinstance(call["args"], dict) else {}} for call in record.get("calls", [])],
-        "requests": [{"tools": row["tools"], "results": list(row["results"])}
-                     for row in record.get("requests", [])],
-    }
 
 
 def mac_key():
@@ -124,8 +111,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Host") != self.server.host:
             return self.respond(403, {})
+        if self.path == "/experiment":
+            return self.respond(200, (ROOT / "sample.json").read_bytes())
         if self.path == "/config":
-            return self.respond(200, {"configured": bool(self.server.key), "mac": sys.platform == "darwin"})
+            return self.respond(200, {"observer": installed(), "configured": bool(self.server.key), "mac": sys.platform == "darwin"})
         if self.path not in ASSETS:
             return self.respond(404, {})
         filename, mime = ASSETS[self.path]
@@ -138,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
             pass  # A closed tab must not interrupt trace persistence.
 
     def do_POST(self):
-        if (self.path != "/search" or self.headers.get("Host") != self.server.host
+        if (self.path not in ("/search", "/experiment") or self.headers.get("Host") != self.server.host
                 or self.headers.get("Origin") != "http://" + self.server.host
                 or self.headers.get_content_type() != "application/json"
                 or self.headers.get("X-Jobs") != "1"):
@@ -147,12 +136,23 @@ class Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= 12288:
                 raise ValueError
-            args = options(json.loads(self.rfile.read(size)))
+            payload = json.loads(self.rfile.read(size))
+            if self.path == "/experiment":
+                if payload != {}:
+                    raise ValueError
+            else:
+                args = options(payload)
         except ValueError:
             return self.respond(400, {"error": "请检查任务内容（1 到 800 字）和期望岗位数。"})
         if not self.server.busy.acquire(blocking=False):
             return self.respond(409, {"error": "已有任务运行中，请等待完成。"})
         try:
+            if self.path == "/experiment":
+                try:
+                    return self.respond(200, compare())
+                except Exception:
+                    traceback.print_exc()
+                    return self.respond(500, {"error": "离线实验未通过，请检查本机运行时和终端输出。"})
             self.respond(200, None, "application/x-ndjson")
             if "first" not in args:
                 key = self.server.key

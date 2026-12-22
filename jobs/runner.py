@@ -10,6 +10,7 @@ from deepseek_harness import DeepSeekHarness
 
 from jobs.evidence import check_report, correlate
 from jobs.gateway import Gateway, Relay
+from jobs.probe import observe_runtime
 from real_loop import serve
 
 DEFAULT_ROLE = "AI 应用工程师"
@@ -43,6 +44,15 @@ def annotate(record, result, session_id, callbacks, target):
     record["steps"] = [e["data"]["step"] for e in events if e["type"] == "step/start"]
     if result.session_id != session_id or callbacks != [(e["seq"], e["type"]) for e in events]:
         raise ValueError("根会话与事件回调不一致")
+    record["replies"] = []
+    for e in events:
+        if e["type"] == "assistant/message":
+            data = e["data"]
+            blocks = data["message"]["content"]
+            record["replies"].append(dict(
+                step=data["step"], text=any(b["type"] == "text" for b in blocks),
+                ids=[b["id"] for b in blocks if b["type"] == "tool-call"],
+            ))
     calls, pages = correlate(events, record["requests"])
     record["calls"] = calls
     for c in calls:
@@ -73,7 +83,8 @@ def run(gateway, city, years, target, record, role=DEFAULT_ROLE, progress=None, 
         proxy.gateway = gateway
         work = Path(tmp) / "work"
         work.mkdir()
-        with DeepSeekHarness(
+        with observe_runtime(tmp, record) as launch, DeepSeekHarness(
+            **launch,
             profile="sdk", patches=(str(Path(__file__).with_name("web.yml").resolve()),),
             provider="deepseek-official", model=gateway.model,
             cwd=str(work), runtime_cwd=str(work), dsh_home=str(Path(tmp) / "home"),

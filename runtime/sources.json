@@ -1,0 +1,11 @@
+{
+  "agent-loop/agent": "6e898110ede40ecd996d4a2fdc3441a8b4318b5a89ce8f90af521de4b93d3ae2",
+  "tools/batch": "7b3973c06bf2f5ea96e75340cd04e3c97adc623e9cd3deedfdbb6c8ec57a0cfb",
+  "tools/pipeline": "e17b27f23cbbd6e11ab9bb1b7e86005430e52be1db988193deb33badddc3c070",
+  "tool-web/search": "db1c32ab278f5c723b575c63ca8790afd4e03c98b76fdb4060932ef5307e74fd",
+  "tool-web/fetch": "3a70d6c28da29c2cde5e7c0dec061e99b9e6cf21e3fef846237b0d44cff1c00a",
+  "tool-web/readiness": "f26ec94a9d6dd7464f819ac08254bef07cb39ad919e7e5476985852262f95d6f",
+  "web/index": "2846d02d3ae66b2990a63c54c996660c58c97d14cf1b9c1604324ab05c10d891",
+  "web-deepseek-api/transport": "c099840020aad0247cb3edbc123569c4824942239f76553c3a96800eb6319799",
+  "web-deepseek-api/index": "29aefc0345fcfd8d7fd70b902256d2d984382f300815f75501f58864b169e143"
+}

@@ -1,0 +1,929 @@
+{
+  "plain": {
+    "internal": [
+      {
+        "seq": 1,
+        "kind": "registerSearch",
+        "provider": "deepseek-search-api"
+      },
+      {
+        "seq": 2,
+        "kind": "registerFetch",
+        "provider": "deepseek-fetch-api"
+      },
+      {
+        "seq": 3,
+        "kind": "register",
+        "tool": "web_search"
+      },
+      {
+        "seq": 4,
+        "kind": "register",
+        "tool": "web_fetch"
+      },
+      {
+        "seq": 5,
+        "kind": "assemble",
+        "step": 1,
+        "messages": 4,
+        "results": []
+      },
+      {
+        "seq": 6,
+        "kind": "model",
+        "step": 1
+      },
+      {
+        "seq": 7,
+        "kind": "decision",
+        "step": 1,
+        "text": false,
+        "ids": [
+          "C1"
+        ]
+      },
+      {
+        "seq": 8,
+        "kind": "dispatch",
+        "step": 1,
+        "count": 1
+      },
+      {
+        "seq": 9,
+        "kind": "lookup",
+        "id": "C1",
+        "tool": "web_search",
+        "found": true
+      },
+      {
+        "seq": 10,
+        "kind": "invoke",
+        "id": "C1",
+        "tool": "web_search"
+      },
+      {
+        "seq": 11,
+        "kind": "search",
+        "id": "C1",
+        "count": 1
+      },
+      {
+        "seq": 12,
+        "kind": "provider",
+        "id": "C1",
+        "provider": "deepseek-search-api"
+      },
+      {
+        "seq": 13,
+        "kind": "http",
+        "id": "C1",
+        "path": "/v1/tools/search"
+      },
+      {
+        "seq": 14,
+        "kind": "response",
+        "id": "C1",
+        "status": 200
+      },
+      {
+        "seq": 15,
+        "kind": "append",
+        "step": 1,
+        "id": "C1",
+        "callSeq": 15,
+        "error": false
+      },
+      {
+        "seq": 16,
+        "kind": "settled",
+        "step": 1,
+        "concluded": false
+      },
+      {
+        "seq": 17,
+        "kind": "loop",
+        "step": 1,
+        "end": null,
+        "pending": 0
+      },
+      {
+        "seq": 18,
+        "kind": "assemble",
+        "step": 2,
+        "messages": 6,
+        "results": [
+          "C1"
+        ]
+      },
+      {
+        "seq": 19,
+        "kind": "model",
+        "step": 2
+      },
+      {
+        "seq": 20,
+        "kind": "decision",
+        "step": 2,
+        "text": false,
+        "ids": [
+          "C2"
+        ]
+      },
+      {
+        "seq": 21,
+        "kind": "dispatch",
+        "step": 2,
+        "count": 1
+      },
+      {
+        "seq": 22,
+        "kind": "lookup",
+        "id": "C2",
+        "tool": "web_fetch",
+        "found": true
+      },
+      {
+        "seq": 23,
+        "kind": "invoke",
+        "id": "C2",
+        "tool": "web_fetch"
+      },
+      {
+        "seq": 24,
+        "kind": "fetch",
+        "id": "C2"
+      },
+      {
+        "seq": 25,
+        "kind": "provider",
+        "id": "C2",
+        "provider": "deepseek-fetch-api"
+      },
+      {
+        "seq": 26,
+        "kind": "http",
+        "id": "C2",
+        "path": "/v1/tools/fetch"
+      },
+      {
+        "seq": 27,
+        "kind": "response",
+        "id": "C2",
+        "status": 200
+      },
+      {
+        "seq": 28,
+        "kind": "append",
+        "step": 2,
+        "id": "C2",
+        "callSeq": 20,
+        "error": false
+      },
+      {
+        "seq": 29,
+        "kind": "settled",
+        "step": 2,
+        "concluded": false
+      },
+      {
+        "seq": 30,
+        "kind": "loop",
+        "step": 2,
+        "end": null,
+        "pending": 0
+      },
+      {
+        "seq": 31,
+        "kind": "assemble",
+        "step": 3,
+        "messages": 8,
+        "results": [
+          "C1",
+          "C2"
+        ]
+      },
+      {
+        "seq": 32,
+        "kind": "model",
+        "step": 3
+      },
+      {
+        "seq": 33,
+        "kind": "decision",
+        "step": 3,
+        "text": true,
+        "ids": []
+      },
+      {
+        "seq": 34,
+        "kind": "loop",
+        "step": 3,
+        "end": "completed",
+        "pending": 0
+      }
+    ],
+    "replies": [
+      {
+        "step": 1,
+        "text": false,
+        "ids": [
+          "C1"
+        ]
+      },
+      {
+        "step": 2,
+        "text": false,
+        "ids": [
+          "C2"
+        ]
+      },
+      {
+        "step": 3,
+        "text": true,
+        "ids": []
+      }
+    ],
+    "runtime": "0.3.0-rc.2",
+    "engine": "npm",
+    "instruction": "",
+    "sdk": "0.3.0rc2",
+    "steps": [
+      1,
+      2,
+      3
+    ],
+    "finish": "completed",
+    "calls": [
+      {
+        "id": "C1",
+        "step": 1,
+        "tool": "web_search",
+        "request": 2,
+        "state": "已回填",
+        "error": false,
+        "sources": [
+          "https://example.org/jobs/1"
+        ],
+        "event_ms": 26,
+        "call_seq": 15,
+        "result_seq": 16,
+        "args": {
+          "queries": [
+            "深圳 AI 应用工程师"
+          ]
+        }
+      },
+      {
+        "id": "C2",
+        "step": 2,
+        "tool": "web_fetch",
+        "request": 3,
+        "state": "已回填",
+        "error": false,
+        "characters": 39,
+        "terms": [
+          "校园招聘"
+        ],
+        "event_ms": 7,
+        "call_seq": 20,
+        "result_seq": 21,
+        "args": {
+          "url": "https://example.org/jobs/1"
+        }
+      }
+    ],
+    "requests": [
+      {
+        "tools": [
+          "web_fetch",
+          "web_search"
+        ],
+        "results": []
+      },
+      {
+        "tools": [
+          "web_fetch",
+          "web_search"
+        ],
+        "results": [
+          "C1"
+        ]
+      },
+      {
+        "tools": [
+          "web_fetch",
+          "web_search"
+        ],
+        "results": [
+          "C1",
+          "C2"
+        ]
+      }
+    ],
+    "detail": "add5c391713e6159b993fb4ec53e518d3e8c8ee6d82854c16c88b6643e0fc6e2",
+    "words": "我会继续搜索",
+    "report": null
+  },
+  "search": {
+    "internal": [
+      {
+        "seq": 1,
+        "kind": "registerSearch",
+        "provider": "deepseek-search-api"
+      },
+      {
+        "seq": 2,
+        "kind": "registerFetch",
+        "provider": "deepseek-fetch-api"
+      },
+      {
+        "seq": 3,
+        "kind": "register",
+        "tool": "web_search"
+      },
+      {
+        "seq": 4,
+        "kind": "register",
+        "tool": "web_fetch"
+      },
+      {
+        "seq": 5,
+        "kind": "assemble",
+        "step": 1,
+        "messages": 4,
+        "results": []
+      },
+      {
+        "seq": 6,
+        "kind": "model",
+        "step": 1
+      },
+      {
+        "seq": 7,
+        "kind": "decision",
+        "step": 1,
+        "text": false,
+        "ids": [
+          "C1"
+        ]
+      },
+      {
+        "seq": 8,
+        "kind": "dispatch",
+        "step": 1,
+        "count": 1
+      },
+      {
+        "seq": 9,
+        "kind": "lookup",
+        "id": "C1",
+        "tool": "web_search",
+        "found": true
+      },
+      {
+        "seq": 10,
+        "kind": "invoke",
+        "id": "C1",
+        "tool": "web_search"
+      },
+      {
+        "seq": 11,
+        "kind": "search",
+        "id": "C1",
+        "count": 1
+      },
+      {
+        "seq": 12,
+        "kind": "provider",
+        "id": "C1",
+        "provider": "deepseek-search-api"
+      },
+      {
+        "seq": 13,
+        "kind": "http",
+        "id": "C1",
+        "path": "/v1/tools/search"
+      },
+      {
+        "seq": 14,
+        "kind": "response",
+        "id": "C1",
+        "status": 200
+      },
+      {
+        "seq": 15,
+        "kind": "append",
+        "step": 1,
+        "id": "C1",
+        "callSeq": 15,
+        "error": false
+      },
+      {
+        "seq": 16,
+        "kind": "settled",
+        "step": 1,
+        "concluded": false
+      },
+      {
+        "seq": 17,
+        "kind": "loop",
+        "step": 1,
+        "end": null,
+        "pending": 0
+      },
+      {
+        "seq": 18,
+        "kind": "assemble",
+        "step": 2,
+        "messages": 6,
+        "results": [
+          "C1"
+        ]
+      },
+      {
+        "seq": 19,
+        "kind": "model",
+        "step": 2
+      },
+      {
+        "seq": 20,
+        "kind": "decision",
+        "step": 2,
+        "text": false,
+        "ids": [
+          "C2"
+        ]
+      },
+      {
+        "seq": 21,
+        "kind": "dispatch",
+        "step": 2,
+        "count": 1
+      },
+      {
+        "seq": 22,
+        "kind": "lookup",
+        "id": "C2",
+        "tool": "web_fetch",
+        "found": true
+      },
+      {
+        "seq": 23,
+        "kind": "invoke",
+        "id": "C2",
+        "tool": "web_fetch"
+      },
+      {
+        "seq": 24,
+        "kind": "fetch",
+        "id": "C2"
+      },
+      {
+        "seq": 25,
+        "kind": "provider",
+        "id": "C2",
+        "provider": "deepseek-fetch-api"
+      },
+      {
+        "seq": 26,
+        "kind": "http",
+        "id": "C2",
+        "path": "/v1/tools/fetch"
+      },
+      {
+        "seq": 27,
+        "kind": "response",
+        "id": "C2",
+        "status": 200
+      },
+      {
+        "seq": 28,
+        "kind": "append",
+        "step": 2,
+        "id": "C2",
+        "callSeq": 20,
+        "error": false
+      },
+      {
+        "seq": 29,
+        "kind": "settled",
+        "step": 2,
+        "concluded": false
+      },
+      {
+        "seq": 30,
+        "kind": "loop",
+        "step": 2,
+        "end": null,
+        "pending": 0
+      },
+      {
+        "seq": 31,
+        "kind": "assemble",
+        "step": 3,
+        "messages": 8,
+        "results": [
+          "C1",
+          "C2"
+        ]
+      },
+      {
+        "seq": 32,
+        "kind": "model",
+        "step": 3
+      },
+      {
+        "seq": 33,
+        "kind": "decision",
+        "step": 3,
+        "text": true,
+        "ids": [
+          "C3"
+        ]
+      },
+      {
+        "seq": 34,
+        "kind": "dispatch",
+        "step": 3,
+        "count": 1
+      },
+      {
+        "seq": 35,
+        "kind": "lookup",
+        "id": "C3",
+        "tool": "web_search",
+        "found": true
+      },
+      {
+        "seq": 36,
+        "kind": "invoke",
+        "id": "C3",
+        "tool": "web_search"
+      },
+      {
+        "seq": 37,
+        "kind": "search",
+        "id": "C3",
+        "count": 1
+      },
+      {
+        "seq": 38,
+        "kind": "provider",
+        "id": "C3",
+        "provider": "deepseek-search-api"
+      },
+      {
+        "seq": 39,
+        "kind": "http",
+        "id": "C3",
+        "path": "/v1/tools/search"
+      },
+      {
+        "seq": 40,
+        "kind": "response",
+        "id": "C3",
+        "status": 200
+      },
+      {
+        "seq": 41,
+        "kind": "append",
+        "step": 3,
+        "id": "C3",
+        "callSeq": 25,
+        "error": false
+      },
+      {
+        "seq": 42,
+        "kind": "settled",
+        "step": 3,
+        "concluded": false
+      },
+      {
+        "seq": 43,
+        "kind": "loop",
+        "step": 3,
+        "end": null,
+        "pending": 0
+      },
+      {
+        "seq": 44,
+        "kind": "assemble",
+        "step": 4,
+        "messages": 10,
+        "results": [
+          "C1",
+          "C2",
+          "C3"
+        ]
+      },
+      {
+        "seq": 45,
+        "kind": "model",
+        "step": 4
+      },
+      {
+        "seq": 46,
+        "kind": "decision",
+        "step": 4,
+        "text": false,
+        "ids": [
+          "C4"
+        ]
+      },
+      {
+        "seq": 47,
+        "kind": "dispatch",
+        "step": 4,
+        "count": 1
+      },
+      {
+        "seq": 48,
+        "kind": "lookup",
+        "id": "C4",
+        "tool": "web_fetch",
+        "found": true
+      },
+      {
+        "seq": 49,
+        "kind": "invoke",
+        "id": "C4",
+        "tool": "web_fetch"
+      },
+      {
+        "seq": 50,
+        "kind": "fetch",
+        "id": "C4"
+      },
+      {
+        "seq": 51,
+        "kind": "provider",
+        "id": "C4",
+        "provider": "deepseek-fetch-api"
+      },
+      {
+        "seq": 52,
+        "kind": "http",
+        "id": "C4",
+        "path": "/v1/tools/fetch"
+      },
+      {
+        "seq": 53,
+        "kind": "response",
+        "id": "C4",
+        "status": 200
+      },
+      {
+        "seq": 54,
+        "kind": "append",
+        "step": 4,
+        "id": "C4",
+        "callSeq": 30,
+        "error": false
+      },
+      {
+        "seq": 55,
+        "kind": "settled",
+        "step": 4,
+        "concluded": false
+      },
+      {
+        "seq": 56,
+        "kind": "loop",
+        "step": 4,
+        "end": null,
+        "pending": 0
+      },
+      {
+        "seq": 57,
+        "kind": "assemble",
+        "step": 5,
+        "messages": 12,
+        "results": [
+          "C1",
+          "C2",
+          "C3",
+          "C4"
+        ]
+      },
+      {
+        "seq": 58,
+        "kind": "model",
+        "step": 5
+      },
+      {
+        "seq": 59,
+        "kind": "decision",
+        "step": 5,
+        "text": true,
+        "ids": []
+      },
+      {
+        "seq": 60,
+        "kind": "loop",
+        "step": 5,
+        "end": "completed",
+        "pending": 0
+      }
+    ],
+    "replies": [
+      {
+        "step": 1,
+        "text": false,
+        "ids": [
+          "C1"
+        ]
+      },
+      {
+        "step": 2,
+        "text": false,
+        "ids": [
+          "C2"
+        ]
+      },
+      {
+        "step": 3,
+        "text": true,
+        "ids": [
+          "C3"
+        ]
+      },
+      {
+        "step": 4,
+        "text": false,
+        "ids": [
+          "C4"
+        ]
+      },
+      {
+        "step": 5,
+        "text": true,
+        "ids": []
+      }
+    ],
+    "runtime": "0.3.0-rc.2",
+    "engine": "npm",
+    "instruction": "",
+    "sdk": "0.3.0rc2",
+    "steps": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "finish": "completed",
+    "calls": [
+      {
+        "id": "C1",
+        "step": 1,
+        "tool": "web_search",
+        "request": 2,
+        "state": "已回填",
+        "error": false,
+        "sources": [
+          "https://example.org/jobs/1"
+        ],
+        "event_ms": 11,
+        "call_seq": 15,
+        "result_seq": 16,
+        "args": {
+          "queries": [
+            "深圳 AI 应用工程师"
+          ]
+        }
+      },
+      {
+        "id": "C2",
+        "step": 2,
+        "tool": "web_fetch",
+        "request": 3,
+        "state": "已回填",
+        "error": false,
+        "characters": 39,
+        "terms": [
+          "校园招聘"
+        ],
+        "event_ms": 9,
+        "call_seq": 20,
+        "result_seq": 21,
+        "args": {
+          "url": "https://example.org/jobs/1"
+        }
+      },
+      {
+        "id": "C3",
+        "step": 3,
+        "tool": "web_search",
+        "request": 4,
+        "state": "已回填",
+        "error": false,
+        "sources": [
+          "https://example.org/jobs/2"
+        ],
+        "event_ms": 19,
+        "call_seq": 25,
+        "result_seq": 26,
+        "args": {
+          "queries": [
+            "深圳 智能体开发工程师"
+          ]
+        }
+      },
+      {
+        "id": "C4",
+        "step": 4,
+        "tool": "web_fetch",
+        "request": 5,
+        "state": "已回填",
+        "error": false,
+        "characters": 39,
+        "terms": [
+          "社会招聘"
+        ],
+        "event_ms": 6,
+        "call_seq": 30,
+        "result_seq": 31,
+        "args": {
+          "url": "https://example.org/jobs/2"
+        }
+      }
+    ],
+    "requests": [
+      {
+        "tools": [
+          "web_fetch",
+          "web_search"
+        ],
+        "results": []
+      },
+      {
+        "tools": [
+          "web_fetch",
+          "web_search"
+        ],
+        "results": [
+          "C1"
+        ]
+      },
+      {
+        "tools": [
+          "web_fetch",
+          "web_search"
+        ],
+        "results": [
+          "C1",
+          "C2"
+        ]
+      },
+      {
+        "tools": [
+          "web_fetch",
+          "web_search"
+        ],
+        "results": [
+          "C1",
+          "C2",
+          "C3"
+        ]
+      },
+      {
+        "tools": [
+          "web_fetch",
+          "web_search"
+        ],
+        "results": [
+          "C1",
+          "C2",
+          "C3",
+          "C4"
+        ]
+      }
+    ],
+    "detail": "add5c391713e6159b993fb4ec53e518d3e8c8ee6d82854c16c88b6643e0fc6e2",
+    "words": "我会继续搜索",
+    "report": {
+      "included": [
+        {
+          "company": "示例科技",
+          "title": "AI 应用工程师",
+          "city": "深圳",
+          "experience": "3 年以上",
+          "required": "Python",
+          "preferred": "未说明",
+          "url": "https://example.org/jobs/2",
+          "quote": "社会招聘，深圳，3 年以上经验"
+        }
+      ],
+      "excluded": [
+        {
+          "url": "https://example.org/jobs/1",
+          "quote": "校园招聘，深圳，3 年以上经验",
+          "reason": "校招"
+        }
+      ],
+      "pending": [],
+      "shortfall": 0,
+      "summary": "要求 Python"
+    }
+  }
+}

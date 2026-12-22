@@ -50,12 +50,17 @@ class Endpoint(BaseHTTPRequestHandler):
         emit("message_start", message=dict(id=f"msg_{len(requests)}", type="message",
              role="assistant", model=body["model"], content=[], stop_reason=None,
              stop_sequence=None, usage=dict(input_tokens=1, output_tokens=0)))
-        block, delta, stop = self.reply(requests)
-        emit("content_block_start", index=0, content_block=block)
-        emit("content_block_delta", index=0, delta=delta)
-        emit("content_block_stop", index=0)
+        blocks, stop = self.reply_blocks(requests)
+        for i, (block, delta) in enumerate(blocks):
+            emit("content_block_start", index=i, content_block=block)
+            emit("content_block_delta", index=i, delta=delta)
+            emit("content_block_stop", index=i)
         emit("message_delta", delta=dict(stop_reason=stop, stop_sequence=None), usage=dict(output_tokens=1))
         emit("message_stop")
+
+    def reply_blocks(self, requests):
+        block, delta, stop = self.reply(requests)
+        return [(block, delta)], stop
 
     def reply(self, requests):
         body = requests[-1]
