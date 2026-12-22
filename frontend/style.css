@@ -34,7 +34,6 @@ nav strong { font-size:19px; letter-spacing:-.03em }
 #config { margin-right:12px; font-size:13px }
 #config.ready::before { content:""; display:inline-block; width:7px; height:7px; background:#258067; border-radius:50%; margin-right:7px }
 .hero { padding:28px 4px 20px }
-.skyline { width:32%; max-height:102px }
 #composer,#loop,#report,#history,dialog { border-radius:18px; background:#fff; border:1px solid var(--line); box-shadow:0 4px 14px #2e2b2110 }
 #composer>summary { padding:16px 24px; font-weight:500 }
 #composer>summary::before { display:none }
@@ -55,12 +54,7 @@ select { height:auto; width:auto; padding:8px; margin:0 5px }
 .sub button { color:var(--accent); background:#fff8f0; border-color:#f6d9be; padding:5px 12px }
 .sub button:hover { background:var(--warm) }
 .sub span { font-size:13px; color:var(--muted) }
-#welcome { padding:32px 4px 12px }
-#welcome h2 { font-size:19px }
-.guide { display:grid; grid-template-columns:repeat(3,1fr); list-style:none; padding:0; gap:24px; counter-reset:guide }
-.guide li { position:relative; padding-left:44px; counter-increment:guide }
-.guide li::before { content:counter(guide); position:absolute; left:0; top:2px; width:32px; line-height:32px; text-align:center; color:var(--accent); background:#ffead4; font-weight:700; border-radius:50% }
-.guide p,footer { font-size:14px }
+footer { font-size:14px }
 footer { border-top:1px solid var(--line); margin-top:30px; padding:18px 0 30px }
 dialog { color:inherit; width:min(510px,92%); padding:28px }
 dialog::backdrop { background:#181c2380 }
@@ -128,13 +122,12 @@ blockquote { border-left:3px solid #e89b60; color:#45423c; background:#faf9f6; p
   #loop { grid-template-columns:40% minmax(0,1fr) }
   .detail { padding:20px }
   fieldset .row,.sub { flex-wrap:wrap }
-  .guide { grid-template-columns:1fr; gap:15px }
 }
 @media(max-width:700px) {
   nav { min-height:60px }
   nav strong { font-size:16px; gap:6px }
   nav strong svg { width:26px }
-  #config,.skyline,.outline svg { display:none }
+  #config,.outline svg { display:none }
   .outline { padding:6px 9px }
   .hero { padding:21px 0 17px }
   h1 { font-size:25px }

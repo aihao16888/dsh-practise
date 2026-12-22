@@ -19,6 +19,10 @@ FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
+    "/source/reader.css": ("source/reader.css", "text/css"),
+    "/source/reader.js": ("source/reader.js", "text/javascript"),
+    "/source/model.js": ("source/model.js", "text/javascript"),
+    "/source/diagram.js": ("source/diagram.js", "text/javascript"),
     "/trace.js": ("trace.js", "text/javascript"),
     "/examples/viewer.js": ("examples/viewer.js", "text/javascript"),
     "/app.js": ("app.js", "text/javascript"),

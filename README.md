@@ -1,16 +1,18 @@
 # DSH Practise · DeepSeek Harness 源码与 Python 实践
 
-**当前主线**　[用岗位搜索读懂 Harness 的执行机制](docs/job-research-agent.md#goal)。从一条模型回复出发，沿着实际运行记录，追踪谁选择工具、谁执行搜索、谁写入会话，以及下一步为什么继续或停止。
+**两条主线**　先在[源码研读](docs/product-design.md#reader)里用条件推演读懂框架，再进入 [Agent 实战](docs/job-research-agent.md#goal)，用 SDK 的运行记录核对推演。第一节聚焦 Agent Loop 的正常回复与一次工具调用。深圳岗位搜索是第一个实战案例。
 
 ## 打开工作台
 
 在装好项目依赖的 Python 环境中，从项目根目录运行一次 `python -m jobs.web`，浏览器会自动打开工作台。保留终端窗口，后续查询都在页面里完成。Mac 也可双击 [Start-Jobs.command](Start-Jobs.command) 准备依赖并启动同一个服务。需要 Python 3.10 或更高版本，推荐 3.12。
 
-**先看源码实验。** 首页定位到两组运行的首个不同判断。两边都说“我会继续搜索”。在右侧查 `toolCalls.length`，对照中间的 [agent.ts 第 569 行](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/agent-loop/src/agent.ts#L569)。点 ⇄ 交换路径，看哪边执行搜索，哪边直接进入循环判断。「重跑对照」使用真实 SDK 和模拟模型、岗位，无需密钥。
+**源码研读**　首页直接进入响应分支。右侧把「文字 + 调用」改成「只有文字」，看左侧哪条路径变灰，再读中间 [agent.ts 第 568–569 行](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/agent-loop/src/agent.ts#L568-L569)。点「循环判断」，把待处理消息从 0 改成 1，观察第 382 行是否还能退出。条件推演不发起模型请求。
+
+**Agent 实战**　在「响应分支」重置后点「用岗位案例验证」，进入第 3 步的实测对照。点 ⇄ 交换路径。实战里的「源码研读」可跳回对应机制。模拟模型和岗位，重跑对照无需密钥。其他推演条件缺少对应记录时，按钮显示「查看标准案例」。
 
 **采集自己的函数执行记录。** 内置样本已经含有内部记录。若要对新查询也进行内部采集，在 Node 24.22.3 或更高的 24.x 环境中运行一次 `npm --prefix runtime install`，再刷新页面。未安装时保留标准 SDK 路径。详见[采集方式与实验数据](docs/job-research-agent.md#mechanism)。
 
-1. 切到「岗位搜索」，在「想研究哪些岗位？」中填写任务。默认范围为深圳、AI 应用相关社招、最低经验要求低于 5 年。
+1. 切到「Agent 实战 → 岗位搜索」，在「想研究哪些岗位？」中填写任务。默认范围为深圳、AI 应用相关社招、最低经验要求低于 5 年。
 2. 点「联网搜索」确认条件和费用。密钥从启动环境或根目录的 `.env` 读取。也可以免费运行「首条是社招」和「首条是校招」两组模拟任务。
 3. 在「执行过程」选择一个页面，点「查看这次请求」核对发给模型的内容。从「岗位结果」可回到对应的读取步骤。已有记录可直接点「打开运行记录」回放，无需再次搜索。详见[岗位实验操作说明](docs/job-research-agent.md#replay)。
 
@@ -18,11 +20,11 @@
 
 | 位置 | 职责 |
 |---|---|
-| [frontend/](frontend/) | [任务界面](frontend/index.html)、[提交和结果](frontend/app.js)、[岗位依据](frontend/workbench.js)、[访问信息提取](frontend/trace.js)、[源码与回放联动](frontend/mechanism.js)。[examples/](frontend/examples/) 保留五组合成教学示例 |
+| [frontend/](frontend/) | [源码研读](frontend/source/)、[任务界面](frontend/index.html)、[提交和结果](frontend/app.js)、[岗位依据](frontend/workbench.js)、[访问信息提取](frontend/trace.js)、[源码与回放联动](frontend/mechanism.js)。[examples/](frontend/examples/) 保留五组合成教学示例 |
 | [runtime/](runtime/) | 同版官方运行时的[内部观察点](runtime/probe.mjs)、源码摘要和[两组实测记录](runtime/sample.json) |
 | [jobs/](jobs/) | [HTTP 接口](jobs/web.py)和[命令行](jobs/__main__.py)共用 [SDK 执行器](jobs/runner.py)。[转发器](jobs/gateway.py)记录请求，[证据核对](jobs/evidence.py)关联返回与回填 |
 | [review/](review/) | 测试报告复盘、配置切换与会话恢复实验 |
-| [tests/](tests/) | 运行 `python -m unittest discover -v` 执行回归测试 |
+| [tests/](tests/) | 执行 `python -m unittest discover -v` 与 `node --test tests/*.test.mjs` |
 | [docs/](docs/) | [产品与九个专题](docs/product-design.md)、[架构画布](docs/compare-workbench.svg)、[技术设计](docs/technical-design.md)、[SDK 集成分析](docs/runtime-integration.md) |
 | `runs/jobs/` | 本地实验数据，已被 Git 忽略。工作台可直接打开其中的 `trace.json` |
 

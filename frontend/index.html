@@ -6,6 +6,7 @@
 <title>Harness 执行实验室 · DSH Practise</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/mechanism.css">
+<link rel="stylesheet" href="/source/reader.css">
 <script src="/examples/viewer.js"></script>
 <script type="module" src="/app.js"></script>
 </head>
@@ -13,26 +14,24 @@
 <header><nav>
   <strong><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#ffab39"/><g stroke="#19293f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17a9 9 0 0 1 15-6l2 2m0-5v5h-5M26 17a9 9 0 0 1-15 6l-2-2m0 5v-5h5"/></g><circle cx="17" cy="17" r="2.5" fill="#19293f"/></svg>DSH Practise</strong>
   <div class="switcher" aria-label="工作区">
-    <button id="learn" aria-pressed="true">源码实验</button>
-    <button id="jobs" aria-pressed="false">岗位搜索</button>
+    <button id="learn" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg>源码研读</button>
+    <button id="jobs" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v16l14-8z"/></svg>Agent 实战</button>
   </div>
-  <div class="actions"><span id="labStatus" role="status">载入对照记录…</span>
+  <a id="version" href="https://github.com/deepseek-ai/deepseek-harness/tree/694d792285df923a7c11ae86cd107c66d8e082e8" target="_blank" rel="noopener">DeepSeek Harness <code>694d7922 ↗</code></a>
+  <div id="practiceNav" hidden><button id="replayTab">案例回放</button><button id="searchTab">岗位搜索</button></div>
+</nav></header>
+<main>
+  <section id="study" aria-label="源码研读">加载官方源码…</section>
+  <div class="actions" id="practiceActions" hidden><strong>深圳岗位搜索</strong><span id="labStatus" role="status">载入对照记录…</span>
     <button id="rerun" disabled>↻ 重跑对照</button>
     <span id="config" hidden>连接本机中</span>
     <button type="button" id="openTrace" class="outline"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 16V4h6l2 2h7v3M2 16l3-7h14l-3 7z"/></svg>打开运行记录</button>
     <input type="file" id="file" accept=".json" hidden>
   </div>
-</nav></header>
-<main>
-  <section id="lesson"><div id="sample"></div></section>
+  <section id="lesson" hidden><div id="sample"></div></section>
   <div id="workspace" hidden>
   <div class="hero">
-    <div><h1>岗位研究工作台</h1><p>从搜索到筛选，逐步查看模型拿到了什么信息，又做了什么。</p></div>
-    <svg class="skyline" viewBox="0 0 380 112" fill="none" aria-hidden="true">
-      <circle cx="260" cy="63" r="43" fill="#ffdc95"/>
-      <path d="M0 104h375M30 104V82h27v22m9 0V70l17-7v41m11 0V53h8V39h6v14h8v51m7 0V65h40v39m48 0V59h13V48h14v56m39 0V64l27 17v23m9 0V84h21v20" stroke="#df9955" fill="#ffeed4"/>
-      <path d="M153 104l12-72 9-29 8 29 11 72m-19-101v101m-9-72 4 72m13-72-4 72m63 0q-4-54 17-76 17 40 15 76m-15-76q-8 33 6 76M50 104q47-24 110 0m45 0q40-35 111 0M28 48l8 4 9-6m76-20 6 3 7-4m173 12 7 3 6-4" stroke="#c67739" stroke-width="1.5" stroke-linejoin="round" fill="#fff8ec"/>
-    </svg>
+    <div><h1>深圳 · AI 应用工程师</h1><p>输入任务或运行免费示例，再从运行记录返回对应的源码。</p></div>
   </div>
   <details id="composer" open>
     <summary><span id="taskPreview">岗位研究任务</span><b>编辑任务</b></summary>
@@ -75,14 +74,6 @@
     <section id="report" hidden><div id="state"></div><div id="results"></div></section>
     <details id="trace" hidden><summary>运行记录位置</summary><p id="recordPath"></p></details>
   </section>
-  <section id="welcome">
-    <h2>一次搜索是怎么完成的？</h2>
-    <ol class="guide">
-      <li><b>搜索岗位</b><p>看模型选择了哪些关键词。</p></li>
-      <li><b>读取详情</b><p>核对招聘原文和读取异常。</p></li>
-      <li><b>决定下一步</b><p>看模型继续搜索还是提交报告。</p></li>
-    </ol>
-  </section>
   <details class="setup"><summary>本机采集设置</summary><p id="engineInfo"></p></details>
   <footer><span>联网搜索按用量计费，仅查询公开网页。</span><a href="/examples/" target="_blank" rel="noopener">其他机制示例 ↗</a></footer>
   </div>
@@ -94,4 +85,26 @@
   <p id="keyHint"></p>
   <div class="actions"><button id="cancel">取消</button><button class="primary" id="accept">确认并搜索</button></div>
 </dialog>
+<pre hidden id="notice">MIT License
+
+Copyright (c) 2026 DeepSeek
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre>
 </body></html>

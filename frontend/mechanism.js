@@ -1,19 +1,29 @@
 import { $, node, message } from "./ui.js";
 import { revision, nodes, edges, groups, project, firstDifference } from "./trace.js";
 
+import { startReader } from "./source/reader.js";
+import { lessons } from "./source/model.js";
+
+let excerpts;
+function loadSource(){
+  return excerpts ??= fetch("/excerpts.json").then(r=>{
+    if(!r.ok)throw Error("读取源码失败");
+    return r.json();
+  }).catch(error=>{excerpts=null;throw error});
+}
 const lanes = [["会话 / 控制","startup branch settled loop"],["模型请求","request model"],
   ["工具 / 服务","tools lookup invoke provider http result"]];
 const viewers = new WeakMap();
 let assets;
 
 async function readAssets() {
-  const [ui, code] = await Promise.all([fetch("/examples/"),fetch("/excerpts.json")]);
-  if (!ui.ok || !code.ok) throw Error("未能读取检查器或源码。");
+  const [ui, code] = await Promise.all([fetch("/examples/"),loadSource()]);
+  if (!ui.ok) throw Error("未能读取检查器或源码。");
   // Reuse only the inspector controls. The example's scripts and generated runs never load.
   const template = document.createElement("template");
   const markup = await ui.text();
   template.innerHTML = markup.slice(markup.indexOf('<div class="toolbar">'),markup.indexOf('<script src="viewer.js">'));
-  return {template,sourceFiles:await code.json()};
+  return {template,sourceFiles:code};
 }
 
 function prepare(root, pair, origin) {
@@ -69,6 +79,7 @@ async function mount(host,traces,options={}) {
     revision,sourceFiles,nodes,edges,groups,lanes,runs,traces,current,compare,
     scenarios:compare?{search:"文字 ＋ 搜索指令",plain:"只返回文字"}:{run:"本次查询"},
     initial:Math.max(0,start),delta:firstDifference,
+    topic:key=>Object.hasOwn(lessons,key)?key:null,
     inspect:options.inspect && (id=>{const i=trace.calls.findIndex(c=>c.id===id);if(i>=0) options.inspect(i)})
   });
   viewers.set(host,viewer);
@@ -83,20 +94,32 @@ export function drawTrace(host,trace,options={}) {
   });
 }
 
+let reader, route="source", pendingPoint, lastPractice="replay", loading, configured;
 export function workspace(jobs) {
-  viewers.get($(jobs?"sample":"map"))?.stop?.();
-  $("workspace").hidden=!jobs;
-  $("lesson").hidden=jobs;
-  $("learn").setAttribute("aria-pressed",String(!jobs));
-  $("jobs").setAttribute("aria-pressed",String(jobs));
-  $("rerun").hidden=$("labStatus").hidden=jobs;
-  $("config").hidden=!jobs;
-  viewers.get($(jobs?"map":"sample"))?.refresh?.();
+  location.hash=jobs?"practice/jobs":"practice/replay";
 }
 
-export function initLesson() {
-  $("learn").onclick=()=>workspace(false);
-  $("jobs").onclick=()=>workspace(true);
+export function initLesson(loadConfig) {
+  $("learn").onclick=()=>{location.hash="source/"+(reader?.current()||"branch")};
+  $("jobs").onclick=()=>workspace(lastPractice==="jobs");
+  $("searchTab").onclick=()=>workspace(true);
+  $("replayTab").onclick=()=>workspace(false);
+  function verify(point) {
+    pendingPoint=point||{group:"search",step:3,k:"branch",fallback:true};
+    workspace(false);
+  }
+  function focusReplay(){
+    const v=viewers.get($("sample"));
+    if(!v?.locate||!pendingPoint)return;
+    const status=$("labStatus");
+    status.textContent=status.dataset.normal||status.textContent;
+    if(pendingPoint.fallback)status.textContent="标准案例 · 未实测当前推演条件 · 模拟模型和岗位";
+    if(!v.locate(pendingPoint)){
+      $("labStatus").textContent="仅 SDK 事件 · 转到标准回复差异 · 模拟模型和岗位";
+      v.locate({group:"search",step:3,k:"branch"});
+    }
+    pendingPoint=null;
+  }
   async function load(run) {
     $("rerun").disabled=true;
     $("labStatus").textContent=run?"本机运行中 · 模拟模型和岗位":"加载实测记录…";
@@ -107,11 +130,54 @@ export function initLesson() {
       const {search,plain,error}=await response.json();
       if (!response.ok) throw Error(error||"读取失败");
       await mount($("sample"),{search,plain});
-      $("labStatus").textContent=(run?"本机":"内置")+(search.internal?.length?"实测":" SDK 事件")+" · 模拟模型和岗位";
+      $("labStatus").dataset.normal=$("labStatus").textContent=(run?"本机":"内置")+(search.internal?.length?"实测":" SDK 事件")+" · 模拟模型和岗位";
+      focusReplay();
     } catch(err) {
       $("labStatus").textContent="加载失败 · "+err.message;
-    } finally { $("rerun").disabled=false }
+    } finally { $("rerun").disabled=false;loading=null }
   }
-  $("rerun").onclick=()=>load(true);
-  return load(false);
+  $("rerun").onclick=()=>{loading=load(true)};
+  async function navigate(){
+    const [area,sub,preset]=location.hash.slice(1).split("/");
+    const previous=route;
+    route=area==="practice"?(sub==="jobs"?"jobs":"replay"):"source";
+    const source=route==="source", jobs=route==="jobs";
+    if(!source)lastPractice=route;
+    $("study").hidden=!source;
+    $("version").hidden=!source;
+    $("lesson").hidden=route!=="replay";
+    $("workspace").hidden=!jobs;
+    $("practiceNav").hidden=$("practiceActions").hidden=source;
+    $("config").hidden=$("openTrace").hidden=!jobs;
+    $("labStatus").hidden=$("rerun").hidden=route!=="replay";
+    for(const [key,on] of Object.entries({learn:source,jobs:!source,replayTab:route==="replay",searchTab:jobs}))
+      $(key).setAttribute("aria-pressed",String(on));
+    for(const [name,show] of [["sample",route==="replay"],["map",jobs]]){
+      const v=viewers.get($(name));
+      if(show)v?.refresh?.();else v?.stop?.();
+    }
+    document.title=(source?"Agent Loop · 源码研读":jobs?"岗位搜索":"案例回放")+" · DSH Practise";
+    if(previous!==route)window.scrollTo(0,0);
+    if(source){
+      try {
+        const files=await loadSource();
+        if(route!=="source")return;
+        reader??=startReader($("study"),files,verify);
+        const key=Object.hasOwn(lessons,sub)?sub:"branch";
+        if(preset==="search"||preset==="plain")reader.fromPair(key,preset);
+        else if(reader.current()!==key)reader.go(key);
+      } catch {
+        const retry=node("button","重新加载源码");
+        retry.onclick=navigate;
+        $("study").replaceChildren(message("未能打开源码","请检查本机服务。"),retry);
+      }
+    } else if(jobs) {
+      configured??=loadConfig();
+    } else if(!viewers.get($("sample"))?.locate && !loading) {
+      loading=load(false);
+      await loading;
+    } else focusReplay();
+  }
+  window.addEventListener("hashchange",navigate);
+  return navigate();
 }

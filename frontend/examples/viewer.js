@@ -104,6 +104,8 @@ function source(){
  let jump=edges.filter(v=>v[0]===inspect&&(!only||rows().some((m,i)=>m.k===v[1]&&rows()[i-1]?.k===inspect))).map(v=>'<button data-go="'+v[1]+'">→ '+nodes[v[1]][2]+'</button>').join('');
  if(live){
    let next=rows()[idx+1], after=e&&next?'<button data-index="'+(idx+1)+'">下一处 · '+nodes[next.k][2]+' →</button>':'';
+   const topic=config.topic?.(inspect);
+   if(topic)after+='<button data-study="'+topic+'">源码研读 ↗</button>';
    let role=e?e.origin:'本步未观测到';
    if(e?.k==='branch' && e.origin!=='SDK 通知'){
      const n=e.ids.length,alternate=match(e);
@@ -267,6 +269,12 @@ root.addEventListener('change',e=>{if(e.target.id==='visit')seek(+e.target.value
 root.addEventListener('click',e=>{
  const t=e.target.closest('[data-node],button');if(!t)return;
  const d=t.dataset;
+ if(d.study){
+   stop();
+   const preset=b&&(selected()?.step===3||(a==="search"&&selected()?.step===4&&inspect==="request"))?"/"+a:"";
+   location.hash="source/"+d.study+preset;
+   return;
+ }
  if(d.node){if(inspect===d.node&&hits(d.node).length>0){let repeat=hits(d.node);seek(repeat[(repeat.indexOf(idx)+1)%repeat.length])}else focusNode(d.node);$('#diagram [data-node="'+d.node+'"]')?.focus({preventScroll:true})}
  if(d.go)focusNode(d.go,true);
  if(d.index!==undefined)seek(+d.index);
@@ -293,6 +301,14 @@ root.addEventListener('keydown',e=>{
  if([' ','ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();if(e.key===' ')play();else seek(idx+(e.key==='ArrowRight'?1:-1))}
 });
 tab('map');render();
-return {stop,source,refresh:()=>{source();timeline()}};
+function locate(point){
+ if(!point || !runs[point.group])return false;
+ const target=runs[point.group].findIndex(e=>e.step===point.step&&e.k===point.k);
+ if(target<0)return false;
+ if(point.group===b)[a,b]=[b,a];
+ mode='diff';only=false;hideSame=false;tab('map');seek(target);
+ return true;
+}
+return {stop,source,locate,refresh:()=>{source();timeline()}};
 
 };

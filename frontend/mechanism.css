@@ -19,3 +19,15 @@ nav button { padding:4px 10px; border-radius:6px; font-size:13px }
  #labStatus { font-size:11px; padding:3px 5px }
  nav .outline svg { display:none }
 }
+#practiceNav {display:flex;gap:4px;margin-left:auto;padding:3px;border-radius:8px;background:#eef1f4}
+#practiceNav button {background:none;border:none;color:#5b6978}
+#practiceNav button[aria-pressed=true]{background:white;color:#19293f;box-shadow:0 1px 4px #29364315}
+#practiceActions{padding:6px 2.2vw;min-height:46px;background:white;border-bottom:1px solid #dce2e9;gap:14px}
+#practiceActions strong{font-size:14px;margin-right:auto}
+#practiceActions button{font-size:13px;padding:4px 10px}
+#sample>div {height:calc(100dvh - 114px)}
+@media(max-width:780px){
+ #practiceActions{flex-wrap:wrap;gap:6px}
+ #practiceActions strong{display:none}
+ #practiceNav{margin:4px auto}
+}

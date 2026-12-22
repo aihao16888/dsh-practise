@@ -189,7 +189,6 @@ function compare(trace, mode, report) {
 export function showLoop(trace, report, mode) {
   const {calls, requests} = trace;
   $("overview").hidden = false;
-  $("welcome").hidden = true;
   $("composer").open = false;
   $("composer").className = "editing";
   $("taskPreview").textContent = trace.instruction || "这份记录没有保存任务文字";

@@ -2,7 +2,7 @@ import { $, groups, node, message, view } from "./ui.js";
 import { initLesson, workspace } from "./mechanism.js";
 import { showLoop } from "./workbench.js";
 
-initLesson();
+initLesson(loadConfig);
 const form = $("search"), dialog = $("confirm");
 let query, running = false;
 
@@ -67,7 +67,6 @@ function render(report, demo, trace) {
 
 function resetRun() {
   $("composer").className = "";
-  $("welcome").hidden = true;
   $("overview").hidden = $("reportTab").hidden = true;
   $("trace").open = false;
   view("loop");
@@ -152,19 +151,21 @@ $("accept").onclick = () => { dialog.close(); return search(query); };
 $("cancel").onclick = () => dialog.close();
 $("social").onclick = () => submit("social");
 $("demo").onclick = () => submit("demo");
-fetch("/config").then(r => r.json()).then(cfg => {
-  $("config").className = "ready";
-  $("engineInfo").textContent = cfg.observer ? "已检测到本机采集模块。新任务将尝试记录函数执行路径。" :
-    "本机使用标准 SDK。需要内部采集时，在项目根目录使用 Node 24.22.3 或更高的 24.x 版本运行一次 npm --prefix runtime install，再刷新页面。";
-  $("config").textContent = cfg.configured ? "本机已配置密钥" : cfg.mac ? "联网时输入密钥" : "本机未配置密钥";
-  $("keyHint").textContent = cfg.configured ? "使用本机已配置的密钥。" : cfg.mac ?
-    "下一步将在 Mac 系统弹窗中输入密钥，仅本次使用。" : "请在启动服务前配置 DEEPSEEK_API_KEY。";
-  $("controls").disabled = false;
-  $("accept").disabled = !cfg.configured && !cfg.mac;
-}).catch(() => {
-  $("config").textContent = "本机服务未连接";
-  $("progress").replaceChildren(message("请启动本机服务", "在项目的 Python 环境中运行 python -m jobs.web。"));
-});
+function loadConfig() {
+  return fetch("/config").then(r => r.json()).then(cfg => {
+    $("config").className = "ready";
+    $("engineInfo").textContent = cfg.observer ? "已检测到本机采集模块。新任务将尝试记录函数执行路径。" :
+      "本机使用标准 SDK。需要内部采集时，在项目根目录使用 Node 24.22.3 或更高的 24.x 版本运行一次 npm --prefix runtime install，再刷新页面。";
+    $("config").textContent = cfg.configured ? "本机已配置密钥" : cfg.mac ? "联网时输入密钥" : "本机未配置密钥";
+    $("keyHint").textContent = cfg.configured ? "使用本机已配置的密钥。" : cfg.mac ?
+      "下一步将在 Mac 系统弹窗中输入密钥，仅本次使用。" : "请在启动服务前配置 DEEPSEEK_API_KEY。";
+    $("controls").disabled = false;
+    $("accept").disabled = !cfg.configured && !cfg.mac;
+  }).catch(() => {
+    $("config").textContent = "本机服务未连接";
+    $("progress").replaceChildren(message("请启动本机服务", "在项目的 Python 环境中运行 python -m jobs.web。"));
+  });
+}
 
 $("openTrace").onclick = () => $("file").click();
 $("file").onchange = async () => {
