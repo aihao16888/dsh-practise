@@ -28,7 +28,7 @@ export function linkTo(label, href) {
 }
 
 export function view(active) {
-  for (const [tab, panel] of [["processTab","loop"], ["contextTab","history"], ["reportTab","report"]]) {
+  for (const [tab, panel] of [["mapTab","map"], ["processTab","loop"], ["contextTab","history"], ["reportTab","report"]]) {
     $(panel).hidden = active !== panel;
     $(tab).setAttribute("aria-pressed", String(active === panel));
   }

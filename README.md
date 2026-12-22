@@ -6,7 +6,11 @@
 
 在装好项目依赖的 Python 环境中，从项目根目录运行一次 `python -m jobs.web`，浏览器会自动打开工作台。保留终端窗口，后续查询都在页面里完成。Mac 也可双击 [Start-Jobs.command](Start-Jobs.command) 准备依赖并启动同一个服务。需要 Python 3.10 或更高版本，推荐 3.12。
 
-1. 在「想研究哪些岗位？」中填写任务。默认范围为深圳、AI 应用相关社招、最低经验要求低于 5 年。
+**先看源码实验。** 首页直接回放两次实际运行。切换「只返回文字」与「文字 ＋ 搜索指令」，点击第 3 步的「提取工具调用」和「判断是否继续」，观察同一句话如何走向两条不同路径。点「重跑本机对照」可用本地模拟服务重新执行。无需密钥。
+
+**采集自己的函数执行记录。** 内置样本已经含有内部记录。若要对新查询也进行内部采集，在 Node 24.22.3 或更高的 24.x 环境中运行一次 `npm --prefix runtime install`，再刷新页面。未安装时保留标准 SDK 路径。详见[采集方式与实验数据](docs/job-research-agent.md#mechanism)。
+
+1. 切到「岗位搜索」，在「想研究哪些岗位？」中填写任务。默认范围为深圳、AI 应用相关社招、最低经验要求低于 5 年。
 2. 点「联网搜索」确认条件和费用。密钥从启动环境或根目录的 `.env` 读取。也可以免费运行「首条是社招」和「首条是校招」两组模拟任务。
 3. 在「执行过程」选择一个页面，点「查看这次请求」核对发给模型的内容。从「岗位结果」可回到对应的读取步骤。已有记录可直接点「打开运行记录」回放，无需再次搜索。详见[岗位实验操作说明](docs/job-research-agent.md#replay)。
 
@@ -15,6 +19,7 @@
 | 位置 | 职责 |
 |---|---|
 | [frontend/](frontend/) | [任务界面](frontend/index.html)、[提交和结果](frontend/app.js)、[调用回放与源码联动](frontend/workbench.js)。[examples/](frontend/examples/) 保留五组合成教学示例 |
+| [runtime/](runtime/) | 同版官方运行时的[内部观察点](runtime/probe.mjs)、源码摘要和[两组实测记录](runtime/sample.json) |
 | [jobs/](jobs/) | [HTTP 接口](jobs/web.py)和[命令行](jobs/__main__.py)共用 [SDK 执行器](jobs/runner.py)。[转发器](jobs/gateway.py)记录请求，[证据核对](jobs/evidence.py)关联返回与回填 |
 | [review/](review/) | 测试报告复盘、配置切换与会话恢复实验 |
 | [tests/](tests/) | 运行 `python -m unittest discover -v` 执行回归测试 |

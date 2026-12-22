@@ -1,5 +1,7 @@
 import { $, node, groups, disclosure, linkTo, view, message } from "./ui.js";
 
+import { drawTrace } from "./mechanism.js";
+
 const demos = new Map();
 const sites = new Map([
   ["careers.tencent.com", "腾讯招聘"], ["jobs.bytedance.com", "字节跳动招聘"],
@@ -229,6 +231,8 @@ export function showLoop(trace, report, mode) {
     }
   }
   if (!calls.length) {
+    drawTrace($("map"), trace, { imported: mode === "file" });
+    view("map");
     panel.replaceChildren(message("没有记录到工具调用", "可在「模型看到了什么」中查看本次请求。"));
     return;
   }
@@ -253,4 +257,7 @@ export function showLoop(trace, report, mode) {
   });
   const first = calls.find(failed) || calls.find(c => !search(c)) || calls[0];
   select(calls.indexOf(first));
+  drawTrace($("map"), trace, { imported: mode === "file", initial: first.step, first,
+    labels, inspect: index => select(index, true) });
+  view("map");
 }

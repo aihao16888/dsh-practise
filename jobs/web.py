@@ -20,6 +20,8 @@ ASSETS = {
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
     "/app.js": ("app.js", "text/javascript"),
+    "/mechanism.js": ("mechanism.js", "text/javascript"),
+    "/mechanism.css": ("mechanism.css", "text/css"),
     "/ui.js": ("ui.js", "text/javascript"),
     "/workbench.js": ("workbench.js", "text/javascript"),
     "/examples/": ("examples/index.html", "text/html"),

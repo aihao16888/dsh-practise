@@ -50,6 +50,13 @@ def check_internal(record):
         return
     if not events or [e["seq"] for e in events] != list(range(1, len(events) + 1)):
         raise ValueError("运行时记录缺失")
+    tools = {e["tool"] for e in events if e["kind"] == "register"}
+    providers = {e["provider"] for e in events if e["kind"] in ("registerSearch", "registerFetch")}
+    if tools != {"web_fetch", "web_search"} or providers != {"deepseek-search-api", "deepseek-fetch-api"}:
+        raise ValueError("启动阶段的网页工具或服务注册记录不完整")
+    loops = [(e["step"], e["end"], e["pending"]) for e in events if e["kind"] == "loop"]
+    if loops != [(i, "completed" if i == record["steps"][-1] else None, 0) for i in record["steps"]]:
+        raise ValueError("循环退出状态与对照实验不一致")
     decisions = [dict(step=e["step"], text=e["text"], ids=e["ids"]) for e in events if e["kind"] == "decision"]
     if decisions != record["replies"]:
         raise ValueError("模型回复与内部工具判断不一致")
@@ -57,6 +64,8 @@ def check_internal(record):
     if sent != [list(req["results"]) for req in record["requests"]]:
         raise ValueError("会话投影和出站请求不一致")
     for call in record["calls"]:
+        if call.get("state") != "已回填" or call.get("request") != call["step"] + 1:
+            raise ValueError("工具结果未出现在预期请求中")
         path = [e for e in events if e.get("id") == call["id"]]
         action = "search" if call["tool"] == "web_search" else "fetch"
         if [e["kind"] for e in path] != ["lookup", "invoke", action, "provider", "http", "response", "append"]:

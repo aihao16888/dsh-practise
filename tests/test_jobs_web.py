@@ -52,6 +52,23 @@ class JobsPageTest(unittest.TestCase):
             self.assertEqual(self.request(path)[0], 404)
         self.assertEqual(self.request("/", Host="other.example")[0], 403)
 
+    @patch("jobs.web.compare")
+    def test_experiment_is_offline_and_same_origin(self, compare):
+        self.server.key = "private-test-key"
+        status, raw = self.request("/experiment")
+        self.assertEqual(status, 200)
+        self.assertNotIn(self.server.key, raw)
+        sample = json.loads(raw)
+        self.assertEqual(sample["plain"]["detail"], sample["search"]["detail"])
+        self.assertEqual(self.request("/experiment", {}, Origin="http://elsewhere")[0], 403)
+        self.assertEqual(self.request("/experiment", {"mode": "live"})[0], 400)
+        with self.server.busy:
+            self.assertEqual(self.request("/experiment", {})[0], 409)
+        compare.assert_not_called()
+        compare.return_value = sample
+        self.assertEqual(json.loads(self.request("/experiment", {})[1]), sample)
+        compare.assert_called_once_with()
+
     @patch("jobs.web.execute")
     def test_validation_and_lock(self, execute):
         for headers in ({"Origin": "https://other.example"}, {"X-Jobs": ""}, {"Host": "foo"}):

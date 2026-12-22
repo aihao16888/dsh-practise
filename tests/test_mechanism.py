@@ -40,7 +40,8 @@ class MechanismTest(unittest.TestCase):
         sample = json.loads((ROOT / "sample.json").read_text(encoding="utf-8"))
         self.assert_paths(sample, True)
         for kind, field, value in (("append", "callSeq", -1), ("provider", "provider", "other"),
-                                   ("decision", "ids", []), ("assemble", "results", ["wrong"])):
+                                   ("decision", "ids", []), ("assemble", "results", ["wrong"]),
+                                   ("loop", "pending", 1), ("register", "tool", "wrong")):
             trace = deepcopy(sample["search"])
             next(e for e in trace["internal"] if e["kind"] == kind)[field] = value
             with self.assertRaises(ValueError):
