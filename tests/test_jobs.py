@@ -66,6 +66,21 @@ class JobsTest(unittest.TestCase):
         self.assertFalse(g.accept(MODEL, dict(model="deepseek-flash", messages=[],
                                              tools=[dict(name="bash")])))
 
+    def test_tool_error_summary(self):
+        from jobs.web import replay
+        call = dict(type="tool/call", seq=1, data=dict(callId="x", step=1,
+                    name="web_fetch", arguments={"url": "https://example.org"}))
+        for text, kind in (("HTTP 403", "denied"), ("status: 429", "limited"),
+                           ("request timed out", "timeout"), ("job=403", "unknown")):
+            msg = dict(toolCallId="x", content=[dict(type="text", text=text + " private")], isError=True)
+            result = dict(type="tool/result", seq=2, data=dict(step=1, message=msg))
+            calls, pages = correlate([call, result], [])
+            projected = replay(dict(calls=calls))["calls"][0]
+            self.assertTrue(projected["error"])
+            self.assertEqual(projected["error_kind"], kind)
+            self.assertNotIn("private", json.dumps(calls))
+            self.assertFalse(pages)
+
     def test_corrupted_result_does_not_pass(self):
         args = dict(queries=["工程师"])
         call = dict(type="tool/call", seq=1, data=dict(callId="x", step=1,

@@ -63,7 +63,7 @@ def replay(record):
         "instruction": record.get("instruction", ""), "sdk": record.get("sdk"),
         "steps": record.get("steps", []), "finish": record.get("finish"),
         "calls": [{key: call[key] for key in (
-            "id", "step", "tool", "request", "state", "sources", "characters", "terms",
+            "id", "step", "tool", "request", "state", "error", "error_kind", "sources", "characters", "terms",
             "event_ms", "call_seq", "result_seq") if key in call}
             | {"args": {k: v for k, v in call["args"].items() if k in ("url", "queries")}
                if isinstance(call["args"], dict) else {}} for call in record.get("calls", [])],
@@ -85,7 +85,8 @@ def mac_key():
 def failure(record):
     for row in reversed(record.get("http", [])):
         status = row["status"]
-        api = row["path"].split("/")[-1]
+        api = {"messages": "模型服务", "search": "搜索服务", "fetch": "网页读取服务"}.get(
+            row["path"].split("/")[-1], "上游服务")
         if status in (401, 403):
             return f"{api} 返回 {status}，请核对密钥和接口权限。"
         if status == 402:

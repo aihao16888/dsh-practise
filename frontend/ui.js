@@ -15,3 +15,27 @@ function message(title, detail) {
 }
 
 export { $, groups, node, message };
+
+export function linkTo(label, href) {
+  let url;
+  try { url = new URL(href); } catch { return node("span", label); }
+  if (url.protocol !== "https:" || url.username || url.password) return node("span", label);
+  const link = node("a", label + " ↗");
+  link.href = url.href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+export function view(active) {
+  for (const [tab, panel] of [["processTab","loop"], ["contextTab","history"], ["reportTab","report"]]) {
+    $(panel).hidden = active !== panel;
+    $(tab).setAttribute("aria-pressed", String(active === panel));
+  }
+}
+
+export function disclosure(label, css) {
+  const el = node("details", null, css);
+  el.append(node("summary", label));
+  return el;
+}

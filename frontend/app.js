@@ -1,4 +1,4 @@
-import { $, groups, node, message } from "./ui.js";
+import { $, groups, node, message, view } from "./ui.js";
 import { showLoop } from "./workbench.js";
 
 const form = $("search"), dialog = $("confirm");
@@ -28,9 +28,10 @@ function card(job, demo, trace) {
   const match = calls.findLast(c => c.args?.url === job.url && c.characters) ||
     calls.find(c => c.sources?.includes(job.url));
   if (match) {
-    const jump = node("button", "查看工具调用 · Step " + match.step, "jump");
+    const jump = node("button", "查看第 " + match.step + " 步的依据", "jump");
     jump.onclick = () => {
-      const item = $("actions").children[calls.indexOf(match)];
+      view("loop");
+      const item = $("action-" + calls.indexOf(match));
       item.click();
       item.focus();
       $("replay-title").scrollIntoView({block:"start"});
@@ -41,11 +42,11 @@ function card(job, demo, trace) {
 }
 
 function render(report, demo, trace) {
-  $("report").hidden = false;
+  $("reportTab").hidden = false;
   const count = report.included.length;
   const gap = report.shortfall ? "，还差 " + report.shortfall + " 个" : "，已达到期望数量";
   $("state").replaceChildren(node("b", "入选 " + count + " 个" + gap),
-    node("p", report.summary), node("p", demo ? "虚构岗位，未联网。可在上方回放中查看本次工具调用。" :
+    node("p", report.summary), node("p", demo ? "虚构岗位，未联网。可切换到执行过程查看详情。" :
       "已核对来源与引文，请打开招聘原文复核资格和在招状态。"));
   const tabs = node("div", null, "tabs"), list = node("div");
   $("results").replaceChildren(tabs, list);
@@ -62,18 +63,29 @@ function render(report, demo, trace) {
   tabs.children[Math.max(0, Object.keys(groups).findIndex(k => report[k].length))].click();
 }
 
+function resetRun() {
+  $("composer").className = "";
+  $("welcome").hidden = true;
+  $("overview").hidden = $("reportTab").hidden = true;
+  $("trace").open = false;
+  view("loop");
+}
+
+$("processTab").onclick = () => view("loop");
+$("contextTab").onclick = () => view("history");
+$("reportTab").onclick = () => view("report");
+
 async function search(data) {
   if (running) return;
   running = $("controls").disabled = true;
-  $("report").hidden = true;
+  resetRun();
   $("openTrace").disabled = true;
   $("fileError").textContent = "";
   $("loop").replaceChildren(node("p", "完成后展示本次调用和请求。"));
   const demo = data.mode !== "live";
-  $("mode").textContent = demo ? (data.mode === "demo" ? "B · 首条校招" : "A · 首条社招") + " · 深圳 · 1 个" :
-    "联网 · 深圳 · 经验门槛低于 5 年 · " + data.target + " 个";
+  $("mode").textContent = demo ? (data.mode === "demo" ? "模拟 · 首条校招" : "模拟 · 首条社招") : "联网搜索";
   $("results").replaceChildren();
-  $("trace").replaceChildren();
+  $("trace").hidden = true;
   const progress = node("div", "正在连接本机服务…", "progress");
   $("progress").replaceChildren(progress);
   let searches = 0, reads = 0;
@@ -98,8 +110,10 @@ async function search(data) {
           if (event.tool === "web_fetch") reads++;
           progress.textContent = "运行中 · 已发起 " + searches + " 次搜索，" + reads + " 次详情读取";
         }
-        if (event.path) $("trace").textContent = "模型请求 " + event.requests + " 次 · 搜索 " +
-          searches + " 次 · 读取 " + reads + " 次 · 本地记录 " + event.path;
+        if (event.path) {
+          $("trace").hidden = false;
+          $("recordPath").textContent = event.path;
+        }
         if (event.trace) {
           $("progress").replaceChildren();
           showLoop(event.trace, event.report, data.mode);
@@ -109,7 +123,7 @@ async function search(data) {
       }
     }
   } catch (err) {
-    if (!$("actions")) $("loop").replaceChildren(node("p", "本次未取得可回放记录。"));
+    if ($("overview").hidden) $("composer").open = true;
     const reason = err instanceof TypeError ? "请检查本机服务是否仍在运行。" : err.message;
     $("progress").replaceChildren(node("div", "未完成运行 · " + reason, "error"));
   } finally {
@@ -144,7 +158,7 @@ fetch("/config").then(r => r.json()).then(cfg => {
   $("accept").disabled = !cfg.configured && !cfg.mac;
 }).catch(() => {
   $("config").textContent = "本机服务未连接";
-  $("progress").replaceChildren(message("请启动本机服务", "在项目根目录双击 Start-Jobs.command。"));
+  $("progress").replaceChildren(message("请启动本机服务", "在项目的 Python 环境中运行 python -m jobs.web。"));
 });
 
 $("openTrace").onclick = () => $("file").click();
@@ -152,7 +166,8 @@ $("file").onchange = async () => {
   const file = $("file").files[0];
   if (!file || running) return;
   $("file").value = "";
-  $("report").hidden = true;
+  const wasDisabled = $("controls").disabled;
+  resetRun();
   $("progress").replaceChildren();
   $("controls").disabled = $("openTrace").disabled = true;
   try {
@@ -164,19 +179,21 @@ $("file").onchange = async () => {
     const report = trace.verified ? trace.report : null;
     showLoop(trace, report, "file");
     $("fileError").textContent = "";
-    $("mode").textContent = "本地回放 · " + (trace.live ? "联网记录" : "离线记录") + " · " + (trace.start || "");
-    $("trace").textContent = "仅在本页读取，未重新调用模型。";
+    $("mode").textContent = trace.live ? "本地回放 · 联网记录" : "本地回放 · 模拟记录";
+    $("trace").hidden = true;
     $("results").replaceChildren();
     if (report) render(report, !trace.live, trace);
-    else $("progress").replaceChildren(node("p", "这次记录未通过校验，请查看下方的调用过程。"));
+    else $("progress").replaceChildren(node("p", "这份记录没有通过校验的岗位报告，仍可查看执行过程。"));
   } catch {
-    $("fileError").textContent = "请选择 runs/jobs 下的 trace.json 文件（最大 5 MB）。";
+    $("fileError").textContent = "请从本机运行目录选择有效的 trace.json 文件（最大 5 MB）。";
     $("loop").replaceChildren();
     $("results").replaceChildren();
     $("mode").textContent = "";
-    $("trace").textContent = "";
-    $("report").hidden = true;
+    $("trace").hidden = true;
+    resetRun();
+    $("composer").open = true;
   } finally {
-    $("controls").disabled = $("openTrace").disabled = false;
+    $("controls").disabled = wasDisabled;
+    $("openTrace").disabled = false;
   }
 };

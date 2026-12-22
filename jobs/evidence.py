@@ -26,6 +26,22 @@ def snapshot(body):
     return row
 
 
+def error_kind(data, content):
+    """Keep a category only. Tool errors can include sensitive request details."""
+    meta = data.get("meta") or {}
+    code = str(meta.get("code", "") if isinstance(meta, dict) else "").upper()
+    parts = content if isinstance(content, list) else [content]
+    text = " ".join(str(p.get("text", "")) if isinstance(p, dict) else str(p)
+                    for p in parts)
+    for status, kind in (("401", "auth"), ("403", "denied"), ("429", "limited"),
+                         ("408", "timeout"), ("504", "timeout"), ("404", "missing")):
+        if code == status or re.search(rf"\b(?:http(?:/\d[.\d]*)?|status(?: code)?)\s*[:=]?\s*{status}\b", text, re.I):
+            return kind
+    if code in ("ETIMEDOUT", "TIMEOUT") or re.search(r"\b(timed out|timeout|ETIMEDOUT)\b|请求超时", text, re.I):
+        return "timeout"
+    return "unknown"
+
+
 def correlate(events, requests):
     calls, pages, sources = {}, {}, set()
     started = {}
@@ -52,6 +68,8 @@ def correlate(events, requests):
             expected = dict(action=digest((call["tool"], call["args"])),
                             content=digest(msg["content"]), error=error)
             call.update(result_seq=event["seq"], error=error, state="未观测到回填")
+            if error:
+                call["error_kind"] = error_kind(data, msg["content"])
             for n, row in enumerate(requests, 1):
                 if cid not in row["results"]:
                     continue

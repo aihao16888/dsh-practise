@@ -3,66 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DSH Practise · Agent Loop 实验台</title>
+<title>岗位研究工作台 · DSH Practise</title>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.js"></script>
 </head>
 <body>
 <header><nav>
-  <strong><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#d34e13"/><path d="M7 21V9h6a6 6 0 0 1 0 12H7m6-6h10" stroke="white" stroke-width="2.8" fill="none"/></svg>DSH Practise</strong>
-  <span id="config">正在连接本机…</span>
+  <strong><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#df561c"/><g stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17a9 9 0 0 1 15-6l2 2m0-5v5h-5M26 17a9 9 0 0 1-15 6l-2-2m0 5v-5h5"/></g><circle cx="17" cy="17" r="2.5" fill="white"/></svg>DSH Practise</strong>
+  <div class="actions"><span id="config">连接本机中</span>
+    <button type="button" id="openTrace" class="outline"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 16V4h6l2 2h7v3M2 16l3-7h14l-3 7z"/></svg>打开运行记录</button>
+    <input type="file" id="file" accept=".json" hidden>
+  </div>
 </nav></header>
 <main>
   <div class="hero">
-    <div><div class="eyebrow">T4　/　AGENT LOOP</div><h1>一次任务，为什么会请求多次？</h1></div>
-    <a href="/examples/" target="_blank" rel="noopener">查看文件读取等合成示例 ↗</a>
+    <div><h1>岗位研究工作台</h1><p>从搜索到筛选，逐步查看模型拿到了什么信息，又做了什么。</p></div>
+    <svg class="skyline" viewBox="0 0 380 112" fill="none" aria-hidden="true">
+      <circle cx="260" cy="63" r="43" fill="#ffdc95"/>
+      <path d="M0 104h375M30 104V82h27v22m9 0V70l17-7v41m11 0V53h8V39h6v14h8v51m7 0V65h40v39m48 0V59h13V48h14v56m39 0V64l27 17v23m9 0V84h21v20" stroke="#df9955" fill="#ffeed4"/>
+      <path d="M153 104l12-72 9-29 8 29 11 72m-19-101v101m-9-72 4 72m13-72-4 72m63 0q-4-54 17-76 17 40 15 76m-15-76q-8 33 6 76M50 104q47-24 110 0m45 0q40-35 111 0M28 48l8 4 9-6m76-20 6 3 7-4m173 12 7 3 6-4" stroke="#c67739" stroke-width="1.5" stroke-linejoin="round" fill="#fff8ec"/>
+    </svg>
   </div>
-  <form id="search">
-    <fieldset id="controls" disabled>
-      <label for="task">岗位研究任务</label>
-      <textarea id="task" name="task" rows="3" maxlength="800" required placeholder="描述想研究的岗位和关注的技能，最多 800 字。">查找深圳的 AI 应用工程师社招岗位，重点看 Agent 开发、RAG 和企业系统集成，区分必备技能和加分项。</textarea>
-      <div class="row">
-        <div class="scope"><span>深圳 · 社招</span><span>最低经验要求低于 5 年</span></div>
-        <div class="actions">
-          <label>期望岗位数 <select name="target"><option value="1">1 个</option><option value="2">2 个</option><option value="3">3 个</option><option value="4">4 个</option><option value="5">5 个</option></select></label>
-          <button class="primary" id="live" type="submit">联网运行 →</button>
+  <details id="composer" open>
+    <summary><span id="taskPreview">岗位研究任务</span><b>编辑任务</b></summary>
+    <form id="search">
+      <fieldset id="controls" disabled>
+        <label for="task">想研究哪些岗位？</label>
+        <textarea id="task" name="task" rows="2" maxlength="800" required placeholder="描述岗位方向和想了解的技能，最多 800 字。">查找深圳的 AI 应用工程师岗位，重点看智能体开发、检索增强生成和企业系统集成，区分必备技能与加分项。</textarea>
+        <div class="row">
+          <span class="scope">深圳　·　社招　·　最低经验要求低于 5 年</span>
+          <div class="actions">
+            <label>期望岗位数 <select name="target"><option value="1">1 个</option><option value="2">2 个</option><option value="3">3 个</option><option value="4">4 个</option><option value="5">5 个</option></select></label>
+            <button class="primary" id="live" type="submit">联网搜索　→</button>
+          </div>
         </div>
-      </div>
-      <div class="sub">
-        <div class="experiments">离线对照
-          <button type="button" id="social">A · 首条社招</button>
-          <button type="button" id="demo">B · 首条校招</button>
+        <div class="sub">
+          <div class="actions">免费演示
+            <button type="button" id="social">首条是社招</button>
+            <button type="button" id="demo">首条是校招</button>
+          </div>
+          <span>两组都使用模拟岗位，目标为 1 个。</span>
         </div>
-        <span>离线运行使用真实 SDK、模拟模型和固定岗位，目标 1 个，不计费。</span>
-      </div>
-    </fieldset>
-  </form>
-  <div class="top">
-    <h2 id="replay-title">执行过程</h2>
-    <button type="button" id="openTrace">打开本地 trace.json</button>
-    <input type="file" id="file" accept=".json" hidden>
-  </div>
+      </fieldset>
+    </form>
+  </details>
   <p id="fileError" role="alert"></p>
-  <div id="mode"></div>
   <div id="progress" role="status"></div>
-  <section id="loop" aria-labelledby="replay-title">
-    <div class="empty"><b>先试试只改变一条岗位详情</b>
-      <p>依次点击 A 和 B，比较第 3 次请求收到的招聘类型，再看哪一组继续搜索。</p>
+  <section id="overview" hidden>
+    <div class="row"><h2 id="replay-title">本次研究</h2><span id="mode"></span></div>
+    <div id="metrics"></div>
+    <div id="comparison"></div>
+    <div class="views" id="views" aria-label="查看本次运行">
+      <button id="processTab">执行过程</button>
+      <button id="contextTab">模型看到了什么</button>
+      <button id="reportTab" hidden>岗位结果</button>
     </div>
+    <div id="loop"></div>
+    <div id="history" hidden></div>
+    <section id="report" hidden><div id="state"></div><div id="results"></div></section>
+    <details id="trace" hidden><summary>运行记录位置</summary><p id="recordPath"></p></details>
   </section>
-  <div id="trace"></div>
-  <section id="report" hidden aria-labelledby="heading">
-    <h2 id="heading">岗位研究结果</h2>
-    <div id="state"></div>
-    <div id="results"></div>
+  <section id="welcome">
+    <h2>一次搜索是怎么完成的？</h2>
+    <ol class="guide">
+      <li><b>搜索岗位</b><p>看模型选择了哪些关键词。</p></li>
+      <li><b>读取详情</b><p>核对招聘原文和读取异常。</p></li>
+      <li><b>决定下一步</b><p>看模型继续搜索还是提交报告。</p></li>
+    </ol>
   </section>
-  <footer>DeepSeek Harness · deepseek-flash　/　仅查询公开网页，不自动投递。联网运行按用量计费。</footer>
+  <footer><span>联网搜索按用量计费，仅查询公开网页。</span><a href="/examples/" target="_blank" rel="noopener">其他机制示例 ↗</a></footer>
 </main>
 <dialog id="confirm">
-  <h2>确认联网运行</h2>
+  <h2>确认联网搜索</h2>
   <p id="terms"></p>
   <p>任务会发送给 DeepSeek 并存入本机运行记录，请勿输入个人资料或密钥。最多 16 次模型请求、3 次搜索、10 次详情读取，按用量计费。240 秒后停止发起新请求，在途请求可能继续计费。</p>
   <p id="keyHint"></p>
-  <div class="actions"><button id="cancel">取消</button><button class="primary" id="accept">确认并运行</button></div>
+  <div class="actions"><button id="cancel">取消</button><button class="primary" id="accept">确认并搜索</button></div>
 </dialog>
 </body></html>

@@ -1,152 +1,256 @@
-import { $, node, groups } from "./ui.js";
+import { $, node, groups, disclosure, linkTo, view, message } from "./ui.js";
 
 const demos = new Map();
+const sites = new Map([
+  ["careers.tencent.com", "腾讯招聘"], ["jobs.bytedance.com", "字节跳动招聘"],
+  ["talent.alibaba.com", "阿里巴巴招聘"], ["career.huawei.com", "华为招聘"],
+  ["zhipin.com", "BOSS 直聘"], ["liepin.com", "猎聘"], ["zhaopin.com", "智联招聘"]
+]);
+const reasons = new Map([
+  ["timeout", "请求超时。"], ["auth", "服务要求身份验证。"], ["denied", "服务拒绝了这次访问。"],
+  ["limited", "请求过于频繁，服务限制了访问。"], ["missing", "服务未找到请求的资源。"]
+]);
+const search = c => c.tool === "web_search";
+const failed = c => c.error === true || c.state === "错误已回填";
+const ids = row => Array.isArray(row?.results) ? row.results : Object.keys(row?.results || {});
 
-// These are source references, not evidence that a particular internal branch ran.
-const sourceRoot = "https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/";
-const agent = "packages/core/agent-loop/src/agent.ts";
-function mechanism(trace, call, following) {
-  const strip = node("div", null, "flow");
-  const note = node("div", null, "source");
-  const stages = [
-    ["提交任务", "Session.run", "python/sdk/src/deepseek_harness/api.py#L242-L279",
-      "SDK 订阅会话通知，提交一次任务并收集运行事件。",
-      trace.instruction || "旧记录未保存任务文本"],
-    ["工具调用", call.tool, agent + "#L565-L579",
-      "运行时从模型响应中提取工具调用，交给工具执行器。一次响应可以包含多个调用。",
-      "Step " + call.step + " · " + call.id + " · 事件 " + call.call_seq],
-    ["写入结果", call.result_seq != null ? "事件 " + call.result_seq : "未观测到",
-      "packages/core/tools/src/batch.ts#L243-L266",
-      "工具执行器用调用编号把返回消息和原调用关联，并向会话追加 tool/result。",
-      call.result_seq != null ? call.id + " · " + call.state : "没有关联的 tool/result 事件"],
-    ["请求回填", call.request ? "R" + call.request : "未观测到", agent + "#L706-L726",
-      "运行时从会话生成消息列表。转发器用编号、参数和内容摘要检查工具结果是否随请求发出。",
-      call.request ? "R" + call.request + " 首次出现 " + call.id + " · " + call.state : call.state],
-    ["后续动作", following, agent + "#L357-L384",
-      "运行时检查本步结束状态和待处理输入，再决定是否继续。后续调用只能说明执行顺序。",
-      following + " · 本轮结束状态 " + (trace.finish || "未记录")]
-  ];
-  for (const [label, value, path, explanation, evidence] of stages) {
-    const step = node("button", label);
-    step.append(node("small", value));
-    step.onclick = () => {
-      for (const button of strip.children) button.setAttribute("aria-pressed", String(button === step));
-      const link = node("a", "对照 " + path.split("/").at(-1) + " ↗");
-      link.href = sourceRoot + path;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      note.replaceChildren(node("b", "本次记录 · " + evidence), node("p", explanation), link);
-    };
-    strip.append(step);
-  }
-  strip.children[3].click();
-  return [strip, note];
+function site(url) {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    return sites.get(host) || host || "招聘页面";
+  } catch { return "招聘页面"; }
 }
 
-function resultIds(request) {
-  if (!request) return [];
-  return Array.isArray(request.results) ? request.results : Object.keys(request.results);
+function describe(calls) {
+  const n = calls.filter(search).length, pages = calls.length - n;
+  return [n && (n === 1 ? "搜索岗位" : "搜索 " + n + " 次"), pages && "读取 " + pages + " 个页面"]
+    .filter(Boolean).join("、");
+}
+
+function labelsFor(calls, jobs) {
+  const names = calls.map(c => {
+    if (search(c)) return c.args.queries?.join("、") || "搜索岗位";
+    const job = jobs.get(c.args.url)?.job;
+    return job?.title ? [job.company || site(c.args.url), job.title].join(" · ") : site(c.args.url);
+  });
+  return names.map((name, i) => {
+    if (names.indexOf(name) === names.lastIndexOf(name)) return name;
+    const same = names.slice(0, i + 1).filter(n => n === name).length;
+    return name + "（第 " + same + " 次）";
+  });
+}
+
+function status(c) {
+  if (failed(c)) return [search(c) ? "搜索失败" : "读取失败", "bad"];
+  if (c.state === "未收到返回") return ["未返回", "warn"];
+  if (c.state === "回填不匹配") return ["核对不符", "warn"];
+  if (c.state !== "已回填") return ["待核对", "warn"];
+  if (search(c)) return [c.sources ? c.sources.length + " 条链接" : "已返回", "ok"];
+  return c.characters ? ["已读取", "ok"] : ["无可用正文", "warn"];
+}
+
+function delivery(c) {
+  if (c.state === "回填不匹配") return "请求中的记录与工具返回不一致，无法确认模型收到了相同内容。";
+  if (!c.request || !["已回填", "错误已回填"].includes(c.state))
+    return "没有找到携带这条返回内容的模型请求。";
+  return "第 " + c.request + " 次请求" + (failed(c) ?
+    "带上了失败信息，没有带回这次" + (search(c) ? "搜索的结果。" : "读取的招聘正文。") :
+    "带上了这次" + (search(c) ? "搜索" : "读取") + "的返回内容，已核对一致。");
+}
+
+function technical(trace, c) {
+  const box = disclosure("技术详情与源码", "tech");
+  const root = "https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/";
+  const agent = "packages/core/agent-loop/src/agent.ts";
+  const stages = [
+    ["提交任务", "SDK 订阅会话通知，提交任务并收集事件。", "python/sdk/src/deepseek_harness/api.py#L242-L279"],
+    ["提取调用", "从模型回复中提取一个或多个工具调用。", agent + "#L565-L579"],
+    ["写入结果", "按调用编号关联返回消息，将它追加到会话。", "packages/core/tools/src/batch.ts#L243-L266"],
+    ["发送请求", "从会话生成下一次请求的消息列表。", agent + "#L706-L726"],
+    ["继续执行", "检查结束状态和待处理输入。", agent + "#L357-L384"]
+  ];
+  box.append(node("pre", [
+    "工具　" + c.tool + "　" + c.id, "参数　" + JSON.stringify(c.args),
+    "事件　" + c.call_seq + " → " + (c.result_seq ?? "未返回") +
+      (c.event_ms == null ? "" : "　事件间隔 " + c.event_ms + " ms"),
+    "核对　" + c.state + (c.request ? "　首次出现于第 " + c.request + " 次请求" : ""),
+    "会话　" + (trace.finish || "未记录结束状态")
+  ].join("\n")));
+  for (const [label, detail, path] of stages) {
+    const row = node("p");
+    row.append(linkTo(label, root + path), node("span", detail));
+    box.append(row);
+  }
+  box.append(node("small", "源码用于对照机制。运行记录能说明先后顺序，无法确认模型做出选择的原因。"));
+  return box;
+}
+
+function showDetail(panel, trace, index, labels, jobs, report, openRequest) {
+  const c = trace.calls[index], url = c.args.url;
+  const [state, tone] = status(c);
+  const head = node("div", null, "row");
+  head.append(node("h3", labels[index]), node("span", state, "badge " + tone));
+  panel.replaceChildren(head);
+  const outcome = node("div", null, "outcome " + tone);
+  if (failed(c)) {
+    outcome.append(node("b", reasons.get(c.error_kind) || "这条记录没有保存具体的失败原因。"));
+  } else if (search(c) && c.sources) {
+    outcome.append(node("b", "找到 " + c.sources.length + " 条候选链接，还需读取详情才能核对岗位要求。"));
+    if (c.sources.length) {
+      const links = disclosure("查看候选来源");
+      c.sources.forEach((href, i) => links.append(linkTo((i + 1) + ". " + site(href), href)));
+      outcome.append(links);
+    }
+  } else if (c.characters) {
+    outcome.append(node("b", "读到 " + c.characters + " 个字符" +
+      (c.terms?.length ? "，包含“" + c.terms.join("、") + "”" : "") + "。"));
+    const item = jobs.get(url);
+    if (item) {
+      const {job, group} = item;
+      if (job.quote && group !== "pending") outcome.append(node("blockquote", job.quote));
+      outcome.append(node("p", groups[group] + (job.reason ? " · " + job.reason : "")));
+    }
+  } else outcome.append(node("b", c.state === "未收到返回" ? "没有记录到工具返回。" : "缺少可核对的返回内容。"));
+  if (url) outcome.append(linkTo("查看原页面", url));
+  panel.append(outcome);
+  const next = trace.calls.find(item => item.step > c.step);
+  const batch = next ? trace.calls.filter(item => item.step === next.step) : [];
+  const following = next ? "第 " + next.step + " 步，" + describe(batch) + "。" +
+    (url && batch.some(other => other.args.url === url) ? "其中包括再次读取这个页面。" :
+      batch.length === 1 ? (search(next) ? "搜索词为" : "来源为") + "「" + labels[trace.calls.indexOf(next)] + "」。" : "") :
+    report ? "随后生成了岗位报告。" : "没有记录到后续工具调用。";
+  for (const [heading, text] of [["发给模型的内容", delivery(c)], ["接下来的动作", following]]) {
+    const part = node("div", null, "explain");
+    part.append(node("b", heading), node("p", text));
+    if (heading === "发给模型的内容" && trace.requests[c.request - 1]) {
+      const jump = node("button", "查看这次请求 →", "jump");
+      jump.onclick = () => openRequest(c.request - 1);
+      part.append(jump);
+    }
+    panel.append(part);
+  }
+  panel.append(technical(trace, c));
+}
+
+function requestHistory(trace, labels, select) {
+  const panel = $("history");
+  panel.replaceChildren(node("p", "与上一次请求相比，沿用的结果来自历史记录，不会重复调用工具。"));
+  if (!trace.requests.length) panel.append(message("没有请求记录", "本次未记录到发给模型的请求。"));
+  const byId = new Map(trace.calls.map((c, i) => [c.id, i]));
+  return trace.requests.map((req, i) => {
+    const current = ids(req), prev = ids(trace.requests[i - 1]);
+    const fresh = current.filter(id => !prev.includes(id));
+    const old = current.filter(id => prev.includes(id));
+    const dropped = prev.filter(id => !current.includes(id));
+    const line = disclosure("第 " + (i + 1) + " 次请求", "request");
+    const count = current.length ? "新增 " + fresh.length + " 条　沿用 " + old.length + " 条" : "尚无工具结果";
+    line.children[0].append(node("span", count + (dropped.length ? "　移除 " + dropped.length + " 条" : "")));
+    if (!current.length) line.append(node("p", "可用工具　" + (req.tools || []).map(t =>
+      t === "web_search" ? "搜索岗位" : t === "web_fetch" ? "读取网页" : "其他工具").join("、")));
+    for (const [title, list] of [["新增", fresh], ["沿用", old], ["未再携带", dropped]]) {
+      if (!list.length) continue;
+      const section = title === "新增" ? node("div") : disclosure(title + "的结果（" + list.length + "）");
+      for (const id of list) {
+        const j = byId.get(id), c = trace.calls[j];
+        if (!c) { section.append(node("p", "未找到对应调用")); continue; }
+        const [state, tone] = status(c);
+        const button = node("button", null, "action");
+        button.append(node("span", "第 " + c.step + " 步 · " + labels[j]), node("small", state, tone));
+        button.onclick = () => select(j, true);
+        section.append(button);
+      }
+      line.append(section);
+    }
+    panel.append(line);
+    return line;
+  });
+}
+
+function compare(trace, mode, report) {
+  const panel = $("comparison");
+  panel.replaceChildren();
+  if (!report || !["social", "demo"].includes(mode)) return;
+  if (demos.size && demos.values().next().value.instruction !== trace.instruction) demos.clear();
+  demos.set(mode, trace);
+  for (const [key, title] of [["social", "首条是社招"], ["demo", "首条是校招"]]) {
+    const run = demos.get(key), cell = node("div");
+    const first = run?.calls.find(c => !search(c));
+    const again = first && run.calls.find(c => c.step > first.step && search(c));
+    cell.append(node("b", title), node("p", first ?
+      "第 " + first.request + " 次请求带上“" + first.terms.join("、") + "”，" +
+      (again ? "随后补搜“" + again.args.queries.join("、") + "”。" : "随后生成报告。") :
+      "展开「编辑任务」，运行这组演示来对比。"));
+    panel.append(cell);
+  }
 }
 
 export function showLoop(trace, report, mode) {
-  const {calls, requests, steps = [], finish} = trace;
-  const panel = $("loop");
-  panel.replaceChildren(node("b", "1 次提交 · " + steps.length + " 个 Step · " +
-    requests.length + " 次模型请求 · " + calls.length + " 次工具调用 · " + (finish || "未记录结束状态")));
-  if (trace.instruction) panel.append(node("p", "任务 · " + trace.instruction));
-  if (report && ["demo", "social"].includes(mode)) {
-    if (demos.size && demos.values().next().value.instruction !== trace.instruction) demos.clear();
-    demos.set(mode, trace);
-    const compare = node("div", null, "compare");
-    for (const [key, label] of [["social","A · 首条社招"],["demo","B · 首条校招"]]) {
-      const run = demos.get(key);
-      const cell = node("div");
-      cell.append(node("b", label));
-      if (run) {
-        const first = run.calls.find(c => c.tool === "web_fetch");
-        const again = run.calls.find(c => c.step > first.step && c.tool === "web_search");
-        cell.append(node("p", "R" + first.request + " 收到“" + first.terms.join("、") +
-          "” · " + (again ? "补搜 " + again.args.queries.join("、") : "结束并生成报告") +
-          " · 共 " + run.requests.length + " 次请求"));
-      } else {
-        cell.append(node("p", "点击上方对应的离线对照按钮，补齐另一组。"));
-      }
-      compare.append(cell);
-    }
-    panel.append(compare);
-    if (demos.size === 2) panel.append(node("p",
-      "首次差异出现在 C2 的详情。R3 带回不同的招聘类型，离线模型按预设规则决定是否补搜。"));
+  const {calls, requests} = trace;
+  $("overview").hidden = false;
+  $("welcome").hidden = true;
+  $("composer").open = false;
+  $("composer").className = "editing";
+  $("taskPreview").textContent = trace.instruction || "这份记录没有保存任务文字";
+  if (mode === "file" && trace.instruction && $("task").value === $("task").defaultValue) {
+    $("task").value = trace.instruction;
   }
-  const layout = node("div", null, "inspector");
-  const actions = node("div", null, "actionsList"), detail = node("div", null, "detail");
-  actions.id = "actions";
+  view("loop");
+  const jobs = new Map();
+  for (const group of Object.keys(groups)) {
+    for (const job of report?.[group] || []) jobs.set(job.url, {job, group});
+  }
+  const labels = labelsFor(calls, jobs);
+  const n = calls.filter(search).length, errors = calls.filter(failed).length;
+  $("metrics").replaceChildren(node("span", "搜索 " + n + " 次"), node("span", "读取网页 " + (calls.length - n) + " 次"),
+    node("span", "模型请求 " + requests.length + " 次"));
+  if (errors) $("metrics").append(node("span", errors + " 次失败", "bad"));
+  compare(trace, mode, report);
+  const panel = $("loop"), list = node("div", null, "timeline"), detail = node("div", null, "detail");
   detail.setAttribute("aria-live", "polite");
-  layout.append(actions, detail);
-  const flow = node("div");
-  if (calls.length) panel.append(flow, layout);
-  else panel.append(node("p", "没有可关联的工具调用，可检查下方实际发出的请求。"));
-  const jobs = Object.keys(groups).flatMap(group =>
-    (report?.[group] || []).map(job => ({job, group})));
-  const name = c => c.tool === "web_search" ? "搜索" : "读取详情";
-  const history = node("div", null, "history");
-  history.append(node("b", "每次模型请求带了哪些工具结果？"));
-  const rows = requests.map((request, i) => {
-    const ids = resultIds(request);
-    const previous = resultIds(requests[i - 1]);
-    const row = node("div", null, "request");
-    row.append(node("b", "R" + (i + 1)));
-    if (!ids.length) row.append(node("span", "无工具结果 · 可用工具 " + request.tools.join("、")));
-    for (const id of ids) {
-      const index = calls.findIndex(c => c.id === id);
-      const chip = node("button", (previous.includes(id) ? "沿用 " : "新增 ") + id);
-      chip.disabled = index < 0;
-      if (index >= 0) chip.onclick = () => actions.children[index].click();
-      row.append(chip);
+  panel.replaceChildren(list, detail);
+  const steps = new Map(), buttons = [];
+  const rows = requestHistory(trace, labels, select);
+  function openRequest(index) {
+    view("history");
+    rows.forEach((row, i) => row.open = i === index);
+    rows[index].children[0].focus();
+    rows[index].scrollIntoView({block:"nearest"});
+  }
+  function select(index, jump = false) {
+    view("loop");
+    const c = calls[index];
+    for (const [step, section] of steps) section.open = step === c.step;
+    buttons.forEach((btn, i) => btn.setAttribute("aria-pressed", String(i === index)));
+    rows.forEach((row, i) => row.open = i + 1 === c.request);
+    showDetail(detail, trace, index, labels, jobs, report, openRequest);
+    if (jump) {
+      buttons[index].focus({preventScroll:true});
+      $("views").scrollIntoView({block:"start"});
     }
-    const omitted = previous.filter(id => !ids.includes(id));
-    if (omitted.length) row.append(node("span", "本次未携带 " + omitted.join("、")));
-    history.append(row);
-    return row;
-  });
-  panel.append(history, node("p", "高亮行是所选调用结果首次出现的请求。同一编号在后续请求中重复出现，表示携带了历史内容。Step 按 SDK 事件计数，一步可能调用多个工具。"));
-  calls.forEach((call, index) => {
-    const button = node("button", "Step " + call.step + " · " + name(call));
-    button.append(node("small", call.id + " · " + call.state));
-    actions.append(button);
+  }
+  if (!calls.length) {
+    panel.replaceChildren(message("没有记录到工具调用", "可在「模型看到了什么」中查看本次请求。"));
+    return;
+  }
+  calls.forEach((c, i) => {
+    if (!steps.has(c.step)) {
+      const batch = calls.filter(item => item.step === c.step);
+      const section = disclosure("第 " + c.step + " 步　" + describe(batch), "step");
+      if (batch.some(failed)) section.children[0].append(node("small", "有失败", "bad"));
+      steps.set(c.step, section);
+      list.append(section);
+    }
+    const button = node("button", null, "action");
+    const [state, tone] = status(c);
+    button.id = "action-" + i;
+    button.append(node("span", labels[i]), node("small", state, tone));
     button.onclick = () => {
-      for (const item of actions.children) item.setAttribute("aria-pressed", String(item === button));
-      rows.forEach((row, i) => row.className = i + 1 === call.request ? "request selected" : "request");
-      const search = call.tool === "web_search";
-      const input = search ? call.args.queries?.join("、") : call.args.url;
-      const output = search ? (call.sources ? call.sources.length + " 条候选链接" : "缺少来源信息") :
-        (call.characters ? call.characters + " 字符" : "缺少可核对的详情") +
-        (call.terms?.length ? " · 命中“" + call.terms.join("、") + "”" : "");
-      detail.replaceChildren(node("h3", call.tool + " · " + call.id),
-        node("p", "输入　" + (input || "未记录")),
-        node("p", "返回　" + (call.state === "错误已回填" ? "工具报错" : output)));
-      if (call.sources?.length) {
-        const links = node("details");
-        links.append(node("summary", "展开搜索返回的链接"));
-        for (const url of call.sources) links.append(node("p", url));
-        detail.append(links);
-      }
-      const evidence = jobs.find(item => item.job.url === call.args.url);
-      if (evidence && call.characters) {
-        const {job, group} = evidence;
-        if (job.quote && group !== "pending") detail.append(node("blockquote", job.quote));
-        detail.append(node("p", "最终分组　" + groups[group] + (job.reason ? " · " + job.reason : "")));
-      }
-      const destination = call.request ? "R" + call.request + " · " : "";
-      detail.append(node("p", "回填　" + destination + call.state));
-      const next = calls.find(c => c.step > call.step);
-      const following = next ? calls.filter(c => c.step === next.step).map(name).join("、") :
-        (finish === "completed" && report ? "生成最终报告" : "未观测到后续调用");
-      flow.replaceChildren(...mechanism(trace, call, following));
-      detail.append(node("p", "后续动作　" + following),
-        node("small", "SDK 事件 " + call.call_seq + " → " + (call.result_seq ?? "缺失") +
-          (call.event_ms != null ? " · 间隔 " + call.event_ms + " ms" : "")));
+      select(i);
+      if (window.matchMedia?.("(max-width:700px)").matches) detail.scrollIntoView({block:"nearest"});
     };
+    steps.get(c.step).append(button);
+    buttons.push(button);
   });
-  if (calls.length) actions.children[Math.max(0, calls.findIndex(c => c.tool === "web_fetch"))].click();
-  panel.append(node("p", "源码基线 694d7922，用于解释机制。页面展示 SDK 事件和转发前的请求摘要，无法据此断定模型的内部判断。"));
+  const first = calls.find(failed) || calls.find(c => !search(c)) || calls[0];
+  select(calls.indexOf(first));
 }
