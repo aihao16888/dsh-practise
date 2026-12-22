@@ -9,21 +9,17 @@ strong,.primary {display:inline-flex; align-items:center; justify-content:center
 strong {font-size:18px; color:var(--ink); letter-spacing:-.5px}
 #config:before {content:""; display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:7px; background:#bfb9ab}
 #config.ready:before {background:#258568}
-.hero {position:relative; padding:48px 0 30px}
-.city {width:38%; position:absolute; bottom:-4px; right:2%; z-index:-1}
+.hero {position:relative; padding:32px 0 20px}
 h1,h2,h3,p {margin:0}
-h1 {font-size:clamp(30px,4vw,42px); line-height:1.35; letter-spacing:-1px; margin-bottom:6px}
+h1 {font-size:clamp(26px,3.5vw,36px); line-height:1.35; letter-spacing:-1px; margin-bottom:6px}
 h2 {font-size:21px}
 h3 {font-size:19px}
 p,footer,#trace {color:var(--muted)}
 form,article,dialog,.empty {background:white; border:1px solid var(--rule); border-radius:17px}
 form {padding:24px 26px 17px; box-shadow:0 8px 25px #54370b08}
 fieldset {padding:0; margin:0; border:0; min-width:0}
-.fields {display:grid; grid-template-columns:2.15fr .9fr 1fr 1fr 1.05fr; gap:14px; align-items:end}
 label {font-size:14px; font-weight:600}
-input,select,button {font:inherit; color:inherit}
-input,select {display:block; background:#fff; width:100%; min-width:0; border:1px solid #d8d7ce; border-radius:10px; padding:0 13px; font-size:16px; font-weight:400; height:48px; margin-top:7px}
-input[readonly] {background:#f7f6f2; color:var(--muted)}
+textarea,select,button {font:inherit; color:inherit}
 :focus-visible {outline:3px solid #ffb778; outline-offset:2px}
 button,a {cursor:pointer; color:var(--orange); font-weight:600}
 button {border:0; background:none; padding:0}
@@ -52,21 +48,13 @@ dialog {width:min(460px,92%); padding:26px; color:var(--ink)}
 dialog::backdrop {background:#29251465}
 dialog p {margin:14px 0}
 #terms {font-weight:600; color:var(--ink); overflow-wrap:anywhere}
-.actions {margin-top:22px; justify-content:flex-end; gap:23px}
-@media (max-width:850px) {
-  .fields {grid-template-columns:repeat(3,1fr)}
-  .role,.primary {grid-column:1/-1}
-  .city {width:32%; right:0}
-}
+dialog .actions {margin-top:22px; justify-content:flex-end; gap:23px}
 @media (max-width:620px) {
-  .city {display:none}
   nav {height:auto; padding:14px 0; gap:6px}
   strong {font-size:16px}
   .hero {padding:28px 0 18px}
   form,article {padding:16px}
-  .fields {gap:10px}
   label {font-size:12px}
-  input,select {padding:0 7px; height:44px}
   .sub {gap:6px}
   .empty {padding:32px 15px}
   .tabs {gap:16px}
@@ -95,5 +83,29 @@ dialog p {margin:14px 0}
   .inspector,.compare {grid-template-columns:minmax(0,1fr)}
   .actionsList {max-height:192px}
   #replay-title {font-size:18px}
-  input[readonly] {font-size:14px}
+}
+.eyebrow {font:bold 12px/2 ui-monospace,monospace; color:var(--orange); letter-spacing:1.6px}
+.hero a, .source a {font-size:13px; text-decoration:none}
+textarea {display:block; width:100%; resize:vertical; padding:15px; font-size:17px; line-height:1.65; background:#fdfcf9; border:1px solid #d9d5ca; border-radius:10px; margin:10px 0 16px}
+select {background:white; border:1px solid var(--rule); padding:10px; border-radius:8px; margin-left:6px}
+.scope {display:flex; flex-wrap:wrap; gap:7px; color:#625946; font-size:13px}
+.scope span {padding:5px 10px; background:#f6f3eb; border-radius:7px}
+.sub {padding-top:15px; border-top:1px solid var(--rule)}
+#mode:not(:empty) {width:fit-content; margin-bottom:12px}
+#terms,.source b {white-space:pre-wrap}
+#progress:not(:empty) {margin-bottom:12px}
+#report {border-top:1px solid var(--rule); padding-top:18px; margin-top:24px}
+#state {margin-top:10px}
+.flow {display:grid; gap:18px; grid-template-columns:repeat(5,minmax(0,1fr)); margin:18px 0 10px}
+.flow button {padding:10px; position:relative; background:#fff; border:1px solid var(--rule); border-radius:10px; color:var(--ink)}
+.flow button:not(:last-child)::after {position:absolute; content:"→"; right:-17px; top:calc(50% - 13px); color:#a87335}
+.flow [aria-pressed=true] {background:#ffe3ae; border-color:#e49941}
+.source {padding:12px 18px; background:#ffefd5; color:#583e24; border-radius:10px; font-size:14px}
+#loop .source p {margin:3px 0; color:#5b4b37}
+@media(max-width:720px) {
+  .flow {display:flex; gap:18px; overflow-x:auto; padding-bottom:5px}
+  .flow button {min-width:120px; max-width:170px; flex-shrink:0}
+  .row .actions {width:100%}
+  .primary {font-size:14px; padding:0 12px}
+  textarea {min-height:130px}
 }

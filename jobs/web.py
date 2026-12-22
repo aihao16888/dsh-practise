@@ -8,26 +8,48 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from jobs.__main__ import DEFAULT_ROLE, execute
 from jobs.offline import CAMPUS, SOCIAL
+from jobs.runner import DEFAULT_ROLE, execute
 from real_loop import api_key
 
-ASSETS = {"/": ("index.html", "text/html"), "/jobs.css": ("jobs.css", "text/css"),
-          "/jobs.js": ("jobs.js", "text/javascript")}
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
+# Only serve declared public assets, never repository files or run records.
+ASSETS = {
+    "/": ("index.html", "text/html"),
+    "/style.css": ("style.css", "text/css"),
+    "/app.js": ("app.js", "text/javascript"),
+    "/ui.js": ("ui.js", "text/javascript"),
+    "/workbench.js": ("workbench.js", "text/javascript"),
+    "/examples/": ("examples/index.html", "text/html"),
+    "/examples/style.css": ("examples/style.css", "text/css"),
+    "/examples/inspector.js": ("examples/inspector.js", "text/javascript"),
+}
 
 
 def options(data):
     if not isinstance(data, dict):
         raise ValueError
-    if data in ({"mode": "demo"}, {"mode": "social"}):
-        return dict(city="深圳", role=DEFAULT_ROLE, years=None, target=1,
-                    first=CAMPUS if data["mode"] == "demo" else SOCIAL)
-    if (set(data) != {"mode", "role", "target"} or data["mode"] != "live"
-            or type(data["target"]) is not int or not 1 <= data["target"] <= 5
-            or not isinstance(data["role"], str) or not data["role"].isprintable()
-            or not 1 <= len(data["role"].strip()) <= 50):
+    mode = data.get("mode")
+    # Older clients send a short role. The workbench submits a multiline task.
+    if "task" in data:
+        instruction = data["task"]
+        if (not isinstance(instruction, str) or not 1 <= len(instruction.strip()) <= 800
+                or not all(c.isprintable() or c in "\n\r\t" for c in instruction)):
+            raise ValueError
+        instruction = instruction.strip()
+        role = DEFAULT_ROLE
+    else:
+        instruction = ""
+        role = data.get("role", DEFAULT_ROLE)
+        if not isinstance(role, str) or not role.isprintable() or not 1 <= len(role.strip()) <= 50:
+            raise ValueError
+    args = dict(city="深圳", role=role.strip(), years=None, instruction=instruction)
+    if mode in ("demo", "social") and set(data) <= {"mode", "task"}:
+        return dict(args, target=1, first=CAMPUS if mode == "demo" else SOCIAL)
+    if (mode != "live" or set(data) not in ({"mode", "role", "target"}, {"mode", "task", "target"})
+            or type(data["target"]) is not int or not 1 <= data["target"] <= 5):
         raise ValueError
-    return dict(city="深圳", role=data["role"].strip(), years=None, target=data["target"])
+    return dict(args, target=data["target"])
 
 
 def local_key():
@@ -38,6 +60,7 @@ def local_key():
 def replay(record):
     """Project the trace onto the fields needed to follow calls and outbound requests."""
     return {
+        "instruction": record.get("instruction", ""), "sdk": record.get("sdk"),
         "steps": record.get("steps", []), "finish": record.get("finish"),
         "calls": [{key: call[key] for key in (
             "id", "step", "tool", "request", "state", "sources", "characters", "terms",
@@ -105,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in ASSETS:
             return self.respond(404, {})
         filename, mime = ASSETS[self.path]
-        self.respond(200, Path(__file__).with_name(filename).read_bytes(), mime)
+        self.respond(200, (FRONTEND / filename).read_bytes(), mime)
 
     def event(self, **fields):
         try:
@@ -121,11 +144,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(403, {"error": "请从本机的搜索页面发起请求。"})
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 2048:
+            if not 0 < size <= 12288:
                 raise ValueError
             args = options(json.loads(self.rfile.read(size)))
         except ValueError:
-            return self.respond(400, {"error": "请检查岗位和期望岗位数。"})
+            return self.respond(400, {"error": "请检查任务内容（1 到 800 字）和期望岗位数。"})
         if not self.server.busy.acquire(blocking=False):
             return self.respond(409, {"error": "已有任务运行中，请等待完成。"})
         try:
@@ -166,7 +189,7 @@ def server(key=""):
 if __name__ == "__main__":
     with server(local_key()) as httpd:
         url = "http://" + httpd.host + "/"
-        print("深圳岗位搜索", url, "  保持窗口打开，按 Ctrl+C 退出。", flush=True)
+        print("DSH Practise 工作台", url, "  保持窗口打开，按 Ctrl+C 退出。", flush=True)
         webbrowser.open(url)
         try:
             httpd.serve_forever()

@@ -4,10 +4,10 @@ import json
 import unittest
 from unittest.mock import patch
 
-from jobs.__main__ import run
 from jobs.evidence import check_report, correlate, snapshot
 from jobs.gateway import FETCH, MODEL, SEARCH, Gateway
 from jobs.offline import CAMPUS, FIRST, SECOND, SOCIAL, Fixture
+from jobs.runner import run
 from real_loop import serve
 
 

@@ -40,7 +40,7 @@ sequenceDiagram
 | [real_loop.py](../real_loop.py) | `serve` 管理服务生命周期，`relay` 切换本地与官方端点，`runtime` 创建 SDK | `Relay.do_POST` 在转发前调用 `observe`。它只证明中转站收到请求。受控端点需单独记收件，官方组不推断服务端内部处理 |
 | [review/evidence.py](../review/evidence.py) | 根会话回调与返回事件按序号对照，按调用编号核对结果 | `Evidence.run` 要求正常结束，`verify_read` 在后续所有请求中查找标记。失败实验要先保留事实，再判预期。T4 首组限定紧接着的 R2 和指定调用 |
 | [review/__main__.py](../review/__main__.py) 与 [reports.py](../review/reports.py) | 用相同报告切换配置、恢复会话，用本地规则独立验算答案 | 报告差异属于该任务，保持在 review 中。通用采集器无需了解 JUnit |
-| [test_real_loop.py](../test_real_loop.py) 与 [test_review.py](../test_review.py) | 既有通信、证据和报告测试 | 补充记录缺失、重复、串会话和版本不匹配的反例，避免把采集缺陷当作模型行为 |
+| [test_real_loop.py](../tests/test_real_loop.py) 与 [test_review.py](../tests/test_review.py) | 既有通信、证据和报告测试 | 补充记录缺失、重复、串会话和版本不匹配的反例，避免把采集缺陷当作模型行为 |
 
 ### 如何接入下一组实验
 

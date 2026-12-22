@@ -1,16 +1,31 @@
 # DSH Practise · DeepSeek Harness 源码与 Python 实践
 
-用一次真实的 SDK 调用，追踪 Harness 怎样选择下一步、执行工具、把结果送回模型，最后结束任务。这里独立维护 Python 实验和验证记录。实验可复现、可解释、可脱敏回放后，再选择成熟部分同步到 AI Agent Builder。
+在同一个页面输入岗位研究任务、运行 Python SDK、查看工具调用，再沿调用编号追到下一次模型请求和对应源码。
 
-**直接搜深圳岗位（Mac）**　在本地项目根目录双击 [Start-Jobs.command](Start-Jobs.command)，浏览器会打开[岗位搜索页](docs/job-research-agent.md#page)。默认深圳、AI 应用工程师、最低经验要求低于 5 年（含 1–3 年及 3–5 年）、期望 1 个岗位。点「联网搜索」确认条件和费用。搜索后点岗位卡片的「查看工具调用」，或用[离线 A/B 对照](docs/job-research-agent.md#replay)研究 Agent Loop。首次启动需要 Python 3.10 以上，推荐 3.12，启动器会在项目内准备依赖。
+## 打开实验台
 
-**从基础实验开始**　先按[本地安装说明](#mac-setup)运行 `python agent_loop.py --compare`。对比 C、D 两组，找出是哪一次模型回复让工具用正确参数再试。无需密钥。命令行使用 `--live` 或在岗位页确认联网搜索会调用官方模型，可能产生费用。
+在 Mac 上双击项目根目录的 [Start-Jobs.command](Start-Jobs.command)。浏览器自动打开本机页面。首次使用需要 Python 3.10 或更高版本，推荐 3.12，启动器会准备项目依赖。保留终端窗口，无需手写搜索命令。
 
-**整体设计**　[产品与九个专题](docs/product-design.md) · [交互原型](docs/workbench/) · [架构画布](docs/compare-workbench.svg) · [技术架构与移交方案](docs/technical-design.md) · [Python SDK 集成分析](docs/runtime-integration.md)。岗位搜索页和命令行共用 SDK 执行逻辑。工作台原型提供五条合成路径用于交互评审。
+1. 在「岗位研究任务」输入框填写要研究的问题。默认范围为深圳、AI 应用相关社招、最低经验要求低于 5 年。
+2. 点「联网运行」确认条件和费用。密钥从启动环境或根目录的 `.env` 读取。也可以先点 A 和 B，同一段任务在两组固定模拟服务上运行，无需密钥。
+3. 在「执行过程」选一次详情读取，再点「请求回填」。观察该结果首次进入哪次请求、增加了哪个调用编号、后面是否继续搜索。展开对应的源码链接核对机制。查看[岗位实验操作说明](docs/job-research-agent.md#replay)。
 
-**打开原型**　在本地用浏览器打开 [docs/workbench/index.html](docs/workbench/index.html)，保留同目录的 CSS 和 JS。macOS 可在仓库根目录执行 `open docs/workbench/index.html`。点击「定位首个差异」，再点「文件读取」和底部 R2，检查同一调用在源码与返回字段中的变化。无需密钥，不会调用模型。
+## 代码入口
 
-**主线实践 · [岗位研究 Agent](docs/job-research-agent.md)**　安装后在仓库根目录运行 `python -m jobs`。两次运行只改第一个岗位的招聘类型。比较第 3 次模型请求收到的详情，找出谁触发了第 2 次搜索。采用真实 SDK 和内置网页工具，本地代答模型及网页服务。[接入说明和源码](docs/job-research-agent.md#sdk) · [运行时序](docs/job-research-agent.md#trace)。
+| 位置 | 职责 |
+|---|---|
+| [frontend/](frontend/) | [任务界面](frontend/index.html)、[提交和结果](frontend/app.js)、[调用回放与源码联动](frontend/workbench.js)。[examples/](frontend/examples/) 保留五组合成教学示例 |
+| [jobs/](jobs/) | [HTTP 接口](jobs/web.py)和[命令行](jobs/__main__.py)共用 [SDK 执行器](jobs/runner.py)。[转发器](jobs/gateway.py)记录请求，[证据核对](jobs/evidence.py)关联返回与回填 |
+| [review/](review/) | 测试报告复盘、配置切换与会话恢复实验 |
+| [tests/](tests/) | 运行 `python -m unittest discover -v` 执行回归测试 |
+| [docs/](docs/) | [产品与九个专题](docs/product-design.md)、[架构画布](docs/compare-workbench.svg)、[技术设计](docs/technical-design.md)、[SDK 集成分析](docs/runtime-integration.md) |
+| `runs/jobs/` | 本地实验数据，已被 Git 忽略。工作台可直接打开其中的 `trace.json` |
+
+## 其他运行方式
+
+**基础实验**　按[本地安装说明](#mac-setup)运行 `python agent_loop.py --compare`，对比 C、D 两组。
+
+**岗位对照**　运行 `python -m jobs`，两次运行只改第一个岗位的招聘类型。[运行时序](docs/job-research-agent.md#trace)展示第 3 次模型请求后的不同路径。
 
 **可选命令行查询**　在环境变量或项目根目录 `.env` 中配置 `DEEPSEEK_API_KEY` 后使用 `python -m jobs --live --city 深圳 --target 1`。调用官方模型和 Search、Fetch API，可能产生费用。尚未用官方密钥联测。查阅[运行方法与数据范围](docs/job-research-agent.md#verify)，不需要 MCP 和 OpenCLI。
 
@@ -177,4 +192,4 @@ sequenceDiagram
 
 ### 自动验证
 
-运行 `python -m unittest -v test_real_loop`，无需密钥。测试复用 SDK 与本地服务，检查真实读文件的过程。另用合成事件验证丢失回填、编号不符、工具错误、首次请求泄露标识和缺失结束事件都能被识别。
+运行 `python -m unittest -v tests.test_real_loop`，无需密钥。测试复用 SDK 与本地服务，检查真实读文件的过程。另用合成事件验证丢失回填、编号不符、工具错误、首次请求泄露标识和缺失结束事件都能被识别。

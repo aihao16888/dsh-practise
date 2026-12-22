@@ -10,7 +10,7 @@ from unittest.mock import patch
 from jobs.evidence import check_report
 from jobs.gateway import MODEL
 from jobs.offline import FIRST, SOCIAL, Fixture
-from jobs.web import local_key, server
+from jobs.web import ASSETS, local_key, server
 from real_loop import serve
 
 QUERY = dict(mode="live", role="AI 应用工程师", target=1)
@@ -41,13 +41,15 @@ class JobsPageTest(unittest.TestCase):
 
     def test_page_and_config(self):
         self.server.key = "private-test-key"
-        for path in ("/", "/jobs.css", "/jobs.js", "/config"):
+        for path in (*ASSETS, "/config"):
             status, text = self.request(path)
             self.assertEqual(status, 200)
             self.assertNotIn(self.server.key, text)
         self.assertTrue(json.loads(text)["configured"])
         self.assertIn("深圳", self.request("/")[1])
-        self.assertEqual(self.request("/../.env")[0], 404)
+        self.assertIn('name="task"', self.request("/")[1])
+        for path in ("/../.env", "/jobs/runner.py", "/runs/jobs/trace.json", "/%2e%2e/.env"):
+            self.assertEqual(self.request(path)[0], 404)
         self.assertEqual(self.request("/", Host="other.example")[0], 403)
 
     @patch("jobs.web.execute")
@@ -57,6 +59,8 @@ class JobsPageTest(unittest.TestCase):
         for changes in (dict(city="其他城市"), dict(role=" "), dict(target=0), dict(target=6),
                         dict(years=True), dict(mode="demo"), dict(role="x\ny")):
             self.assertEqual(self.request("/search", {**QUERY, **changes})[0], 400)
+        for task in ("", "  ", 42, "a" * 801, "hello\x00"):
+            self.assertEqual(self.request("/search", dict(mode="live", task=task, target=1))[0], 400)
         with self.server.busy:
             self.assertEqual(self.request("/search", QUERY)[0], 409)
         execute.assert_not_called()
@@ -102,11 +106,14 @@ class JobsPageTest(unittest.TestCase):
                 self.assertEqual(host, "api.deepseek.com")
                 return http.client.HTTPConnection("127.0.0.1", upstream.server_port, timeout=timeout)
             with patch("http.client.HTTPSConnection", local):
-                _, text = self.request("/search", dict(QUERY, role="大模型应用工程师"))
+                instruction = "找大模型应用工程师岗位。\n对比 RAG 和 Agent 开发要求。"
+                _, text = self.request("/search", dict(mode="live", task=instruction, target=1))
+            self.assertIn("对比 RAG 和 Agent 开发要求", json.dumps(upstream.trace[0], ensure_ascii=False))
             self.assertIn("大模型应用工程师", json.dumps(upstream.trace[0], ensure_ascii=False))
         self.assertIn("最低经验门槛低于 5 年", json.dumps(upstream.trace[0], ensure_ascii=False))
         self.assertNotIn(self.server.key, text)
         final = json.loads(text.splitlines()[-1])
+        self.assertEqual(final["trace"]["instruction"], instruction)
         self.assertEqual(final["report"]["included"][0]["url"], FIRST)
         trace = Path(final["path"]).read_text()
         self.assertNotIn(self.server.key, trace)

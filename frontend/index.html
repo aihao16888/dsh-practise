@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DSH Practise · Agent Loop 实验台</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><nav>
+  <strong><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#d34e13"/><path d="M7 21V9h6a6 6 0 0 1 0 12H7m6-6h10" stroke="white" stroke-width="2.8" fill="none"/></svg>DSH Practise</strong>
+  <span id="config">正在连接本机…</span>
+</nav></header>
+<main>
+  <div class="hero">
+    <div><div class="eyebrow">T4　/　AGENT LOOP</div><h1>一次任务，为什么会请求多次？</h1></div>
+    <a href="/examples/" target="_blank" rel="noopener">查看文件读取等合成示例 ↗</a>
+  </div>
+  <form id="search">
+    <fieldset id="controls" disabled>
+      <label for="task">岗位研究任务</label>
+      <textarea id="task" name="task" rows="3" maxlength="800" required placeholder="描述想研究的岗位和关注的技能，最多 800 字。">查找深圳的 AI 应用工程师社招岗位，重点看 Agent 开发、RAG 和企业系统集成，区分必备技能和加分项。</textarea>
+      <div class="row">
+        <div class="scope"><span>深圳 · 社招</span><span>最低经验要求低于 5 年</span></div>
+        <div class="actions">
+          <label>期望岗位数 <select name="target"><option value="1">1 个</option><option value="2">2 个</option><option value="3">3 个</option><option value="4">4 个</option><option value="5">5 个</option></select></label>
+          <button class="primary" id="live" type="submit">联网运行 →</button>
+        </div>
+      </div>
+      <div class="sub">
+        <div class="experiments">离线对照
+          <button type="button" id="social">A · 首条社招</button>
+          <button type="button" id="demo">B · 首条校招</button>
+        </div>
+        <span>离线运行使用真实 SDK、模拟模型和固定岗位，目标 1 个，不计费。</span>
+      </div>
+    </fieldset>
+  </form>
+  <div class="top">
+    <h2 id="replay-title">执行过程</h2>
+    <button type="button" id="openTrace">打开本地 trace.json</button>
+    <input type="file" id="file" accept=".json" hidden>
+  </div>
+  <p id="fileError" role="alert"></p>
+  <div id="mode"></div>
+  <div id="progress" role="status"></div>
+  <section id="loop" aria-labelledby="replay-title">
+    <div class="empty"><b>先试试只改变一条岗位详情</b>
+      <p>依次点击 A 和 B，比较第 3 次请求收到的招聘类型，再看哪一组继续搜索。</p>
+    </div>
+  </section>
+  <div id="trace"></div>
+  <section id="report" hidden aria-labelledby="heading">
+    <h2 id="heading">岗位研究结果</h2>
+    <div id="state"></div>
+    <div id="results"></div>
+  </section>
+  <footer>DeepSeek Harness · deepseek-flash　/　仅查询公开网页，不自动投递。联网运行按用量计费。</footer>
+</main>
+<dialog id="confirm">
+  <h2>确认联网运行</h2>
+  <p id="terms"></p>
+  <p>任务会发送给 DeepSeek 并存入本机运行记录，请勿输入个人资料或密钥。最多 16 次模型请求、3 次搜索、10 次详情读取，按用量计费。240 秒后停止发起新请求，在途请求可能继续计费。</p>
+  <p id="keyHint"></p>
+  <div class="actions"><button id="cancel">取消</button><button class="primary" id="accept">确认并运行</button></div>
+</dialog>
+</body></html>

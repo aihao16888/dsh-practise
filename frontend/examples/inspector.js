@@ -399,9 +399,17 @@ function timeline(){
  $('#metrics').innerHTML=['<b>1</b> 轮','<b>'+hits('step').length+'</b> 步','<b>'+hits('request').length+'</b> 主请求','<b>'+hits('read').length+'</b> 次读取'].map(t=>'<span>'+t+'</span>').join('');
  $('#seek').max=n-1;$('#seek').value=idx;$('#time').textContent='事件 '+String(idx+1).padStart(2,'0')+' / '+n;
  $('#timeline').innerHTML=[['执行控制','sdk turn step branch idle retry'],['请求 / 响应','request model'],['工具调用','tools read result']].map(([title,keys])=>{
-    let items=all.map((z,i)=>keys.split(' ').includes(z.k)?'<button data-index="'+i+'" style="grid-column:'+(i+1)+';grid-row:1" class="bar '+(idx===i?'picked':i>idx?'future':'')+'" title="'+(i+1)+' · '+nodes[z.k][2]+' · Step '+z.step+'">'+z.tag+'</button>':'').join('');
-    return '<div class="lane"><div class="lbl">'+title+'</div><div class="track" style="grid-template-columns:repeat('+n+',minmax(0,1fr))">'+items+'<div class="hair" style="left:'+((idx+.5)*100/n)+'%"></div></div></div>';
+    let items=all.map((z,i)=>keys.split(' ').includes(z.k)?'<button data-index="'+i+'" class="bar '+(idx===i?'picked':i>idx?'future':'')+'" title="'+(i+1)+' · '+nodes[z.k][2]+' · Step '+z.step+'">'+z.tag+'</button>':'').join('');
+    return '<div class="lane"><div class="lbl">'+title+'</div><div class="track">'+items+'<div class="hair"></div></div></div>';
  }).join('');
+ $$('#timeline .track').forEach(track => {
+   track.style.gridTemplateColumns = 'repeat('+n+',minmax(0,1fr))';
+   track.querySelector('.hair').style.left = ((idx+.5)*100/n)+'%';
+   track.querySelectorAll('.bar').forEach(bar => {
+     bar.style.gridColumn = String(Number(bar.dataset.index)+1);
+     bar.style.gridRow = '1';
+   });
+ });
 }
 function options(){
  for(let [selector,k] of [['#scenario',a],['#compare',b]])$(selector).innerHTML=Object.entries(scenarios).map(([x,t])=>'<option '+(x===k?'selected':'')+' value="'+x+'">'+x+' · '+t+'</option>').join('');

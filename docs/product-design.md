@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [九个专题](#topics) · [工作台](#workbench) · [交付顺序](#delivery) · [技术设计](technical-design.md)
 
-**设计阶段 · 2026-12-21**　当前仓库提供 Python 命令行实验。本文定义本地学习工作台的目标和验收方式。已提供基于合成记录的交互设计原型。真实运行数据接入和新增实验待实施。
+**当前入口**　[实验台](../frontend/)接入了岗位任务的 SDK 运行记录、请求对照和源码链接。本文其他专题为设计目标，合成示例单独标记。
 
 ## 学完一次，应该能解释什么？
 
@@ -18,7 +18,7 @@
 
 ## 工作台怎样帮助学员理解源码
 
-**从图上任选一个节点开始。** 打开[交互原型目录](workbench/)，把同目录三个文件放在一起，用浏览器打开 [index.html](workbench/index.html)。已克隆本仓库的 macOS 用户可以在根目录执行 `open docs/workbench/index.html`。GitHub 文件页只显示源码。原型无需服务器或密钥，除主动点击官方链接外不发出请求。
+**仅查看合成示例。** 打开[交互原型目录](../frontend/examples/)，把同目录三个文件放在一起，用浏览器打开 [index.html](../frontend/examples/index.html)。已克隆本仓库的 macOS 用户可以在根目录执行 `open frontend/examples/index.html`。GitHub 文件页只显示源码。原型无需服务器或密钥，除主动点击官方链接外不发出请求。
 
 ![交互原型的架构画布，重试回到同一步，工具结果回到下一步，文本分支进入结束检查。](compare-workbench.svg)
 

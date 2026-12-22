@@ -32,7 +32,7 @@ class ReportTest(TestCase):
 
     def cli(self, *args):
         result = subprocess.run([sys.executable, "-m", "review", *args],
-                                cwd=Path(__file__).parent, capture_output=True,
+                                cwd=Path(__file__).resolve().parents[1], capture_output=True,
                                 text=True, timeout=120)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(result.stdout.rstrip().endswith("PASS"))
