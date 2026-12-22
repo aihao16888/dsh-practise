@@ -19,14 +19,15 @@ PROMPT = ("根据工作区的项目资料生成一份简短的 Markdown 项目�
 
 
 def api_key(name="DEEPSEEK_API_KEY"):
-    """取密钥：环境变量优先，缺失时读项目根目录 .env。取到的值从环境中移除。"""
+    """取密钥：环境变量优先，缺失时读仓库根目录 .env。取到的值从环境中移除。"""
     value = os.environ.pop(name, "").strip()
     if value:
         return value
-    path = Path(__file__).with_name(".env")
-    if not path.is_file():
+    try:
+        lines = Path(__file__).with_name(".env").read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError):
         return ""
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    for line in lines:
         line = line.strip().removeprefix("export ")
         if line.startswith("#") or "=" not in line:
             continue

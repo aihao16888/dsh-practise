@@ -3,8 +3,9 @@ import json
 import secrets
 
 from agent_loop import Endpoint, feedback
-from .reports import compare
+
 from .evidence import tool_results
+from .reports import compare
 
 
 class Reviewer(Endpoint):

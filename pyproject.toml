@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+# 中文提示语按字符计宽，整行长度不作硬约束。
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["jobs", "review", "real_loop", "agent_loop"]

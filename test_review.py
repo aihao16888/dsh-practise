@@ -1,13 +1,13 @@
 """Validate the independent local oracle and the two offline Runtime paths."""
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from review.__main__ import verify_answer
-from review.reports import prepare, compare, junit
+from review.reports import compare, junit, prepare
 
 
 class ReportTest(TestCase):

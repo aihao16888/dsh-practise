@@ -8,10 +8,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
 
 from deepseek_harness import DeepSeekHarness
-from real_loop import api_key, serve
+
 from jobs.evidence import check_report, correlate
 from jobs.gateway import Gateway, Relay
-
+from real_loop import api_key, serve
 
 DEFAULT_ROLE = "AI 应用工程师"
 
@@ -111,7 +111,7 @@ def execute(*, city, years, target, role, model, key=None, first=None, progress=
         if first is None:
             run(Gateway(key, model), city, years, target, record, role, progress)
         else:
-            from jobs.offline import Fixture, SOCIAL, FIRST, SECOND
+            from jobs.offline import FIRST, SECOND, SOCIAL, Fixture
             print("离线 SDK 对照，虚构岗位，首条详情为", first)
             with serve(Fixture) as local:
                 local.first, local.trace, local.case = first, [], "jobs"
@@ -161,7 +161,7 @@ def main():
         if not args.city.strip() or not args.role.strip() or (args.years is not None and args.years < 0):
             parser.error("请检查城市、岗位和工作年限")
         return experiment(args, key=key)
-    from jobs.offline import SOCIAL, CAMPUS
+    from jobs.offline import CAMPUS, SOCIAL
     return all([experiment(args, SOCIAL), experiment(args, CAMPUS)])
 
 

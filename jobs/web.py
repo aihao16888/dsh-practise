@@ -1,15 +1,16 @@
 """Local browser entry point for the same SDK experiment as python -m jobs."""
 import json
-import os
 import subprocess
 import sys
 import threading
+import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from jobs.__main__ import DEFAULT_ROLE, execute
 from jobs.offline import CAMPUS, SOCIAL
+from real_loop import api_key
 
 ASSETS = {"/": ("index.html", "text/html"), "/jobs.css": ("jobs.css", "text/css"),
           "/jobs.js": ("jobs.js", "text/javascript")}
@@ -31,18 +32,7 @@ def options(data):
 
 def local_key():
     """Read only the expected key, without evaluating a shell or loading unrelated secrets."""
-    key = os.environ.pop("DEEPSEEK_API_KEY", "").strip()
-    if key:
-        return key
-    try:
-        lines = Path(".env").read_text(encoding="utf-8-sig").splitlines()
-    except (OSError, UnicodeError):
-        return ""
-    for line in lines:
-        name, _, value = line.strip().removeprefix("export ").partition("=")
-        if name.strip() == "DEEPSEEK_API_KEY":
-            return value.split("#", 1)[0].strip().strip("'\"").strip()
-    return ""
+    return api_key()
 
 
 def replay(record):
@@ -159,6 +149,7 @@ class Handler(BaseHTTPRequestHandler):
         except subprocess.TimeoutExpired:
             self.event(error="密钥输入超时，请重新发起搜索。")
         except Exception:
+            traceback.print_exc()  # 保留排查现场，页面只显示简短原因。
             self.event(error="本地运行异常，请检查 SDK 安装和目录写入权限。")
         finally:
             self.server.busy.release()

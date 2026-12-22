@@ -1,7 +1,7 @@
 """Local JUnit comparison. Only opaque aliases and states enter the workspace."""
 import json
-from pathlib import Path
 import secrets
+from pathlib import Path
 from xml.etree import ElementTree
 
 SAMPLES = (

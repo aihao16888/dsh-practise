@@ -1,15 +1,16 @@
 """Inspect tool exposure and recover a test review in a second Harness runtime."""
 import argparse
-from contextlib import ExitStack
 import json
-from pathlib import Path
 import secrets
+from contextlib import ExitStack
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree.ElementTree import ParseError
 
 from deepseek_harness.errors import JsonRpcError
 
 from real_loop import api_key, relay, runtime, serve
+
 from .evidence import Evidence, require
 from .offline import Reviewer
 from .reports import compare, display, prepare
