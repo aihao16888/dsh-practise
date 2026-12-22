@@ -18,7 +18,7 @@ class JobsTest(unittest.TestCase):
                 with self.subTest(first=first):
                     server.trace, server.case, server.first = [], "jobs", first
                     record = {}
-                    run(Gateway("fixture", "deepseek-flash", server.server_port), "上海", 3, 1, record)
+                    run(Gateway("fixture", "deepseek-flash", server.server_port), "深圳", 3, 1, record)
                     self.assertEqual(record["steps"], list(range(1, steps + 1)))
                     self.assertEqual(len(record["requests"]), steps)
                     self.assertEqual(record["report"]["included"][0]["url"], final)
@@ -46,7 +46,7 @@ class JobsTest(unittest.TestCase):
                 return http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=timeout)
             with patch("http.client.HTTPSConnection", local):
                 record = {}
-                run(Gateway("unit-secret", "deepseek-flash"), "上海", 3, 1, record)
+                run(Gateway("unit-secret", "deepseek-flash"), "深圳", 3, 1, record)
             main = ("/anthropic/v1/messages", "unit-secret", None)
             self.assertEqual(seen, [main, (SEARCH, None, "Bearer unit-secret"), main,
                                     (FETCH, None, "Bearer unit-secret"), main])

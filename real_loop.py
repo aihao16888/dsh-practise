@@ -26,13 +26,13 @@ def api_key(name="DEEPSEEK_API_KEY"):
     path = Path(__file__).with_name(".env")
     if not path.is_file():
         return ""
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip().removeprefix("export ")
         if line.startswith("#") or "=" not in line:
             continue
         key, _, val = line.partition("=")
         if key.strip() == name:
-            return val.strip().strip("'\" ")
+            return val.split("#", 1)[0].strip().strip("'\"").strip()
     return ""
 
 

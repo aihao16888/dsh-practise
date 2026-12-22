@@ -1,0 +1,183 @@
+"""Local browser entry point for the same SDK experiment as python -m jobs."""
+import json
+import os
+import subprocess
+import sys
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from jobs.__main__ import DEFAULT_ROLE, execute
+from jobs.offline import CAMPUS, SOCIAL
+
+ASSETS = {"/": ("index.html", "text/html"), "/jobs.css": ("jobs.css", "text/css"),
+          "/jobs.js": ("jobs.js", "text/javascript")}
+
+
+def options(data):
+    if not isinstance(data, dict):
+        raise ValueError
+    if data in ({"mode": "demo"}, {"mode": "social"}):
+        return dict(city="深圳", role=DEFAULT_ROLE, years=None, target=1,
+                    first=CAMPUS if data["mode"] == "demo" else SOCIAL)
+    if (set(data) != {"mode", "role", "target"} or data["mode"] != "live"
+            or type(data["target"]) is not int or not 1 <= data["target"] <= 5
+            or not isinstance(data["role"], str) or not data["role"].isprintable()
+            or not 1 <= len(data["role"].strip()) <= 50):
+        raise ValueError
+    return dict(city="深圳", role=data["role"].strip(), years=None, target=data["target"])
+
+
+def local_key():
+    """Read only the expected key, without evaluating a shell or loading unrelated secrets."""
+    key = os.environ.pop("DEEPSEEK_API_KEY", "").strip()
+    if key:
+        return key
+    try:
+        lines = Path(".env").read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError):
+        return ""
+    for line in lines:
+        name, _, value = line.strip().removeprefix("export ").partition("=")
+        if name.strip() == "DEEPSEEK_API_KEY":
+            return value.split("#", 1)[0].strip().strip("'\"").strip()
+    return ""
+
+
+def replay(record):
+    """Project the trace onto the fields needed to follow calls and outbound requests."""
+    return {
+        "steps": record.get("steps", []), "finish": record.get("finish"),
+        "calls": [{key: call[key] for key in (
+            "id", "step", "tool", "request", "state", "sources", "characters", "terms",
+            "event_ms", "call_seq", "result_seq") if key in call}
+            | {"args": {k: v for k, v in call["args"].items() if k in ("url", "queries")}
+               if isinstance(call["args"], dict) else {}} for call in record.get("calls", [])],
+        "requests": [{"tools": row["tools"], "results": list(row["results"])}
+                     for row in record.get("requests", [])],
+    }
+
+
+def mac_key():
+    # Never send the upstream key through the page, argv or trace.
+    script = '''text returned of (display dialog "请输入 DeepSeek API Key，仅本次搜索使用。"
+        default answer "" with hidden answer with title "深圳岗位搜索"
+        buttons {"取消", "搜索"} default button "搜索" cancel button "取消")'''
+    result = subprocess.run(["/usr/bin/osascript", "-e", " ".join(script.splitlines())],
+                            capture_output=True, text=True, timeout=120)
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def failure(record):
+    for row in reversed(record.get("http", [])):
+        status = row["status"]
+        api = row["path"].split("/")[-1]
+        if status in (401, 403):
+            return f"{api} 返回 {status}，请核对密钥和接口权限。"
+        if status == 402:
+            return "服务余额不足，请检查 DeepSeek 账户。"
+        if status == 429:
+            return "调用频率受限，请稍后重试。"
+        if "error" in row or isinstance(status, int) and status >= 400:
+            return f"{api} 请求失败（{status}），请检查网络和服务状态。"
+    if record.get("stopped"):
+        return record["stopped"]
+    if record.get("failure") == "ValueError":
+        return record["reason"]
+    return "本次未能完成校验，请检查本地运行记录。"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def respond(self, status, body, mime="application/json"):
+        if isinstance(body, dict):
+            body = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if body is not None:
+            self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if body is not None:
+            self.wfile.write(body)
+
+    def do_GET(self):
+        if self.headers.get("Host") != self.server.host:
+            return self.respond(403, {})
+        if self.path == "/config":
+            return self.respond(200, {"configured": bool(self.server.key), "mac": sys.platform == "darwin"})
+        if self.path not in ASSETS:
+            return self.respond(404, {})
+        filename, mime = ASSETS[self.path]
+        self.respond(200, Path(__file__).with_name(filename).read_bytes(), mime)
+
+    def event(self, **fields):
+        try:
+            self.wfile.write((json.dumps(fields) + "\n").encode())
+        except OSError:
+            pass  # A closed tab must not interrupt trace persistence.
+
+    def do_POST(self):
+        if (self.path != "/search" or self.headers.get("Host") != self.server.host
+                or self.headers.get("Origin") != "http://" + self.server.host
+                or self.headers.get_content_type() != "application/json"
+                or self.headers.get("X-Jobs") != "1"):
+            return self.respond(403, {"error": "请从本机的搜索页面发起请求。"})
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 2048:
+                raise ValueError
+            args = options(json.loads(self.rfile.read(size)))
+        except ValueError:
+            return self.respond(400, {"error": "请检查岗位和期望岗位数。"})
+        if not self.server.busy.acquire(blocking=False):
+            return self.respond(409, {"error": "已有任务运行中，请等待完成。"})
+        try:
+            self.respond(200, None, "application/x-ndjson")
+            if "first" not in args:
+                key = self.server.key
+                if not key and sys.platform == "darwin":
+                    self.event(status="请在 Mac 弹窗中输入密钥")
+                    key = mac_key()
+                if not key:
+                    return self.event(error="未提供 DeepSeek 密钥，本次没有联网。可先运行离线演示。")
+                args["key"] = key
+            self.event(status="正在启动 Harness")
+            record, path = execute(**args, model="deepseek-flash",
+                                   progress=lambda name: self.event(tool=name))
+            meta = dict(path=str(path), requests=len(record.get("requests", [])), trace=replay(record))
+            if record["verified"]:
+                self.event(report=record["report"], **meta)
+            else:
+                self.event(error=failure(record), **meta)
+        except subprocess.TimeoutExpired:
+            self.event(error="密钥输入超时，请重新发起搜索。")
+        except Exception:
+            self.event(error="本地运行异常，请检查 SDK 安装和目录写入权限。")
+        finally:
+            self.server.busy.release()
+
+
+def server(key=""):
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    httpd.host = f"127.0.0.1:{httpd.server_port}"
+    httpd.key = key
+    httpd.busy = threading.Lock()
+    return httpd
+
+
+if __name__ == "__main__":
+    with server(local_key()) as httpd:
+        url = "http://" + httpd.host + "/"
+        print("深圳岗位搜索", url, "  保持窗口打开，按 Ctrl+C 退出。", flush=True)
+        webbrowser.open(url)
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
