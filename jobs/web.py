@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from jobs.__main__ import DEFAULT_ROLE, execute
-from jobs.offline import CAMPUS
+from jobs.offline import CAMPUS, SOCIAL
 
 ASSETS = {"/": ("index.html", "text/html"), "/jobs.css": ("jobs.css", "text/css"),
           "/jobs.js": ("jobs.js", "text/javascript")}
@@ -18,15 +18,45 @@ ASSETS = {"/": ("index.html", "text/html"), "/jobs.css": ("jobs.css", "text/css"
 def options(data):
     if not isinstance(data, dict):
         raise ValueError
-    if data == {"mode": "demo"}:
-        return dict(city="深圳", role=DEFAULT_ROLE, years=3, target=1, first=CAMPUS)
-    if (set(data) != {"mode", "role", "years", "target"} or data["mode"] != "live"
-            or type(data["years"]) is not int or not 0 <= data["years"] <= 40
+    if data in ({"mode": "demo"}, {"mode": "social"}):
+        return dict(city="深圳", role=DEFAULT_ROLE, years=None, target=1,
+                    first=CAMPUS if data["mode"] == "demo" else SOCIAL)
+    if (set(data) != {"mode", "role", "target"} or data["mode"] != "live"
             or type(data["target"]) is not int or not 1 <= data["target"] <= 5
             or not isinstance(data["role"], str) or not data["role"].isprintable()
             or not 1 <= len(data["role"].strip()) <= 50):
         raise ValueError
-    return dict(city="深圳", role=data["role"].strip(), years=data["years"], target=data["target"])
+    return dict(city="深圳", role=data["role"].strip(), years=None, target=data["target"])
+
+
+def local_key():
+    """Read only the expected key, without evaluating a shell or loading unrelated secrets."""
+    key = os.environ.pop("DEEPSEEK_API_KEY", "").strip()
+    if key:
+        return key
+    try:
+        lines = Path(".env").read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError):
+        return ""
+    for line in lines:
+        name, _, value = line.strip().removeprefix("export ").partition("=")
+        if name.strip() == "DEEPSEEK_API_KEY":
+            return value.split("#", 1)[0].strip().strip("'\"").strip()
+    return ""
+
+
+def replay(record):
+    """Project the trace onto the fields needed to follow calls and outbound requests."""
+    return {
+        "steps": record.get("steps", []), "finish": record.get("finish"),
+        "calls": [{key: call[key] for key in (
+            "id", "step", "tool", "request", "state", "sources", "characters", "terms",
+            "event_ms", "call_seq", "result_seq") if key in call}
+            | {"args": {k: v for k, v in call["args"].items() if k in ("url", "queries")}
+               if isinstance(call["args"], dict) else {}} for call in record.get("calls", [])],
+        "requests": [{"tools": row["tools"], "results": list(row["results"])}
+                     for row in record.get("requests", [])],
+    }
 
 
 def mac_key():
@@ -105,7 +135,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             args = options(json.loads(self.rfile.read(size)))
         except ValueError:
-            return self.respond(400, {"error": "请检查岗位、经验和期望岗位数。"})
+            return self.respond(400, {"error": "请检查岗位和期望岗位数。"})
         if not self.server.busy.acquire(blocking=False):
             return self.respond(409, {"error": "已有任务运行中，请等待完成。"})
         try:
@@ -121,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
             self.event(status="正在启动 Harness")
             record, path = execute(**args, model="deepseek-flash",
                                    progress=lambda name: self.event(tool=name))
-            meta = dict(path=str(path), requests=len(record.get("requests", [])))
+            meta = dict(path=str(path), requests=len(record.get("requests", [])), trace=replay(record))
             if record["verified"]:
                 self.event(report=record["report"], **meta)
             else:
@@ -143,7 +173,7 @@ def server(key=""):
 
 
 if __name__ == "__main__":
-    with server(os.environ.pop("DEEPSEEK_API_KEY", "").strip()) as httpd:
+    with server(local_key()) as httpd:
         url = "http://" + httpd.host + "/"
         print("深圳岗位搜索", url, "  保持窗口打开，按 Ctrl+C 退出。", flush=True)
         webbrowser.open(url)

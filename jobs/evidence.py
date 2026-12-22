@@ -1,6 +1,7 @@
 """Match root-session events to the first outbound copy of each tool result."""
 import hashlib
 import json
+import re
 
 
 def digest(value):
@@ -82,8 +83,8 @@ def correlate(events, requests):
     return list(calls.values()), pages
 
 
-def check_report(answer, pages, target, sources, city=None):
-    """Check provenance only. Human review is still needed for eligibility."""
+def check_report(answer, pages, target, sources, city=None, under_five=False):
+    """Verify provenance and apply conservative city and experience checks."""
     raw = answer.strip()
     if raw.startswith("```json") and raw.endswith("```"):
         raw = raw[7:-3]
@@ -118,12 +119,60 @@ def check_report(answer, pages, target, sources, city=None):
     if (count > target or type(report.get("shortfall")) is not int
             or report["shortfall"] != target - count or not report.get("summary")):
         raise ValueError("数量或缺口不一致")
-    if city:
-        # Never count a city that only appeared in the prompt or the model's answer.
-        for job in report["included"][:]:
-            if not (isinstance(job["city"], str) and city in job["city"] and city in pages[job["url"]]):
-                report["included"].remove(job)
-                report["pending"].append({**job, "reason": f"岗位地点或详情原文无法确认在{city}"})
-                report["shortfall"] += 1
-                report["summary"] = "部分岗位的地点需要复核，暂不汇总共同要求。"
+    for job in report["included"][:]:
+        page = pages[job["url"]]
+        if city and not (isinstance(job["city"], str) and city in job["city"] and city in page):
+            group, reason = "pending", f"岗位地点或详情原文无法确认在{city}"
+        elif under_five:
+            minimum = experience_floor(job["experience"], page)
+            if minimum is None:
+                group, reason = "pending", "无法从详情核实最低经验要求，需人工确认"
+            elif minimum >= 5:
+                group, reason = "excluded", f"最低经验要求为 {minimum} 年，未低于 5 年"
+            else:
+                continue
+        else:
+            continue
+        report["included"].remove(job)
+        report[group].append({**job, "reason": reason})
+        report["shortfall"] += 1
+        report["summary"] = "已根据详情重新分组，请逐条核对岗位要求。"
     return report
+
+
+# Only count an experience requirement that also occurs in the fetched detail.
+# Different education tracks and ambiguous expressions need human review.
+YEARS = re.compile(
+    r"(?<![0-9.])(?P<low>[0-9]{1,2})(?:年?[-~～—–至到](?P<high>[0-9]{1,2}))?"
+    r"(?:[+＋]?年(?:及?以上|及?以下|以内|起|[+＋])?)"
+)
+
+
+def experience_floor(value, page):
+    if not isinstance(value, str):
+        return None
+    text, source = ("".join(part.split()) for part in (value, page))
+    if not text or len(text) > 100 or text not in source:
+        return None
+    if any(token in text for token in ("优先", "或者", "或", "视情况", "超过", "大于", "不超过")):
+        return None
+    if text.replace("：", "").replace(":", "") in (
+            "经验不限", "工作经验不限", "不限经验", "不限工作经验", "无经验要求"):
+        return 0
+    if text == "不限" and re.search(r"(?:工作)?经验[：:]?不限", source):
+        return 0
+    matches = list(YEARS.finditer(text))
+    if len(matches) != 1:
+        return None
+    match = matches[0]
+    # Prevent the tail of "13年" or "5–10年" from being mistaken for another minimum.
+    if not any(m.group() == match.group() and
+               source.startswith(text, m.start() - match.start()) and
+               m.start() >= match.start() for m in YEARS.finditer(source)):
+        return None
+    low = int(match["low"])
+    if match["high"] and int(match["high"]) < low:
+        return None
+    if match.group().endswith(("以下", "以内")):
+        return 0
+    return low

@@ -72,3 +72,28 @@ dialog p {margin:14px 0}
   .tabs {gap:16px}
   .top {margin:23px 0 12px}
 }
+[hidden] {display:none}
+.experiments,.request {display:flex; flex-wrap:wrap; gap:12px; align-items:center}
+#loop,.jump {overflow-wrap:anywhere}
+.jump {font-size:14px; margin-top:12px}
+#fileError {color:#9e3512}
+.inspector,.compare {display:grid; grid-template-columns:minmax(180px,28%) 1fr; gap:16px; margin:16px 0}
+.compare {grid-template-columns:1fr 1fr}
+.compare>div,.detail,.history {padding:18px 20px; background:#fff; border:1px solid var(--rule); border-radius:14px}
+.actionsList {display:grid; gap:6px; align-content:start; max-height:400px; overflow:auto}
+.actionsList button {padding:10px 14px; text-align:left; color:var(--ink); border-radius:10px; border-left:4px solid #dddcd3; background:white}
+.actionsList [aria-pressed=true] {background:var(--warm); border-color:#df5919; color:var(--orange)}
+#loop small {display:block; color:var(--muted); font-size:13px; font-weight:400}
+#loop p,.detail small,.detail details {margin-top:7px}
+.detail summary {color:var(--orange); cursor:pointer}
+.request {padding:8px 10px; margin-top:6px; border-radius:8px; font-size:14px}
+.request b {min-width:34px}
+.request button {padding:2px 8px; background:#f6f5ef; border-radius:5px; overflow-wrap:anywhere}
+.request.selected {background:var(--warm)}
+#loop>p {font-size:14px}
+@media(max-width:680px) {
+  .inspector,.compare {grid-template-columns:minmax(0,1fr)}
+  .actionsList {max-height:192px}
+  #replay-title {font-size:18px}
+  input[readonly] {font-size:14px}
+}

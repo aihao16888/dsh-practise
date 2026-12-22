@@ -10,10 +10,10 @@ from unittest.mock import patch
 from jobs.evidence import check_report
 from jobs.gateway import MODEL
 from jobs.offline import FIRST, SOCIAL, Fixture
-from jobs.web import server
+from jobs.web import local_key, server
 from real_loop import serve
 
-QUERY = dict(mode="live", role="AI 应用工程师", years=3, target=1)
+QUERY = dict(mode="live", role="AI 应用工程师", target=1)
 
 
 class JobsPageTest(unittest.TestCase):
@@ -76,6 +76,13 @@ class JobsPageTest(unittest.TestCase):
         self.assertEqual([r["tool"] for r in lines if "tool" in r], ["web_search", "web_fetch"] * 2)
         final = lines[-1]
         self.assertEqual(final["requests"], 5)
+        trace = final["trace"]
+        self.assertEqual(trace["steps"], [1, 2, 3, 4, 5])
+        self.assertEqual(trace["calls"][1]["terms"], ["校园招聘"])
+        self.assertEqual(trace["calls"][1]["request"], 3)
+        self.assertEqual(trace["requests"][2]["results"], ["C1", "C2"])
+        self.assertEqual(trace["calls"][2]["args"]["queries"], ["深圳 智能体开发工程师"])
+        self.assertNotIn("session_id", trace)
         self.assertEqual(final["report"]["excluded"][0]["reason"], "校招")
         self.assertEqual(final["report"]["included"][0]["city"], "深圳")
         self.assertFalse(json.loads(Path(final["path"]).read_text())["live"])
@@ -97,6 +104,7 @@ class JobsPageTest(unittest.TestCase):
             with patch("http.client.HTTPSConnection", local):
                 _, text = self.request("/search", dict(QUERY, role="大模型应用工程师"))
             self.assertIn("大模型应用工程师", json.dumps(upstream.trace[0], ensure_ascii=False))
+        self.assertIn("最低经验门槛低于 5 年", json.dumps(upstream.trace[0], ensure_ascii=False))
         self.assertNotIn(self.server.key, text)
         final = json.loads(text.splitlines()[-1])
         self.assertEqual(final["report"]["included"][0]["url"], FIRST)
@@ -113,3 +121,39 @@ class JobsPageTest(unittest.TestCase):
             self.assertEqual(result["shortfall"], 5)
             self.assertEqual(result["included"], [])
             self.assertEqual(result["pending"][0]["url"], FIRST)
+
+    @patch("http.client.HTTPSConnection")
+    def test_social_stops_after_first_detail(self, external):
+        _, text = self.request("/search", dict(mode="social"))
+        final = json.loads(text.splitlines()[-1])
+        self.assertEqual(final["requests"], 3)
+        self.assertEqual(final["trace"]["calls"][1]["terms"], ["社会招聘"])
+        self.assertEqual(final["trace"]["calls"][1]["request"], 3)
+        self.assertEqual(final["report"]["included"][0]["url"], FIRST)
+        external.assert_not_called()
+
+    def test_experience_gate(self):
+        for exp, expected in [
+            ("1~3年", "included"), ("1-3 年", "included"), ("3–5 年", "included"),
+            ("3 年至 5 年", "included"), ("3 年以上", "included"), ("4年以上", "included"),
+            ("经验不限", "included"), ("5年以下", "included"),
+            ("5 年起", "excluded"), ("5年以上", "excluded"), ("5-10年", "excluded"),
+            ("10年及以上", "excluded"), ("本科5年或硕士3年", "pending"),
+            ("3 年以上优先", "pending"), ("未说明", "pending"), ("无对应原文", "pending")
+        ]:
+            with self.subTest(exp=exp):
+                job = dict(url=FIRST, city="深圳", quote="社会招聘", title="应用工程师",
+                           company="测试", experience=exp, required="Python", preferred="未说明")
+                report = dict(included=[job], excluded=[], pending=[], shortfall=0, summary="测试")
+                detail = "社会招聘 深圳 " + ("5年以上" if exp == "无对应原文" else exp)
+                result = check_report(json.dumps(report), {FIRST: detail}, 1, {FIRST},
+                                      city="深圳", under_five=True)
+                self.assertEqual(result[expected][0]["url"], FIRST)
+                self.assertEqual(result["shortfall"], int(expected != "included"))
+
+    def test_key_precedence(self):
+        with patch.dict("os.environ", {"DEEPSEEK_API_KEY": "from-env"}), patch.object(
+                Path, "read_text", return_value='OTHER=ignored\nDEEPSEEK_API_KEY="from-file"') as read:
+            self.assertEqual(local_key(), "from-env")
+            read.assert_not_called()
+            self.assertEqual(local_key(), "from-file")
