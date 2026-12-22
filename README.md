@@ -6,7 +6,7 @@
 
 在装好项目依赖的 Python 环境中，从项目根目录运行一次 `python -m jobs.web`，浏览器会自动打开工作台。保留终端窗口，后续查询都在页面里完成。Mac 也可双击 [Start-Jobs.command](Start-Jobs.command) 准备依赖并启动同一个服务。需要 Python 3.10 或更高版本，推荐 3.12。
 
-**先看源码实验。** 首页直接回放两次实际运行。切换「只返回文字」与「文字 ＋ 搜索指令」，点击第 3 步的「提取工具调用」和「判断是否继续」，观察同一句话如何走向两条不同路径。点「重跑本机对照」可用本地模拟服务重新执行。无需密钥。
+**先看源码实验。** 首页定位到两组运行的首个不同判断。两边都说“我会继续搜索”。在右侧查 `toolCalls.length`，对照中间的 [agent.ts 第 569 行](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/agent-loop/src/agent.ts#L569)。点 ⇄ 交换路径，看哪边执行搜索，哪边直接进入循环判断。「重跑对照」使用真实 SDK 和模拟模型、岗位，无需密钥。
 
 **采集自己的函数执行记录。** 内置样本已经含有内部记录。若要对新查询也进行内部采集，在 Node 24.22.3 或更高的 24.x 环境中运行一次 `npm --prefix runtime install`，再刷新页面。未安装时保留标准 SDK 路径。详见[采集方式与实验数据](docs/job-research-agent.md#mechanism)。
 
@@ -18,7 +18,7 @@
 
 | 位置 | 职责 |
 |---|---|
-| [frontend/](frontend/) | [任务界面](frontend/index.html)、[提交和结果](frontend/app.js)、[调用回放与源码联动](frontend/workbench.js)。[examples/](frontend/examples/) 保留五组合成教学示例 |
+| [frontend/](frontend/) | [任务界面](frontend/index.html)、[提交和结果](frontend/app.js)、[岗位依据](frontend/workbench.js)、[访问信息提取](frontend/trace.js)、[源码与回放联动](frontend/mechanism.js)。[examples/](frontend/examples/) 保留五组合成教学示例 |
 | [runtime/](runtime/) | 同版官方运行时的[内部观察点](runtime/probe.mjs)、源码摘要和[两组实测记录](runtime/sample.json) |
 | [jobs/](jobs/) | [HTTP 接口](jobs/web.py)和[命令行](jobs/__main__.py)共用 [SDK 执行器](jobs/runner.py)。[转发器](jobs/gateway.py)记录请求，[证据核对](jobs/evidence.py)关联返回与回填 |
 | [review/](review/) | 测试报告复盘、配置切换与会话恢复实验 |

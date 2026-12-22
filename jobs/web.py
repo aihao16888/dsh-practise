@@ -19,6 +19,8 @@ FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
+    "/trace.js": ("trace.js", "text/javascript"),
+    "/examples/viewer.js": ("examples/viewer.js", "text/javascript"),
     "/app.js": ("app.js", "text/javascript"),
     "/mechanism.js": ("mechanism.js", "text/javascript"),
     "/mechanism.css": ("mechanism.css", "text/css"),
@@ -113,6 +115,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Host") != self.server.host:
             return self.respond(403, {})
+        if self.path == "/excerpts.json":
+            return self.respond(200, (ROOT / "excerpts.json").read_bytes())
         if self.path == "/experiment":
             return self.respond(200, (ROOT / "sample.json").read_bytes())
         if self.path == "/config":

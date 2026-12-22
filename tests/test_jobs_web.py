@@ -41,7 +41,7 @@ class JobsPageTest(unittest.TestCase):
 
     def test_page_and_config(self):
         self.server.key = "private-test-key"
-        for path in (*ASSETS, "/config"):
+        for path in (*ASSETS, "/excerpts.json", "/config"):
             status, text = self.request(path)
             self.assertEqual(status, 200)
             self.assertNotIn(self.server.key, text)

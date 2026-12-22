@@ -6,47 +6,25 @@
 <title>Harness 执行实验室 · DSH Practise</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/mechanism.css">
+<script src="/examples/viewer.js"></script>
 <script type="module" src="/app.js"></script>
 </head>
 <body>
 <header><nav>
-  <strong><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#df561c"/><g stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17a9 9 0 0 1 15-6l2 2m0-5v5h-5M26 17a9 9 0 0 1-15 6l-2-2m0 5v-5h5"/></g><circle cx="17" cy="17" r="2.5" fill="white"/></svg>DSH Practise</strong>
+  <strong><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#ffab39"/><g stroke="#19293f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17a9 9 0 0 1 15-6l2 2m0-5v5h-5M26 17a9 9 0 0 1-15 6l-2-2m0 5v-5h5"/></g><circle cx="17" cy="17" r="2.5" fill="#19293f"/></svg>DSH Practise</strong>
   <div class="switcher" aria-label="工作区">
     <button id="learn" aria-pressed="true">源码实验</button>
     <button id="jobs" aria-pressed="false">岗位搜索</button>
   </div>
-  <div class="actions"><span id="config">连接本机中</span>
+  <div class="actions"><span id="labStatus" role="status">载入对照记录…</span>
+    <button id="rerun" disabled>↻ 重跑对照</button>
+    <span id="config" hidden>连接本机中</span>
     <button type="button" id="openTrace" class="outline"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 16V4h6l2 2h7v3M2 16l3-7h14l-3 7z"/></svg>打开运行记录</button>
     <input type="file" id="file" accept=".json" hidden>
   </div>
 </nav></header>
 <main>
-  <section id="lesson">
-    <div class="intro">
-      <div>
-        <p class="eyebrow">DeepSeek Harness　/　工具调用与循环</p>
-        <h1>说了“继续搜索”，就一定会搜吗？</h1>
-        <p>在深圳找 AI 应用工程师岗位。首条是校招，两组都回复“我会继续搜索”。</p>
-      </div>
-      <div class="runbox">
-        <button id="rerun" class="outline" disabled>↻　重跑本机对照</button>
-        <small>模拟模型和岗位 · 不计费</small>
-      </div>
-    </div>
-    <div id="labStatus" role="status">正在读取两组实测记录…</div>
-    <div id="pair" hidden>
-      <div class="cases" aria-label="第 3 次模型回复">
-        <button id="plain"><b>只返回文字</b><span></span></button>
-        <button id="withCall"><b>文字 ＋ 搜索指令</b><span></span></button>
-      </div>
-      <div id="sample"></div>
-    </div>
-    <details class="setup">
-      <summary>怎样在自己的查询里看到函数执行记录？</summary>
-      <p id="engineInfo"></p>
-      <p>内置样本来自同版本运行时的离线实测。点击「岗位搜索」可以输入自己的任务。普通 SDK 记录只展示能核实的事件和请求。</p>
-    </details>
-  </section>
+  <section id="lesson"><div id="sample"></div></section>
   <div id="workspace" hidden>
   <div class="hero">
     <div><h1>岗位研究工作台</h1><p>从搜索到筛选，逐步查看模型拿到了什么信息，又做了什么。</p></div>
@@ -105,8 +83,9 @@
       <li><b>决定下一步</b><p>看模型继续搜索还是提交报告。</p></li>
     </ol>
   </section>
-  </div>
+  <details class="setup"><summary>本机采集设置</summary><p id="engineInfo"></p></details>
   <footer><span>联网搜索按用量计费，仅查询公开网页。</span><a href="/examples/" target="_blank" rel="noopener">其他机制示例 ↗</a></footer>
+  </div>
 </main>
 <dialog id="confirm">
   <h2>确认联网搜索</h2>
