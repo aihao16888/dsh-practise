@@ -4,11 +4,15 @@
 
 **课程研究**　[R01 · 仓库组织与发布验证](docs/learn-claude-code-repository.md) · [R02 · 逐课对照与第一课试教](docs/learn-claude-code-curriculum.md) · [R03 · 网站交互与动态线图](docs/learn-claude-code-interaction.md) · [Claude Code 与 DSH 机制比较](docs/product-design.md#comparison)
 
+## 打开学习路径
+
+先看[全站框架与 20 个源码入口](docs/product-design.md#全站框架)。也可以直接用浏览器打开 [frontend/learn/index.html](frontend/learn/index.html) 的本地副本，保留同目录下的脚本和样式即可离线阅读。学习路径、版本对比、架构层共用左栏目录。选择「Tool Use → 版本对比 → 拒绝」可以核对源码为什么从第 394 行切换到第 267 行。
+
 ## 打开工作台
 
-在装好项目依赖的 Python 环境中，从项目根目录运行一次 `python -m jobs.web`，浏览器会自动打开工作台。保留终端窗口，后续查询都在页面里完成。Mac 也可双击 [Start-Jobs.command](Start-Jobs.command) 准备依赖并启动同一个服务。需要 Python 3.10 或更高版本，推荐 3.12。
+在装好项目依赖的 Python 环境中，从项目根目录运行一次 `python -m jobs.web`，浏览器会自动打开全站学习路径。选择「Agent 实战 → 进入本地工作台」即可打开原实验台。保留终端窗口，后续查询都在页面里完成。Mac 也可双击 [Start-Jobs.command](Start-Jobs.command) 准备依赖并启动同一个服务。需要 Python 3.10 或更高版本，推荐 3.12。
 
-**源码研读**　先看「请求组装」。为什么 5 条日志只得到 3 条消息？点右侧「启动搜索」，再切换「替换成摘要」。点击中间第 710 行的 `deriveMessages()` 进入[实际实现](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/session-store/src/index.ts#L573-L598)，看它取哪些记录、什么时候复用缓存。做完自测可以跳到对应的判断依据。切换「模型调用与响应」「工具执行」「循环控制」继续学习，所有节点都可以独立跟读。这里用教学输入推演，不发起模型请求。
+**原实验台的源码研读**　先看「请求组装」。为什么 5 条日志只得到 3 条消息？点右侧「启动搜索」，再切换「替换成摘要」。点击中间第 710 行的 `deriveMessages()` 进入[实际实现](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/session-store/src/index.ts#L573-L598)，看它取哪些记录、什么时候复用缓存。做完自测可以跳到对应的判断依据。切换「模型调用与响应」「工具执行」「循环控制」继续学习，所有节点都可以独立跟读。这里用教学输入推演，不发起模型请求。
 
 **Agent 实战**　在「响应分支」重置后点「用岗位案例验证」，进入第 3 步的实测对照。点 ⇄ 交换路径。实战里的「源码研读」可跳回对应机制。模拟模型和岗位，重跑对照无需密钥。其他推演条件缺少对应记录时，按钮显示「查看标准案例」。
 

@@ -1,16 +1,60 @@
-# DSH Practise 产品设计
+# Learn DeepSeek Harness 产品设计
 
-[项目首页](../README.md) · [横向研究](#comparison) · [九个专题](#topics) · [工作台](#workbench) · [交付顺序](#delivery) · [技术设计](technical-design.md)
+[项目首页](../README.md) · [横向研究](#comparison) · [九组实验问题](#topics) · [工作台](#workbench) · [交付顺序](#delivery) · [技术设计](technical-design.md)
+
+## 全站框架
+
+**第一屏是学习路径。** 读者先看到五组专题和每组要解决的问题。左栏固定展示全部专题，窄屏用目录按钮展开。单课内部步骤留在正文。顶部的学习路径、版本对比、架构层回答三个不同问题。只有进入本地工作台才会用到 SDK 和实战记录。
+
+| 入口 | 读者想做什么 | 交互约定 |
+|---|---|---|
+| 学习路径 | 先学什么，再学什么 | 按工具与执行、计划与协调、会话与上下文、并发与恢复、插件与集成分组。编号代表建议阅读次序 |
+| 版本对比 | 教学简化版省略了哪些判断 | 并排展示简化假设与固定版本的框架逻辑。s02 可以改为拒绝，读者应能指出哪一行直接返回。这里没有比较两个产品发行版 |
+| 架构层 | 这段操作属于谁的职责 | 入口、任务协调、模型与循环、工具服务、会话与上下文、扩展与接入按职责重排同一批专题。它是导读视图，不代表官方包分层或执行顺序 |
+| 源码研读 | 从问题找到实现 | 展示具体输入和输出、文件路径、行号、关键行解释、上下专题和原文件链接 |
+| Agent 实战 | 拿运行记录核对推演 | 从搜索指令、实际调用和下次请求反查专题。本地工作台保留原有回放与搜索能力 |
+
+**页面衔接**　从学习路径选 s02，转到版本对比，切换拒绝，再进入架构层，三处都保留 s02 的位置。点站名返回总览。每个视图有独立地址，浏览器可以前进和后退。全站只维护[一份专题数据](../frontend/learn/topics.js)，[导航和正文](../frontend/learn/site.js)按专题编号取内容。用 HTML 与 CSS 画连接线，无需下载配图。
+
+**内容范围**　以下为 20 个源码导读入口。每个入口先讲一个具体判断，完整课程还需要补齐上下游代码、可操作的反例和理解检查。下文的 T1–T9 是实验问题分类，和全站 s01–s20 分开编号。跨框架的证据比较见[横向研究](#comparison)。
+
+<details>
+<summary>查看所有专题的代码位置与操作说明</summary>
+
+| 专题 | 操作 | DeepSeek Harness 固定版本 694d7922 | 这一步做了什么 |
+|---|---|---|---|
+| s01 智能体循环 | 响应分支 | [core/agent-loop/src/agent.ts L568](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/agent-loop/src/agent.ts#L568) | 只提取类型为 tool-call 的内容块。没有指令就结束这一步，有指令才交给工具服务。 |
+| s02 工具调用 | 工具执行 | [core/tools/src/pipeline.ts L394](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/tools/src/pipeline.ts#L394) | 工具服务先查找定义，再用保存好的定义执行。准备阶段如果拒绝，调用会在进入函数前结束。 |
+| s03 调用限制 | 提前返回 | [core/tools/src/pipeline.ts L267](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/tools/src/pipeline.ts#L267) | 这里看执行前的一条拒绝路径。假设没有取消，拒绝原因会被包装成错误结果，调用提前返回。 |
+| s04 结果回写 | 关联结果 | [core/tools/src/batch.ts L258](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/tools/src/batch.ts#L258) | 写回会话时沿用原始调用的编号。即使第二个搜索先结束，它的结果也能与自己的问题配对。 |
+| s05 待办清单 | 清单校验 | [todo/tool-todo/src/index.ts L130](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/todo/tool-todo/src/index.ts#L130) | 逐条去掉首尾空白，再用集合查重。重复的内容会导致参数错误，避免任务数量虚增。 |
+| s06 计划模式 | 步骤边界 | [plan/plan-mode/src/index.ts L241](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/plan/plan-mode/src/index.ts#L241) | 先等待已有的步骤检查。若已拒绝或取消，就沿用原决定。通过检查后才读取当前会话的模式变化。 |
+| s07 技能加载 | 按需加载 | [skill/tool-skill/src/index.ts L179](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/skill/tool-skill/src/index.ts#L179) | 技能摘要可见也要检查是否允许模型调用。未通过时抛出错误，后面的详情读取不会发生。 |
+| s08 子智能体 | 子任务启动 | [subagent/tool-subagent/src/index.ts L356](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/subagent/tool-subagent/src/index.ts#L356) | 调用方把任务、提供方和取消信号交给子智能体服务。这里指定向父级交付，实际交付还要等任务执行。 |
+| s09 会话记录 | 追加事件 | [core/session-store/src/index.ts L490](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/session-store/src/index.ts#L490) | 先追加到内存日志，再交给数据对象，之后才调用这组会话观察者。这里不能单独证明数据已经落盘。 |
+| s10 可见消息 | 提取消息 | [core/session-store/src/index.ts L590](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/session-store/src/index.ts#L590) | deriveMessages 的意思是从会话整理出消息。它按当前可见记录的位置读取，转换结果有值才追加。正常追加时沿用已处理部分，历史被替换时先清缓存。 |
+| s11 系统提示 | 组织指令 | [core/system-prompt/src/index.ts L355](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/system-prompt/src/index.ts#L355) | 先过滤已停用的段落，按需替换变量，再去除空白和空段，用空行连接剩余内容。 |
+| s12 上下文压缩 | 检查摘要 | [compaction/compaction-basic/src/summarizer.ts L146](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/compaction/compaction-basic/src/summarizer.ts#L146) | 先检查模型结束状态，再抽取摘要文字。没有非空文本就抛错，避免把空白当作有效摘要。 |
+| s13 并发调度 | 并发分类 | [core/tools/src/pipeline.ts L174](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/tools/src/pipeline.ts#L174) | 框架把这次的实际参数交给工具判断。没有安全判定函数、抛错或未明确返回真，都按独占处理。 |
+| s14 请求重试 | 计算延迟 | [llm/llm-retry/src/index.ts L62](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/llm/llm-retry/src/index.ts#L62) | 本地延迟随重试次数增长，再加入随机扰动，并受最大等待时间限制。这里只算时间，不决定错误是否可以重试。 |
+| s15 超时控制 | 设置期限 | [guard/timeout-policy/src/index.ts L59](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/guard/timeout-policy/src/index.ts#L59) | 先读工具定义。未声明预算时，这个策略直接放行。声明了预算才从原信号派生带时限的信号。 |
+| s16 定时任务 | 登记任务 | [schedule/tool-schedule/src/index.ts L389](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/schedule/tool-schedule/src/index.ts#L389) | 创建工具把标题、提示词、时间规则和目标交给调度服务。创建记录成功只说明任务已登记。 |
+| s17 插件管理 | 保存配置 | [boot/plugin-manager/src/operations.ts L124](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/boot/plugin-manager/src/operations.ts#L124) | 先检查不支持的内容，再比较前后清单。内容相同时提前返回，变化时才保存。写入配置与运行时启用是两步。 |
+| s18 外部工具 | 发现工具 | [mcp/mcp-client/src/tools.ts L203](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/mcp/mcp-client/src/tools.ts#L203) | 先检查服务端能力声明。工具能力缺失时使用空清单，存在时才向服务端刷新列表。 |
+| s19 团队协作 | 登记依赖 | [team/tool-agent-team/src/index.ts L156](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/team/tool-agent-team/src/index.ts#L156) | 创建团队任务时可以传入前置任务编号和写入范围。这里能确认依赖关系已传给服务，是否阻止领取还要看服务判断。 |
+| s20 SDK 入口 | 识别命令 | [sdk/server/src/query-input.ts L16](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/sdk/server/src/query-input.ts#L16) | SDK 服务端先去掉首尾空格，再检查斜杠。普通文本直接退出命令识别，带斜杠的输入才继续查命令定义。 |
+
+</details>
 
 <a id="reader"></a>
 
 ## 两条主线怎样衔接
 
-**源码研读**面向框架机制。读者先提出预测，改变一个输入，观察源码条件和调用关系如何变化。首页加载固定版本源码节选，无需岗位数据、密钥或运行历史。**Agent 实战**面向通过 SDK 创建、配置、运行和改进独立 Agent。现有深圳岗位搜索案例用于核对真实执行，后续以可复现的对照检验优化效果。
+**源码研读**面向框架机制。读者先提出预测，改变一个输入，观察源码条件和调用关系如何变化。专题页加载固定版本源码节选，无需岗位数据、密钥或运行历史。**Agent 实战**面向通过 SDK 创建、配置、运行和改进独立 Agent。现有深圳岗位搜索案例用于核对真实执行，后续以可复现的对照检验优化效果。
 
 ### 第一节 · Agent Loop 与一次工具调用
 
-专题按代码承担的职责归类。一个节点只有一个归属，读者可以沿着调用关系跨专题跳转。首页从组装请求开始。
+专题按代码承担的职责归类。一个节点只有一个归属，读者可以沿着调用关系跨专题跳转。旧实验台从组装请求开始。
 
 | 专题 | 归属节点 | 学完应当能回答 |
 |---|---|---|

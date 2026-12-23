@@ -1,0 +1,151 @@
+// All views use the same topic IDs. URL fragments also work in the offline copy.
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const groups = ['工具与执行','计划与协调','会话与上下文','并发与恢复','插件与集成'];
+const questions = ['从模型的一句话，到工具真正运行，中间发生了什么？','任务很长时，怎样拆开、委派，再拿回结果？','一次会话产生的记录，哪些会进入下一次请求？','哪些工作可以并行，遇到失败和超时怎么办？','如何接入外部能力，让应用从 SDK 发起任务？'];
+const repo = 'https://github.com/aihao16888/learn-deepseek-harness/blob/test/';
+const sha = '694d792285df923a7c11ae86cd107c66d8e082e8';
+const source = 'https://github.com/deepseek-ai/deepseek-harness/blob/'+sha+'/';
+const id = n => 's'+String(n).padStart(2,'0');
+const group = n => Math.floor((n-1)/4);
+const esc = str => str.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const link = (url,label) => '<a target="_blank" rel="noopener" href="'+url+'">'+label+' ↗</a>';
+const href = (view,n) => '#'+view+(n?'/'+id(n):'');
+let n=0,view='path',denied=false;
+function nav(){
+  const dest = ['compare','layers'].includes(view)?view:'read';
+  $('aside').innerHTML=groups.map((title,i)=>'<div class="group g'+i+'">'+title+'</div>'+
+    topics.slice(4*i,4*i+4).map((t,j)=>{
+      const k=4*i+j+1;
+      return '<a title="'+t.cn+'" href="'+href(dest,k)+'"'+(n===k?' aria-current="page" class="current"':'')+'><small>'+id(k)+'</small>'+t.name+'</a>';
+    }).join('')).join('');
+  $$('#global a').forEach((el,i)=>{
+    const v=['path','compare','layers'][i];
+    el.href=href(v,v==='path'?0:n);
+    el.classList.toggle('sel',view===v || (view==='read'&&i===0));
+  });
+  $$('#tracks a').forEach((el,i)=>el.classList.toggle('sel',i===Number(view==='practice')));
+  if(!n) $('aside').scrollTop=0;
+  const a=$('aside .current');
+  if(a && (a.offsetTop<$('aside').scrollTop || a.offsetTop+a.offsetHeight>$('aside').scrollTop+$('aside').clientHeight))
+    $('aside').scrollTop=Math.max(0,a.offsetTop-92);
+}
+function heading(title,desc){
+  return '<h1>'+title+'</h1><p class="lead">'+desc+'</p>';
+}
+function map(){
+  return heading('学习路径','通过 5 组专题、20 个源码入口，理解 DeepSeek Harness 怎样运行。')+
+    '<div class="map">'+groups.map((g,i)=>'<section class="band g'+i+'"><h2><span>0'+(i+1)+'</span>'+g+'</h2><p>'+questions[i]+'</p><div class="rail">'+
+      topics.slice(i*4,i*4+4).map((t,j)=>'<a href="'+href('read',i*4+j+1)+'"><small>'+id(i*4+j+1)+'</small>'+t.cn+'</a>').join('')+'</div></section>').join('')+'</div>'+
+    '<div class="endnav"><a href="#compare/s02">对比两种工具调用方式 →</a><a href="#layers">查看架构层 →</a></div>';
+}
+function code(t){
+  const pad=Math.min(...t.code.filter(x=>x.trim()).map(x=>x.search(/\S/)));
+  const snippet=t.code.map((x,j)=>{
+    const value=esc(x.slice(pad)).replace(/(\/\/.*)|('[^']*')|\b(await|const|return|let|if|else|function|throw|true|false|undefined|new|try|catch|export)\b/g,
+      (a,b,c)=>'<span class="'+(b?'cm':c?'str':'kw')+'">'+a+'</span>');
+    return '<div class="line'+(j+t.start===t.focus?' hit':'')+'"><i>'+(t.start+j)+'</i><code>'+value+'</code></div>';
+  }).join('');
+  return '<figure><figcaption>'+link(source+t.path+'#L'+t.start+'-L'+t.end,t.path+' <b>L'+t.start+'–'+t.end+'</b>')+'</figcaption><div class="code">'+snippet+'</div></figure>';
+}
+function title(t){
+  return '<div class="crumb"><a href="#path">学习路径</a>　/　'+groups[group(n)]+'　/　'+id(n)+'</div><div class="heading"><h1>'+t.name+'</h1><span class="tag">'+t.cn+'</span></div>';
+}
+function read(t){
+  const routes=()=>'<a href="'+href('compare',n)+'">版本对比 ↗</a><a href="'+href('layers',n)+'">所在架构层 ↗</a>';
+  return title(t)+'<p class="lead">'+t.q+'</p><div class="links">'+routes()+'</div>'+
+    '<article><h2>'+t.action+'</h2><p>'+t.why+'</p><div class="io"><span>'+t.input+'</span><b>→</b><span>'+t.output+'</span></div>'+
+    '<h3>对应源码</h3>'+code(t)+'<p>看第 <code>'+t.focus+'</code> 行。'+focusNotes[n-1]+'</p>'+
+    (n===2?'<a class="plain" href="#compare/s02">试着拒绝这次调用，看看哪一行被跳过 →</a>':'')+
+    '<div class="endnav">'+(n>1?'<a href="'+href('read',n-1)+'">← '+topics[n-2].cn+'</a>':'<a href="#path">← 全部专题</a>')+
+    (n<topics.length?'<a href="'+href('read',n+1)+'">'+topics[n].cn+' →</a>':'<a href="#practice">Agent 实战 →</a>')+'</div></article>';
+}
+const focusNotes=[
+  'filter 只保留工具指令。下一行检查数组是否为空，普通文字里写出工具名也不会自动触发调用。',
+  '这里调用的是单个工具的 execute。它接收本次参数和执行上下文。即使进入了这个函数，也不能据此断定外部请求成功。',
+  'return 把错误结果交还给调用方。这次准备工作到此结束，后面的工具函数不会运行。',
+  'callId 来自原调用的 block.id。isError 另行记录成败，两者回答的是不同问题。',
+  '触发异常就停止转换。本次提交的重复内容不会被静默合并。',
+  'return decision 保留原检查的判断，后面的模式处理会被跳过。',
+  '检查的是模型能否主动调用这个技能。只有通过后才会按名称读取技能内容。',
+  'parent 指向父级，描述结果交给谁。这一行还没有交付实际结果。',
+  '先把事件放进内存日志。紧跟的 data.append 是另一次调用。',
+  '仅当转换得到消息时才加入列表。后面复制列表返回，避免外部直接改动缓存数组。',
+  '带有 retire 标记的段落先被过滤，因此不会参加后续插值和拼接。',
+  '检查每段文字去掉空白后是否还有内容。完全空白会触发下一行的异常。',
+  '传入的是本次参数。下一行要求返回值严格等于 true，才能被归为可并行。',
+  '指数增长先受上限约束。随机扰动后还会再检查一次上限。',
+  '没有超时配置就把控制权交给下一层，调用方原来的取消信号仍然有效。',
+  'create 负责向调度服务登记任务。时间规则和提示内容在下一行分别传入。',
+  '把前后两份配置序列化再比较。两者相同就返回，不会执行后面的保存操作。',
+  '先读服务能力声明再决定是否发起 listTools。这里没有实际调用外部工具。',
+  '把传入的依赖编号逐个转换成团队任务编号，交给任务服务。',
+  '这里的 undefined 表示没有识别到控制命令，不能由此推断整个 SDK 丢弃了这条消息。'
+];
+function compare(t){
+  const tool=n===2;
+  const boxes=arr=>arr.map(x=>'<div>'+x+'</div>').join('');
+  const L=tool?['收到搜索指令','按名称取函数','调用搜索函数']:['简化假设',t.basic];
+  const R=tool?['取得工具定义',denied?'检查拒绝，提前返回':'检查通过',denied?'记录错误，跳过执行':'进入工具函数']:['实际输入',t.input,t.output];
+  const label=tool?(denied?'第 267 行已经返回。两边收到相同的指令，右侧没有进入第 394 行。':'两边都进入了工具函数。切到「拒绝」才能看出前置检查改变了哪一步。'):t.why;
+  const c=tool&&denied?topics[2]:t;
+  const table=tool?'<table><tr><th>同一条搜索指令</th><th>教学简化版</th><th>DeepSeek Harness</th></tr><tr><td>通过检查</td><td>调用一次</td><td>第 394 行进入函数</td></tr><tr><td>准备阶段拒绝</td><td>未设计拒绝分支</td><td>第 267 行提前返回</td></tr></table>':'';
+  return '<div class="crumb">版本对比　/　'+groups[group(n)]+'　/　'+id(n)+'</div>'+heading(t.cn+' · '+t.name,t.q)+
+    '<div class="compareTop"><span>教学简化版与框架实现</span>'+(tool?'<div id="switch"><button aria-pressed="'+(!denied)+'">允许</button><button aria-pressed="'+denied+'">拒绝</button></div>':'')+'</div>'+
+    '<div class="duo"><section><h3>教学简化版</h3>'+boxes(L)+'<b>'+(tool?'进入函数 1 次':'简化假设，仅作对照')+'</b></section>'+
+    '<section><h3>DeepSeek Harness</h3>'+boxes(R)+'<b>'+(tool?'进入函数 '+(denied?'0':'1')+' 次':'第 '+c.focus+' 行 · '+c.action)+'</b></section></div>'+
+    '<div class="diff"><b>核心差异</b><p>'+label+'</p></div><article>'+table+'<h3>源码依据</h3>'+code(c)+'<p>'+focusNotes[(tool&&denied?3:n)-1]+'</p>'+
+    '<p class="meta">左侧为解释机制的简化假设，右侧按固定版本源码推演。'+link(repo+'docs/product-design.md#comparison','另读 Claude Code 与 DSH 机制对照')+'</p></article>'+
+    '<div class="endnav"><a href="'+href('read',n)+'">← 研读本专题</a><a href="'+href('layers',n)+'">查看架构位置 →</a></div>';
+}
+const layers=[
+  ['应用入口',[20,16]],['任务协调',[5,6,8,19]],['模型与循环',[1,11,14]],['工具服务',[2,3,4,7,13,15]],['会话与上下文',[9,10,12]],['扩展与接入',[17,18]]
+];
+function architecture(t){
+  const rows=layers.map(([title,ids],i)=>'<div class="layer g'+i+'"><strong>'+title+'</strong><div>'+ids.map(k=>'<a href="'+href('layers',k)+'" class="'+(n===k?'active':'')+'">'+topics[k-1].cn+'</a>').join('')+'</div></div>').join('');
+  return heading('架构层','同一批专题，换一个角度看它们在系统里各自负责什么。')+
+    '<div class="stack">'+rows+'</div><p class="meta">按职责划分的阅读地图，连线表示关联，不代表固定的执行顺序。</p>'+
+    (n?'<article id="detail"><h2>'+id(n)+'　'+t.cn+'</h2><p>'+t.why+'</p>'+code(t)+'<div class="endnav"><a href="'+href('read',n)+'">研读本专题 →</a><a href="'+href('compare',n)+'">版本对比 →</a></div></article>':'<p>点选任一模块，查看它的职责、源码和对应专题。</p>');
+}
+function practice(){
+  return heading('Agent 实战','用深圳 AI 应用工程师岗位搜索，验证源码里的判断。')+
+    '<article><h2>一次搜索，核对三件事</h2><table><tr><th>在运行记录里找什么</th><th>回到源码</th></tr>'+
+    [[1,'模型真的发出了搜索指令吗？'],[2,'工具函数有没有被调用？'],[10,'搜索结果进入下一次请求了吗？']].map(([k,q])=>'<tr><td>'+q+'</td><td><a href="'+href('read',k)+'">'+topics[k-1].cn+' →</a></td></tr>').join('')+
+    '</table><p>实战在现有本地工作台中运行。进入后选择「Agent 实战」，可以先回放案例，再使用本地配置发起查询。</p>'+
+    (location.protocol==='file:'?link(repo+'README.md','本地工作台启动说明'):'<a href="/">进入本地工作台 →</a>')+'</article>';
+}
+function closeMenu(){
+  $('aside').classList.remove('open');
+  $('#menu').setAttribute('aria-expanded','false');
+}
+function render(){
+  const hash=location.hash.slice(1).split('/');
+  view=['path','layers','compare','practice','read'].includes(hash[0])?hash[0]:'path';
+  n=topics.findIndex((_,i)=>id(i+1)===hash[1])+1;
+  if(!n && view==='compare') n=2;
+  if(n!==2 || view!=='compare') denied=false;
+  if(!n && view==='read') view='path';
+  if(view==='practice'||view==='path') n=0;
+  const t=topics[n-1];
+  closeMenu();
+  nav();
+  $('#main').innerHTML=({path:map,read,compare,layers:architecture,practice})[view](t)+
+    '<footer>源码导读　·　DeepSeek Harness '+link(source.replace('/blob/','/tree/').slice(0,-1),sha.slice(0,8))+'<details><summary>源码许可 · MIT</summary><pre>'+esc(notice)+'</pre></details></footer>';
+  document.title=$('h1').textContent+' | Learn DeepSeek Harness';
+  $$('#switch button').forEach((b,i)=>b.onclick=()=>{denied=i===1;render();$$('#switch button')[i].focus({preventScroll:true})});
+}
+$('#menu').onclick=()=>{
+  const opened=$('aside').classList.toggle('open');
+  $('#menu').setAttribute('aria-expanded',String(opened));
+  if(opened) ($('aside .current') || $('aside a')).focus();
+};
+$('#theme').onclick=()=>document.documentElement.classList.toggle('dark');
+document.addEventListener('keydown',e=>{if(e.key==='Escape' && $('aside').classList.contains('open')){closeMenu();$('#menu').focus()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#menu,aside')||e.target.closest('aside a'))closeMenu()});
+window.addEventListener('hashchange',()=>{
+  render();
+  window.scrollTo(0,0);
+  $('#main').focus({preventScroll:true});
+  if(view==='layers' && n && innerWidth<700) $('#detail').scrollIntoView();
+});
+render();

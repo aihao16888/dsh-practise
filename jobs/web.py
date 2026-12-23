@@ -17,6 +17,10 @@ from real_loop import api_key
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 # Only serve declared public assets, never repository files or run records.
 ASSETS = {
+    "/learn/": ("learn/index.html", "text/html"),
+    "/learn/site.css": ("learn/site.css", "text/css"),
+    "/learn/topics.js": ("learn/topics.js", "text/javascript"),
+    "/learn/site.js": ("learn/site.js", "text/javascript"),
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
     "/source/reader.css": ("source/reader.css", "text/css"),
@@ -200,8 +204,8 @@ def server(key=""):
 
 if __name__ == "__main__":
     with server(local_key()) as httpd:
-        url = "http://" + httpd.host + "/"
-        print("DSH Practise 工作台", url, "  保持窗口打开，按 Ctrl+C 退出。", flush=True)
+        url = "http://" + httpd.host + "/learn/"
+        print("Learn DeepSeek Harness", url, "  保持窗口打开，按 Ctrl+C 退出。", flush=True)
         webbrowser.open(url)
         try:
             httpd.serve_forever()
