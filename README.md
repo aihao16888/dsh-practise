@@ -2,7 +2,7 @@
 
 **两条主线**　先在[源码研读](docs/product-design.md#reader)里用条件推演读懂框架，再进入 [Agent 实战](docs/job-research-agent.md#goal)，用 SDK 的运行记录核对推演。第一节聚焦 Agent Loop 的正常回复与一次工具调用。深圳岗位搜索是第一个实战案例。
 
-**课程研究**　[R01 · 仓库组织与发布验证](docs/learn-claude-code-repository.md) · [R02 · 逐课对照与第一课试教](docs/learn-claude-code-curriculum.md) · [Claude Code 与 DSH 机制比较](docs/product-design.md#comparison)
+**课程研究**　[R01 · 仓库组织与发布验证](docs/learn-claude-code-repository.md) · [R02 · 逐课对照与第一课试教](docs/learn-claude-code-curriculum.md) · [R03 · 网站交互与动态线图](docs/learn-claude-code-interaction.md) · [Claude Code 与 DSH 机制比较](docs/product-design.md#comparison)
 
 ## 打开工作台
 
