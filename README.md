@@ -1,6 +1,8 @@
-# DSH Practise · DeepSeek Harness 源码与 Python 实践
+# Learn DeepSeek Harness · DeepSeek Harness 源码与 Python 实践
 
 **两条主线**　先在[源码研读](docs/product-design.md#reader)里用条件推演读懂框架，再进入 [Agent 实战](docs/job-research-agent.md#goal)，用 SDK 的运行记录核对推演。第一节聚焦 Agent Loop 的正常回复与一次工具调用。深圳岗位搜索是第一个实战案例。
+
+**课程研究**　[R01 · Learn Claude Code 如何组织、验证和交付一节课](docs/learn-claude-code-repository.md) · [横向比较 Claude Code 与 DSH](docs/product-design.md#comparison)
 
 ## 打开工作台
 
@@ -79,11 +81,11 @@
 首次下载请直接选择 `test` 分支。
 
 ```bash
-git clone -b test https://github.com/aihao16888/dsh-practise.git
-cd dsh-practise
+git clone -b test https://github.com/aihao16888/learn-deepseek-harness.git
+cd learn-deepseek-harness
 ```
 
-如果已经克隆过原仓库，无需重新下载或改本地目录名。在原目录运行 `git remote -v`。仅当 `origin` 仍指向原 `aihao16888/nexus` 仓库时，用 `git remote set-url origin https://github.com/aihao16888/dsh-practise.git` 更新 HTTPS 地址。使用 SSH 时对应地址为 `git@github.com:aihao16888/dsh-practise.git`。确认本地改动已保存后，执行 `git switch test` 和 `git pull --ff-only origin test`。
+如果已经克隆过原仓库，无需重新下载或改本地目录名。在原目录运行 `git remote -v`。仅当 `origin` 仍指向旧地址 `aihao16888/nexus` 或 `aihao16888/dsh-practise` 时，用 `git remote set-url origin https://github.com/aihao16888/learn-deepseek-harness.git` 更新 HTTPS 地址。使用 SSH 时对应地址为 `git@github.com:aihao16888/learn-deepseek-harness.git`。确认本地改动已保存后，执行 `git switch test` 和 `git pull --ff-only origin test`。
 
 确认 `python3 --version`，推荐使用 Python 3.12。首次运行时创建虚拟环境并安装 [requirements.txt](requirements.txt) 声明的 SDK。pip 会自动安装配套运行时。
 
@@ -167,7 +169,7 @@ flowchart TD
 
 ```mermaid
 sequenceDiagram
-    participant N as DSH Practise · real_loop.py
+    participant N as Learn DeepSeek Harness · real_loop.py
     participant H as Harness Runtime
     participant R as 本地观察服务
     participant M as DeepSeek 官方模型
