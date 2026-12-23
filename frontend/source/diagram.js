@@ -27,7 +27,10 @@ export function diagram(id,state) {
   const {path,stop}=pathFor(state);
   const colors=["#cbd1d5","#1b897b","#e17a21"];
   const pins=colors.map((fill,i)=>`<marker id="tip${i}" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L5 3L0 6Z" fill="${fill}"/></marker>`).join("");
-  const wires=links.map(([from,to,d])=>{
+  const connections=state.refused&&state.call
+    ? [...links,["lookup","result","M270 413H237Q230 413 230 420V464Q230 470 224 470H174Q168 470 168 477"]]
+    : links;
+  const wires=connections.map(([from,to,d])=>{
     const active=path.some((k,i)=>k===from && path[i+1]===to);
     const tone=active?(from===id?2:1):0;
     return `<path d="${d}" fill="none" stroke="${colors[tone]}" stroke-width="${tone===2?3:1.8}" ${!tone?'stroke-dasharray="4 5"':''} marker-end="url(#tip${tone})"/>`;
@@ -48,7 +51,7 @@ export function diagram(id,state) {
   return `<svg viewBox="0 0 468 562" xmlns="http://www.w3.org/2000/svg" aria-label="Agent Loop 主要协作关系">
     <defs>${pins}</defs>
     <rect x="255" y="262" width="192" height="293" rx="17" fill="#f0f3f6" stroke="#cfd8df" stroke-dasharray="4 4"/>
-    ${wires}${tag(132,121,"继续",!stop)}${tag(351,249,"有调用",state.call)}
+    ${wires}${state.refused&&state.call?tag(229,442,"拒绝",true):""}${tag(132,121,"继续",!stop)}${tag(351,249,"有调用",state.call)}
     <text x="242" y="174" font-size="13" text-anchor="middle" fill="${state.call?'#89939d':'#147363'}">无调用</text>
     <rect x="34" y="385" width="84" height="36" rx="18" fill="${stop?'#e1f4ed':'#f3f5f7'}" stroke="${stop?'#1b897b':'#d1d7dc'}"/>
     <text x="76" y="408" text-anchor="middle" font-size="14" fill="${stop?'#176c5f':'#778390'}">结束本轮</text>${boxes}</svg>`;

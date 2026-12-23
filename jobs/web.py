@@ -20,6 +20,7 @@ ASSETS = {
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
     "/source/reader.css": ("source/reader.css", "text/css"),
+    "/source/guide.js": ("source/guide.js", "text/javascript"),
     "/source/reader.js": ("source/reader.js", "text/javascript"),
     "/source/model.js": ("source/model.js", "text/javascript"),
     "/source/diagram.js": ("source/diagram.js", "text/javascript"),

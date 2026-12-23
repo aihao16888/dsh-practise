@@ -127,3 +127,66 @@ body>header nav strong svg{width:32px}
 #study .graph .foot{white-space:nowrap}
 #study .follow button{gap:6px}
 @media(max-width:390px){#study .chapters button span{display:none}#study .outcome{font-size:12px}}
+
+/* The working example, the relevant implementation and the self-check share a single node. */
+#study .explain{padding:15px clamp(14px,1.38vw,24px) 18px}
+#study .switch-mode{display:flex;gap:4px;padding:3px;background:#f0f3f5;border-radius:9px;margin-bottom:17px}
+#study .switch-mode button{flex:1;padding:5px 1px;white-space:nowrap;background:none;border:0;color:#5a6a7a;font-size:13px}
+#study .switch-mode button[aria-pressed=true]{background:white;color:#152b40;box-shadow:0 1px 4px #1824331a}
+#study .explain h2{font-size:clamp(17px,1.34vw,22px)}
+#study .explain p{line-height:1.7;overflow-wrap:anywhere}
+#study .labhead{gap:8px;border:0;padding:0;margin:12px 0}
+#study .labhead .open-read{font-size:13px;padding:4px 0;color:#116c60;text-align:left;overflow-wrap:anywhere}
+#study .labhead .open-read:hover{text-decoration:underline}
+#study .labhead [data-reset]{white-space:nowrap}
+#study .choice [data-stage]{font-size:12px;white-space:nowrap}
+#study .transcript{border:1px solid #dfe5e8;border-radius:10px;overflow:hidden}
+#study .transcript button,#study .thead{display:grid;align-items:center;grid-template-columns:1fr 20px 1fr;text-align:left;gap:4px;font-size:13px;width:100%;border-radius:0;border:none;padding:6px 10px}
+#study .transcript button{font-weight:450;border-top:1px solid #edf0f1;color:#344154}
+#study .transcript button[aria-pressed=true]{background:#fff5e5;box-shadow:inset 3px 0 #e89431}
+#study .transcript button:hover{background:#f1f5f5}
+#study .transcript button:focus-visible{outline-offset:-2px}
+#study .thead{font-size:12px;font-weight:600;color:#526473;background:#f5f7f8}
+#study .thead span:last-child{grid-column:3}
+#study .transcript button span:nth-child(2){text-align:center}
+#study .transcript button span:last-child,#study .thead span:last-child{text-align:right}
+#study .included span:not(:first-child){color:#147868}
+#study .omitted span:not(:first-child){color:#778593}
+#study .reason,#study .illustration{color:#3e5262;background:#f2f7f6;border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.75;overflow-wrap:anywhere}
+#study .reason{margin-top:10px}
+#study .reason b{font:600 12px var(--mono);color:#147365}
+#study .cache{font-size:12px;color:#617181;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}
+#study .cache button,#study .turnpage button,#study [role=status] button{color:#12675f;background:none;border:none;font-size:13px;padding:5px 1px}
+#study .guide-list{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:19px}
+#study .guide-list button{font-size:12px;line-height:1.55;background:#fff;padding:4px 7px;color:#47596e;overflow-wrap:anywhere}
+#study .guide-list button[aria-pressed=true]{color:#88450e;background:#fff3de;border-color:#e9ba79}
+#study .illustration{font-size:14px;margin:15px 0;line-height:1.8}
+#study .illustration strong{color:#10675c}
+#study .turnpage{display:flex;justify-content:space-between;align-items:center;color:#637080;font-size:13px;padding-top:6px}
+#study .turnpage button:hover,#study .cache button:hover{text-decoration:underline}
+#study [data-answer]{display:block;width:100%;text-align:left;margin-top:12px;font-size:14px;padding:11px 14px;font-weight:500}
+#study [data-answer][aria-pressed=true]{background:#fff6e6;border-color:#e9af64}
+#study .source-body .back{color:#ffcf89;text-align:left;flex:none;background:#263649;border:none;border-radius:0;padding:9px 16px;font-size:13px}
+#study .source-body .back:hover{background:#35475b}
+#study .listing .line.readable .num{color:#ffc877;text-decoration-color:#b98453}
+#study .line.readable .func{text-decoration:underline;text-underline-offset:4px;text-decoration-style:dotted}
+#study .listing .line.readable:hover{background:#efb55338}
+@media(max-width:1200px){
+ #study .topic{gap:10px}#study .chapters{gap:1px;padding-left:10px}
+ #study .chapters button{font-size:13px;padding:5px 7px}#study .verify{font-size:13px}
+}
+@media(max-width:640px){
+ #study .chapters button{white-space:nowrap;padding:5px 1px;font-size:12px}
+ #study .chapters button span{display:none}
+}
+@media(max-height:850px) and (min-width:1001px){
+ #study .explain{padding:10px 14px}
+ #study .switch-mode{margin-bottom:10px}
+ #study .explain p{font-size:13px;margin-top:6px}
+ #study .labhead,#study .choice{margin:6px 0}
+ #study .transcript button,#study .thead{padding:4px 9px}
+ #study .reason{padding:7px 10px;margin-top:6px}
+}
+#study .ref-label{font:600 12px/1.5 var(--mono);color:#0b7566;margin:5px 0 8px;overflow-wrap:anywhere}
+#study .explain .illustration{border-left:3px solid #73b6a7}
+#study .open-read{min-width:0}

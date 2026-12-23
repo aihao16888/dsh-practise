@@ -6,7 +6,7 @@
 
 在装好项目依赖的 Python 环境中，从项目根目录运行一次 `python -m jobs.web`，浏览器会自动打开工作台。保留终端窗口，后续查询都在页面里完成。Mac 也可双击 [Start-Jobs.command](Start-Jobs.command) 准备依赖并启动同一个服务。需要 Python 3.10 或更高版本，推荐 3.12。
 
-**源码研读**　首页直接进入响应分支。右侧把「文字 + 调用」改成「只有文字」，看左侧哪条路径变灰，再读中间 [agent.ts 第 568–569 行](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/agent-loop/src/agent.ts#L568-L569)。点「循环判断」，把待处理消息从 0 改成 1，观察第 382 行是否还能退出。条件推演不发起模型请求。
+**源码研读**　先看「请求组装」。为什么 5 条日志只得到 3 条消息？点右侧「启动搜索」，再切换「替换成摘要」。点击中间第 710 行的 `deriveMessages()` 进入[实际实现](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/session-store/src/index.ts#L573-L598)，看它取哪些记录、什么时候复用缓存。做完自测可以跳到对应的判断依据。切换「模型调用与响应」「工具执行」「循环控制」继续学习，所有节点都可以独立跟读。这里用教学输入推演，不发起模型请求。
 
 **Agent 实战**　在「响应分支」重置后点「用岗位案例验证」，进入第 3 步的实测对照。点 ⇄ 交换路径。实战里的「源码研读」可跳回对应机制。模拟模型和岗位，重跑对照无需密钥。其他推演条件缺少对应记录时，按钮显示「查看标准案例」。
 

@@ -100,7 +100,7 @@ export function workspace(jobs) {
 }
 
 export function initLesson(loadConfig) {
-  $("learn").onclick=()=>{location.hash="source/"+(reader?.current()||"branch")};
+  $("learn").onclick=()=>{location.hash="source/"+(reader?.current()||"request")};
   $("jobs").onclick=()=>workspace(lastPractice==="jobs");
   $("searchTab").onclick=()=>workspace(true);
   $("replayTab").onclick=()=>workspace(false);
@@ -163,7 +163,7 @@ export function initLesson(loadConfig) {
         const files=await loadSource();
         if(route!=="source")return;
         reader??=startReader($("study"),files,verify);
-        const key=Object.hasOwn(lessons,sub)?sub:"branch";
+        const key=Object.hasOwn(lessons,sub)?sub:"request";
         if(preset==="search"||preset==="plain")reader.fromPair(key,preset);
         else if(reader.current()!==key)reader.go(key);
       } catch {
