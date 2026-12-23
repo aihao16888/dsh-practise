@@ -11,11 +11,11 @@ const group = n => Math.floor((n-1)/4);
 const esc = str => str.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const link = (url,label) => '<a target="_blank" rel="noopener" href="'+url+'">'+label+' ↗</a>';
 const href = (view,n) => '#'+view+(n?'/'+id(n):'');
-let n=0,view='path',denied=false;
+let n=0,view='path',denied=true;
 function nav(){
-  const dest = ['compare','layers'].includes(view)?view:'read';
+  const dest = 'read';
   const savedTop=$('aside').scrollTop;
-  $('aside').innerHTML=groups.map((title,i)=>'<div class="group g'+i+'">'+title+'</div>'+
+  $('aside').innerHTML=groups.map((title,i)=>'<a class="group g'+i+'" href="'+href('read',i*4+1)+'">'+title+'</a>'+
     topics.slice(4*i,4*i+4).map((t,j)=>{
       const k=4*i+j+1;
       return '<a title="'+t.cn+'" href="'+href(dest,k)+'"'+(n===k?' aria-current="page" class="current"':'')+'><small>'+id(k)+'</small>'+t.name+'</a>';
@@ -34,11 +34,68 @@ function nav(){
 function heading(title,desc){
   return '<h1>'+title+'</h1><p class="lead">'+desc+'</p>';
 }
+const layers=[
+  ['应用入口',[20,16]],['任务协调',[5,6,8,19]],['模型与循环',[1,11,14]],['工具服务',[2,3,4,7,13,15]],['会话与上下文',[9,10,12]],['扩展与接入',[17,18]]
+];
+let selected=2;
 function map(){
-  return heading('学习路径','从模型的第一条指令，到用 SDK 发起一次任务。沿着 20 个专题读懂 DeepSeek Harness。')+
-    '<div class="map">'+groups.map((g,i)=>'<section class="band g'+i+'"><h2><span>0'+(i+1)+'</span>'+g+'</h2><p>'+questions[i]+'</p><div class="rail">'+
-      topics.slice(i*4,i*4+4).map((t,j)=>'<a href="'+href('read',i*4+j+1)+'"><small>'+id(i*4+j+1)+'</small>'+t.cn+'</a>').join('')+'</div></section>').join('')+'</div>'+
-    '<div class="endnav"><a href="#compare/s02">对比两种工具调用方式 →</a><a href="#layers">查看架构层 →</a></div>';
+  return '<section id="path" class="overview">'+heading('学习路径','从一次岗位搜索出发，沿着 20 个专题读懂 DeepSeek Harness。')+
+    '<div class="map">'+groups.map((g,i)=>{
+      const first=4*i+1;
+      return '<section class="band g'+i+'">'+
+        '<a class="groupEntry" href="'+href('read',first)+'"><h2><span>0'+(i+1)+'</span>'+g+'<b aria-hidden="true">→</b></h2><p>'+questions[i]+'</p></a>'+
+        '<div class="rail">'+topics.slice(i*4,i*4+4).map((t,j)=>'<a href="'+href('read',first+j)+'"><small>'+id(first+j)+'</small>'+t.cn+'</a>').join('')+'</div></section>';
+    }).join('')+'</div></section>'+
+    '<section class="homeModule" id="compare"><div class="moduleTitle"><h2>版本对比</h2><select id="compareTopic" aria-label="选择对比专题">'+topics.map((t,i)=>'<option value="'+(i+1)+'" '+(i+1===selected?'selected':'')+'>'+id(i+1)+'　'+t.cn+'</option>').join('')+'</select></div>'+
+    '<div id="comparisonBody">'+compare(selected)+'</div></section>'+
+    '<section class="homeModule" id="layers"><h2>架构层</h2><p>六组职责共用上面的 20 个专题。选中一个模块，查看它接收什么、完成什么、把结果交给谁。</p>'+
+    '<div class="stack">'+layers.map(([name,ids],i)=>'<div class="layer g'+i+'"><strong>'+name+'</strong><div>'+ids.map(k=>'<button data-layer="'+k+'" aria-pressed="'+(k===selected)+'">'+topics[k-1].cn+'</button>').join('')+'</div></div>').join('')+'</div>'+
+    '<article id="detail">'+architecture(selected)+'</article></section>';
+}
+function compare(k){
+  const t=topics[k-1],tool=k===2;
+  const boxes=arr=>arr.map(x=>'<div>'+x+'</div>').join('');
+  const L=tool?['收到搜索指令','按名称取函数','调用搜索函数']:['简化假设',t.basic];
+  const R=tool?['取得工具定义',denied?'检查拒绝，提前返回':'检查通过',denied?'记录错误，跳过执行':'进入工具函数']:['示例输入',t.input,t.output];
+  const label=tool?(denied?'同一条搜索指令，准备阶段就被拒绝。框架能返回错误，同时让搜索函数一次都不运行。':'两边都能进入工具函数。把条件切到「拒绝」，检查右边的返回点和执行次数。'):t.why;
+  const c=tool&&denied?topics[2]:t;
+  return '<h3>'+t.q+'</h3>'+
+    '<div class="compareTop"><span>教学简化版与框架实现</span>'+(tool?'<div id="switch"><button aria-pressed="'+(!denied)+'">允许</button><button aria-pressed="'+denied+'">拒绝</button></div>':'')+'</div>'+
+    '<div class="duo"><section><h3>教学简化版</h3>'+boxes(L)+'<b>'+(tool?'进入函数 1 次':'简化假设，仅作对照')+'</b></section>'+
+    '<section><h3>DeepSeek Harness</h3>'+boxes(R)+'<b>'+(tool?'进入函数 '+(denied?'0':'1')+' 次':'第 '+c.focus+' 行 · '+c.action)+'</b></section></div>'+
+    '<div class="diff"><b>核心差异</b><p>'+label+'</p></div><article>'+
+    (tool?'<table><thead><tr><th>运行记录</th><th>能够确认</th><th>仍需核实</th></tr></thead><tbody><tr><td>有搜索指令</td><td>模型请求搜索</td><td>工具是否放行</td></tr><tr><td>有错误结果</td><td>调用未成功</td><td>在哪里失败</td></tr><tr><td>进入工具函数</td><td>实现已被调用</td><td>是否联网成功</td></tr></tbody></table>':'')+
+    '<h3>源码依据</h3>'+code(c)+'<p>'+focusNotes[(tool&&denied?3:k)-1]+'</p></article>';
+}
+function architecture(k){
+  const t=topics[k-1],c=lessons[k-1];
+  const layer=layers.find(x=>x[1].includes(k))[0];
+  return '<div class="moduleTitle"><h3>'+id(k)+'　'+t.cn+'</h3><span class="tag">'+layer+'</span></div>'+
+    '<div class="localFlow">'+[t.input,t.action,t.output].map((x,i)=>'<div><small>'+['输入','处理','结果'][i]+'</small>'+esc(x)+'</div>').join('')+'</div>'+
+    '<p>'+prose(c.lesson)+'</p>'+code(t)+'<a class="fullLesson" href="'+href('read',k)+'">阅读《'+t.cn+'》的完整讲解 ↗</a>';
+}
+function selectModule(k,area){
+  selected=k;
+  $('#compareTopic').value=String(k);
+  $('#comparisonBody').innerHTML=compare(k);
+  for(const button of $$('[data-layer]'))button.setAttribute('aria-pressed',String(+button.dataset.layer===k));
+  $('#detail').innerHTML=architecture(k);
+  if(area==='layers'){
+    const target=$('#detail');
+    if(target.getBoundingClientRect().top>window.innerHeight-190)target.scrollIntoView({block:'start'});
+  }
+}
+function bindMap(){
+  $('#compareTopic').onchange=e=>selectModule(Number(e.target.value),'compare');
+  $('#comparisonBody').onclick=e=>{
+    const b=e.target.closest('#switch button');
+    if(!b)return;
+    const index=$$('#switch button').indexOf(b);
+    denied=index===1;
+    $('#comparisonBody').innerHTML=compare(2);
+    $$('#switch button')[index].focus({preventScroll:true});
+  };
+  for(const button of $$('[data-layer]'))button.onclick=()=>selectModule(+button.dataset.layer,'layers');
 }
 function code(t){
   const pad=Math.min(...t.code.filter(x=>x.trim()).map(x=>x.search(/\S/)));
@@ -103,16 +160,18 @@ function read(t){
    '<p class="lead">'+c.title+'</p><div class="meta">DeepSeek Harness　·　'+fileCount+' 个文件　·　'+c.parts.length+' 处源码</div>'+
    '<div class="chapnav"><button data-to="learn">学习</button><button data-to="simulate">推演</button><button data-to="codes">源码</button><button data-to="quiz">自测</button></div>'+
    '<article class="course"><div id="learn"><h2>'+experimentTitle()+'</h2><p>'+prose(c.intro)+'</p></div>'+
-   '<div id="simulate">'+experiment(c)+'</div>'+special()+
+   '<div id="simulate">'+labView(n)+'<details class="walk"><summary>逐步对照两条路径</summary>'+experiment(c)+'</details></div>'+special()+
    '<div id="codes"><h2>跟着源码走一遍</h2><ol class="jumpList">'+c.parts.map((p,j)=>'<li><button data-to="part'+j+'">'+p.h+'<small>'+p.path.split('/').at(-1)+' · L'+p.focus+'</small></button></li>').join('')+'</ol></div>'+
    c.parts.map((p,j)=>'<section id="part'+j+'"><h3><em>'+(j+1)+'</em>'+p.h+'</h3><p>'+prose(p.desc)+'</p>'+code(p)+'</section>').join('')+
    '<blockquote>'+prose(c.lesson)+'</blockquote>'+
    '<section id="quiz"><h2>试着判断</h2><p>'+prose(c.q)+'</p><div class="choices">'+
    [0,1].map(i=>'<button data-choice="'+i+'">'+c.options[i]+'</button>').join('')+'</div><div role="status" id="feedback"></div></section>'+
-   '<p class="bridge">'+c.bridge+'</p><div class="endnav">'+(n===1?'<a href="#path">← 学习路径</a>':'<a href="'+href('read',n-1)+'">← '+topics[n-2].cn+'</a>')+
-   (n===20?'<a href="#practice">Agent 实战 →</a>':'<a href="'+href('read',n+1)+'">'+topics[n].cn+' →</a>')+'</div></article>';
+   '<p class="bridge">'+c.bridge+'</p><div class="endnav">'+
+   (n>1?'<a class="prev" href="'+href('read',n-1)+'">← 上一篇　'+topics[n-2].cn+'</a>':'')+
+   (n<topics.length?'<a class="next" href="'+href('read',n+1)+'">下一篇　'+topics[n].cn+' →</a>':'')+'</div></article>';
 }
 function bindCourse(){
+  bindLab(n);
   const c=lessons[n-1],play=$('[data-play]'),scrub=$('#scrub');
   function stop(){clearInterval(timer);timer=null;play.textContent=Number(scrub.value)===3?'重播':'播放'}
   function show(x){
@@ -168,6 +227,10 @@ function bindCourse(){
 function progress(){
   const total=document.documentElement.scrollHeight-window.innerHeight;
   $('progress').value=total?Math.min(1,window.scrollY/total):0;
+  if(view==='path'){
+    const i=['compare','layers'].filter(key=>$('#'+key).getBoundingClientRect().top<=175).length;
+    $$('#global a').forEach((el,j)=>el.classList.toggle('sel',j===i));
+  }
   const tabs=$$('.chapnav button');
   const active=(tabs.length && $('#quiz').getBoundingClientRect().top<window.innerHeight*.68)?tabs.at(-1):tabs.filter(b=>$('#'+b.dataset.to).getBoundingClientRect().top<=175).at(-1)||tabs[0];
   for(const b of tabs)b.classList.toggle('selected',b===active);
@@ -194,31 +257,6 @@ const focusNotes=[
   '把传入的依赖编号逐个转换成团队任务编号，交给任务服务。',
   '这里的 undefined 表示没有识别到控制命令，不能由此推断整个 SDK 丢弃了这条消息。'
 ];
-function compare(t){
-  const tool=n===2;
-  const boxes=arr=>arr.map(x=>'<div>'+x+'</div>').join('');
-  const L=tool?['收到搜索指令','按名称取函数','调用搜索函数']:['简化假设',t.basic];
-  const R=tool?['取得工具定义',denied?'检查拒绝，提前返回':'检查通过',denied?'记录错误，跳过执行':'进入工具函数']:['实际输入',t.input,t.output];
-  const label=tool?(denied?'第 267 行已经返回。两边收到相同的指令，右侧没有进入第 394 行。':'两边都进入了工具函数。切到「拒绝」才能看出前置检查改变了哪一步。'):t.why;
-  const c=tool&&denied?topics[2]:t;
-  const table=tool?'<table><tr><th>同一条搜索指令</th><th>教学简化版</th><th>DeepSeek Harness</th></tr><tr><td>通过检查</td><td>调用一次</td><td>第 394 行进入函数</td></tr><tr><td>准备阶段拒绝</td><td>未设计拒绝分支</td><td>第 267 行提前返回</td></tr></table>':'';
-  return '<div class="crumb">版本对比　/　'+groups[group(n)]+'　/　'+id(n)+'</div>'+heading(t.cn+' · '+t.name,t.q)+
-    '<div class="compareTop"><span>教学简化版与框架实现</span>'+(tool?'<div id="switch"><button aria-pressed="'+(!denied)+'">允许</button><button aria-pressed="'+denied+'">拒绝</button></div>':'')+'</div>'+
-    '<div class="duo"><section><h3>教学简化版</h3>'+boxes(L)+'<b>'+(tool?'进入函数 1 次':'简化假设，仅作对照')+'</b></section>'+
-    '<section><h3>DeepSeek Harness</h3>'+boxes(R)+'<b>'+(tool?'进入函数 '+(denied?'0':'1')+' 次':'第 '+c.focus+' 行 · '+c.action)+'</b></section></div>'+
-    '<div class="diff"><b>核心差异</b><p>'+label+'</p></div><article>'+table+'<h3>源码依据</h3>'+code(c)+'<p>'+focusNotes[(tool&&denied?3:n)-1]+'</p>'+
-    '<p class="meta">左侧为解释机制的简化假设，右侧按固定版本源码推演。'+link(repo+'docs/product-design.md#comparison','另读 Claude Code 与 DSH 机制对照')+'</p></article>'+
-    '<div class="endnav"><a href="'+href('read',n)+'">← 研读本专题</a><a href="'+href('layers',n)+'">查看架构位置 →</a></div>';
-}
-const layers=[
-  ['应用入口',[20,16]],['任务协调',[5,6,8,19]],['模型与循环',[1,11,14]],['工具服务',[2,3,4,7,13,15]],['会话与上下文',[9,10,12]],['扩展与接入',[17,18]]
-];
-function architecture(t){
-  const rows=layers.map(([title,ids],i)=>'<div class="layer g'+i+'"><strong>'+title+'</strong><div>'+ids.map(k=>'<a href="'+href('layers',k)+'" class="'+(n===k?'active':'')+'">'+topics[k-1].cn+'</a>').join('')+'</div></div>').join('');
-  return heading('架构层','同一批专题，换一个角度看它们在系统里各自负责什么。')+
-    '<div class="stack">'+rows+'</div><p class="meta">按职责划分的阅读地图，连线表示关联，不代表固定的执行顺序。</p>'+
-    (n?'<article id="detail"><h2>'+id(n)+'　'+t.cn+'</h2><p>'+t.why+'</p>'+code(t)+'<div class="endnav"><a href="'+href('read',n)+'">研读本专题 →</a><a href="'+href('compare',n)+'">版本对比 →</a></div></article>':'<p>点选任一模块，查看它的职责、源码和对应专题。</p>');
-}
 function practice(){
   return heading('Agent 实战','用深圳 AI 应用工程师岗位搜索，验证源码里的判断。')+
     '<article><h2>一次搜索，核对三件事</h2><table><tr><th>在运行记录里找什么</th><th>回到源码</th></tr>'+
@@ -230,24 +268,37 @@ function closeMenu(){
   $('aside').classList.remove('open');
   $('#menu').setAttribute('aria-expanded','false');
 }
-function render(){
+function render(route=location.hash||'#path'){
   clearInterval(timer);timer=null;
-  const hash=location.hash.slice(1).split('/');
-  view=['path','layers','compare','practice','read'].includes(hash[0])?hash[0]:'path';
-  n=topics.findIndex((_,i)=>id(i+1)===hash[1])+1;
-  if(!n && view==='compare') n=2;
-  if(n!==2 || view!=='compare') denied=false;
-  if(!n && view==='read') view='path';
-  if(view==='practice'||view==='path') n=0;
-  const t=topics[n-1];
-  activeRoute=location.hash||'#path';
+  const [key,slug]=route.slice(1).split('/');
+  const k=topics.findIndex((_,i)=>id(i+1)===slug)+1;
+  view=key==='practice'?'practice':key==='read'&&k?'read':'path';
+  n=view==='read'?k:0;
+  if((key==='compare'||key==='layers')&&k)selected=k;
+  activeRoute=route;
   closeMenu();
   nav();
-  $('#main').innerHTML=({path:map,read,compare,layers:architecture,practice})[view](t)+
+  $('#main').innerHTML=({path:map,read,practice})[view](topics[n-1])+
     '<footer>源码导读　·　DeepSeek Harness '+link(source.replace('/blob/','/tree/').slice(0,-1),sha.slice(0,8))+'<details><summary>源码许可 · MIT</summary><pre>'+esc(notice)+'</pre></details></footer>';
   if(view==='read')bindCourse();
+  if(view==='path')bindMap();
   document.title=$('h1').textContent+' | Learn DeepSeek Harness';
-  $$('#switch button').forEach((b,i)=>b.onclick=()=>{denied=i===1;render();$$('#switch button')[i].focus({preventScroll:true})});
+}
+// Render even when an embedded document cannot mutate its URL.
+function navigate(route,restore=false){
+  const [key,slug]=route.slice(1).split('/');
+  const homeTarget=['path','compare','layers'].includes(key);
+  if(view==='path'&&homeTarget&&!slug){
+    closeMenu();
+    activeRoute=route;
+  }else render(route);
+  const target=homeTarget?$('#'+key):$('#main');
+  if(restore && positions.has(route))window.scrollTo(0,positions.get(route));
+  else if(homeTarget&&key!=='path')target.scrollIntoView({block:'start'});
+  else window.scrollTo(0,0);
+  target.tabIndex=-1;
+  target.focus({preventScroll:true});
+  progress();
 }
 $('#menu').onclick=()=>{
   const opened=$('aside').classList.toggle('open');
@@ -260,19 +311,28 @@ $('#theme').onclick=()=>{
 };
 try{if(localStorage.getItem('learn-theme')==='dark')document.documentElement.classList.add('dark')}catch{}
 document.addEventListener('keydown',e=>{if(e.key==='Escape' && $('aside').classList.contains('open')){closeMenu();$('#menu').focus()}});
-document.addEventListener('click',e=>{if(!e.target.closest('#menu,aside')||e.target.closest('aside a'))closeMenu()});
-window.addEventListener('hashchange',()=>{
-  render();
-  window.scrollTo(0,positions.get(activeRoute)||0);
-  $('#main').focus({preventScroll:true});
-  if(view==='layers' && n && innerWidth<700 && !positions.has(activeRoute)) $('#detail').scrollIntoView();
-  progress();
-});
-window.addEventListener('scroll',()=>{
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#menu,aside')||e.target.closest('aside a'))closeMenu();
+  const a=e.target.closest('a[href^="#"]');
+  if(!a || e.defaultPrevented || (e.button!=null && e.button!==0) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)return;
+  e.preventDefault();
+  const route=a.getAttribute('href');
   positions.set(activeRoute,window.scrollY);
-  progress();
-},{passive:true});
+  if(route!==location.hash){
+    try{window.history.pushState(null,'',route)}
+    catch{try{location.hash=route}catch{}}
+  }
+  navigate(route);
+});
+function fromHistory(){
+  const route=location.hash||'#path';
+  if(activeRoute!==route)navigate(route,true);
+}
+window.addEventListener('popstate',fromHistory);
+window.addEventListener('hashchange',fromHistory);
+window.addEventListener('scroll',progress,{passive:true});
 window.addEventListener('resize',progress);
-if('history' in window) window.history.scrollRestoration='manual';
+try{window.history.scrollRestoration='manual'}catch{}
 render();
-progress();
+if(/^#(compare|layers)/.test(activeRoute))navigate(activeRoute);
+else progress();

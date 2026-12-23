@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = ['topics.js','lessons.js','site.js'].map(file =>
+const source = ['topics.js','lessons.js','experiments.js','site.js'].map(file =>
   readFileSync(new URL('../frontend/learn/'+file, import.meta.url), 'utf8')).join('\n');
 
 // Exercise routing and generated markup without a browser or a model.
@@ -11,7 +11,7 @@ function loadSite() {
   const items = new Map();
   function element(key) {
     if (!items.has(key)) items.set(key, {
-      dataset:{},classList:{toggle(){}, remove(){}}, setAttribute(){}, focus(){},
+      dataset:{},getBoundingClientRect(){return {top:999}},classList:{toggle(){}, remove(){}}, setAttribute(){}, focus(){},
       scrollIntoView(){}, innerHTML:'', scrollTop:0
     });
     return items.get(key);
@@ -36,43 +36,67 @@ function loadSite() {
   return {visit,element,context,topics:vm.runInContext('topics',context)};
 }
 
-test('The site opens on the full map, with one persistent catalog across all three views',()=>{
+test('Home is one document. All groups and twenty topic links lead to lessons',()=>{
   const {visit,element,topics}=loadSite();
-  assert.equal(topics.length,20);
   const home=visit('path');
-  assert.equal(home.match(/class="band /g).length,5);
-  assert.equal(home.match(/href="#read\/s/g).length,20);
-  const architecture=visit('layers');
-  assert.equal(architecture.match(/href="#layers\/s/g).length,20);
-  for(const [i,t] of topics.entries()){
-    const id='s'+String(i+1).padStart(2,'0');
-    assert.equal(t.end-t.start+1,t.code.length);
-    assert.ok(t.code[t.focus-t.start].trim().length);
-    assert.ok(architecture.includes('#layers/'+id+'"'));
-    for (const view of ['read','compare','layers']) {
-      const body=visit(view+'/'+id);
-      const aside=element('aside').innerHTML;
-      assert.equal(aside.match(/<a /g).length,20);
-      assert.ok(aside.includes('#'+view+'/'+id+'" aria-current="page"'));
-      assert.equal(element('#global a1').href,'#compare/'+id);
-      assert.equal(element('#global a2').href,'#layers/'+id);
-      if(view!=='read') assert.ok(body.includes(t.path+'#L'+t.start+'-L'+t.end));
-      if(view!=='read') assert.ok(body.includes('class="line hit"><i>'+t.focus+'</i>'));
-      assert.ok(!body.includes('<img'));
+  assert.equal(topics.length,20);
+  assert.ok(home.includes('id="compare"')&&home.includes('id="layers"'));
+  assert.ok(!home.includes('endnav'));
+  const path=home.split('id="compare"')[0];
+  const groups=[...path.matchAll(/class="groupEntry" href="#read\/s(\d+)"/g)].map(m=>Number(m[1]));
+  assert.deepEqual(groups,[1,5,9,13,17]);
+  const cards=[...path.matchAll(/href="#read\/s(\d+)"><small>/g)].map(m=>Number(m[1]));
+  assert.deepEqual(cards,Array.from({length:20},(_,i)=>i+1));
+  assert.equal(home.match(/data-layer="/g).length,20);
+  for(const num of cards){
+    const id='s'+String(num).padStart(2,'0');
+    const body=visit('read/'+id);
+    const pager=body.split('class="endnav"')[1].split('</div>')[0];
+    assert.equal(pager.includes('上一篇'),num>1);
+    assert.equal(pager.includes('下一篇'),num<20);
+    assert.doesNotMatch(pager,/#path|#layers|#compare|#practice/);
+    assert.ok(body.includes('class="labBox"'));
+    assert.ok(element('aside').innerHTML.includes('#read/'+id+'" aria-current="page"'));
+    assert.ok(!body.includes('<img'));
+    for (const section of ['compare','layers']){
+      const doc=visit(section+'/'+id);
+      assert.ok(doc.includes('id="path"')&&doc.includes('id="compare"')&&doc.includes('id="layers"'));
+      assert.ok(doc.includes('data-layer="'+num+'" aria-pressed="true"'));
     }
   }
   assert.ok(visit('practice').includes('README.md'));
-  assert.equal(visit('read/missing'),home);
+  assert.ok(visit('read/missing').includes('id="path"'));
 });
-test('Tool use changes both explanation and code on rejection',()=>{
+
+test('Comparison updates in place and shows the right early return',()=>{
   const {visit,element}=loadSite();
-  assert.ok(visit('compare/s02').includes('<i>394</i>'));
-  element('#switch button1').onclick();
-  assert.match(element('#main').innerHTML,/进入函数 0 次/);
-  assert.ok(element('#main').innerHTML.includes('<i>267</i>'));
-  element('#switch button0').onclick();
-  assert.match(element('#main').innerHTML,/进入函数 1 次/);
-  assert.ok(element('#main').innerHTML.includes('<i>394</i>'));
+  visit('compare/s02');
+  for(const [i,line,count] of [[0,394,1],[1,267,0]]){
+    const button=element('#switch button'+i);
+    element('#comparisonBody').onclick({target:{closest:()=>button}});
+    assert.ok(element('#comparisonBody').innerHTML.includes('<i>'+line+'</i>'));
+    assert.ok(element('#comparisonBody').innerHTML.includes('进入函数 '+count+' 次'));
+  }
+});
+
+test('All 80 teaching cases cite a visible line and respond to both controls',()=>{
+  const {context,visit,element}=loadSite();
+  for(let k=1;k<=20;k++){
+    const results=new Set();
+    for(const x of [0,1])for(const y of [0,1]){
+      const r=vm.runInContext('evaluateLab('+k+',['+x+','+y+'])',context);
+      assert.equal(r.facts.length,3);
+      const p=vm.runInContext('lessons['+(k-1)+'].parts['+r.part+']',context);
+      assert.ok(p.code[r.line-p.start].trim());
+      results.add(JSON.stringify(r));
+    }
+    assert.ok(results.size>=3,'cases for s'+k);
+  }
+  visit('read/s10');
+  const b={dataset:{param:'0',val:'1'},hasAttribute:name=>name==='data-param'};
+  element('.labBox').onclick({target:{closest:()=>b}});
+  visit('read/s11');
+  assert.match(visit('read/s10'),/历史摘要 → 助手指令 → 岗位结果/);
 });
 
 test('Each topic has a worked example, evidence for each step and two independently checked answers',()=>{

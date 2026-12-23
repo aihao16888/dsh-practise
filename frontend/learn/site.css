@@ -213,3 +213,67 @@ article td,article th{padding:8px 6px;font-size:.8rem}figure{font-size:.79rem}
 #pool div{position:relative}
 #pool div+div:before{content:"→";position:absolute;right:calc(100% + 1px);top:calc(50% - 11px);color:var(--muted)}
 @media(max-width:670px){#pool div+div:before{display:none}}
+
+/* Keep the path, comparison and responsibility map in one document. */
+#path:focus,.homeModule:focus{outline:none}
+.groupEntry{display:block;position:relative;padding-right:35px}
+.groupEntry b{position:absolute;right:6px;top:9px;color:var(--muted);font-size:19px;font-weight:400;transition:transform .15s}
+.groupEntry:hover b{transform:translateX(4px);color:var(--accent)}
+.groupEntry:hover h2{color:var(--accent)}
+.groupEntry h2:before{left:-32px}
+.rail a:after,.band:before{pointer-events:none}
+.rail a{display:flex;align-items:center;min-height:44px;justify-content:center;transition:background .15s,border-color .15s}
+aside a.group{padding:2px 0;margin-left:0}
+aside a.group:hover{background:transparent;color:var(--text)}
+.homeModule{border-top:1px solid var(--line);padding-top:32px;margin-top:22px;scroll-margin-top:-48px}
+.homeModule h2{font-size:1.55rem;letter-spacing:-.02em}
+.moduleTitle,.localFlow,.labHeader,.labRow{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.moduleTitle :is(h2,h3){margin:0}
+.moduleTitle select{color:var(--text);background:var(--bg);padding:8px 10px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:.9rem;max-width:55%}
+.homeModule h3{font-size:1.07rem}
+.homeModule>p,.homeModule article p{color:var(--text)}
+.homeModule .compareTop{margin-top:15px}
+#switch button{min-height:34px;padding:4px 15px}
+.layer button{font-size:.895rem;border:1px solid var(--line);background:var(--bg);padding:5px 10px;border-radius:6px}
+.layer button:hover,.layer button[aria-pressed=true]{border-color:var(--accent);color:var(--fg);background:color-mix(in srgb,var(--accent) 9%,var(--bg))}
+.localFlow{margin:18px 0;gap:24px;align-items:stretch}
+.localFlow div{position:relative;flex:1;font-size:.925rem;padding:10px 14px;border:1px solid var(--line);border-radius:7px}
+.localFlow div+div:before{position:absolute;content:"→";left:-21px;top:calc(50% - 15px);color:var(--muted)}
+.localFlow small,.observations small{display:block;color:var(--muted);margin-bottom:4px;font-size:.8rem}
+.fullLesson,.revealLine{color:var(--blue);font-size:.92rem;font-weight:500}
+.fullLesson:hover,.revealLine:hover{text-decoration:underline}
+.endnav{margin-top:26px;border-top:1px solid var(--line);padding-top:16px;align-items:stretch}
+.endnav a{display:flex;align-items:center;min-height:44px;max-width:49%;padding:5px 0;font-size:.94rem}
+.endnav .next{margin-left:auto;text-align:right}
+.labBox{border:1px solid var(--line);border-radius:10px;padding:19px 21px 0;margin:24px 0 0}
+.labHeader h3{margin:0;font-size:1.08rem}
+.labHeader small{color:var(--muted);white-space:nowrap}
+.labBox p{font-size:.95rem;line-height:1.78;margin:10px 0 15px}
+.labRow{margin:9px 0;flex-wrap:wrap;font-size:.9rem}
+.labRow b{font-weight:550}
+.labRow>div{display:flex;gap:3px;background:var(--soft);border-radius:8px;padding:3px}
+.labRow button{min-width:96px;color:var(--text);padding:5px 12px;border-radius:6px;line-height:1.55}
+.labRow button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px #0002;color:var(--blue);font-weight:630}
+.labRow button:hover{color:var(--blue)}
+.labResult{padding:18px 21px;margin:18px -21px 0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--tint) 56%,var(--bg));border-radius:0 0 10px 10px}
+.observations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.observations>div+div{border-left:1px solid color-mix(in srgb,var(--blue) 18%,var(--bg));padding-left:18px}
+.observations b{font-size:1rem;font-weight:650;color:var(--text)}
+.labResult h4{font-size:1rem;margin:18px 0 0}
+.labResult p{margin:4px 0}
+.walk{border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:16px}
+.walk summary{font-size:.91rem;color:var(--muted)}
+.walk summary:hover{color:var(--blue)}
+@media(max-width:806px){.homeModule{scroll-margin-top:-36px}}
+@media(max-width:660px){
+.groupEntry h2:before{left:-22px}.localFlow{flex-direction:column;gap:18px}
+.localFlow div+div:before{content:"↓";left:50%;top:-23px}
+.homeModule h2{font-size:1.29rem}.layer button{padding:6px 9px}
+.labHeader{align-items:flex-start}.labHeader h3{font-size:1rem}
+.labBox{padding:14px 13px 0}.labResult{padding:14px 13px;margin:14px -13px 0}
+.labRow{gap:5px}.labRow>div{width:100%}.labRow button{min-height:37px;min-width:0;flex:1;padding:4px 5px;font-size:.86rem}
+.observations{gap:5px}.observations>div+div{padding-left:8px}
+.observations b{font-size:.91rem}.observations small{font-size:.76rem}
+.homeModule .compareTop{flex-wrap:wrap}
+.endnav a{font-size:.85rem}
+}
