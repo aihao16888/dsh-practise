@@ -155,7 +155,7 @@ function evaluateLab(index,values){
 
 function labOutput(index,values){
   const {line,title,facts,note,part}=evaluateLab(index,values);
-  const file=lessons[index-1].parts[part].path.split('/').at(-1);
+  const file=lessons[index-1].parts[part].path.split('/').pop();
   return '<div class="observations">'+facts.map(([label,value])=>'<div><small>'+esc(label)+'</small><b>'+esc(value)+'</b></div>').join('')+
     '</div><h4>'+esc(title)+'</h4><p>'+esc(note)+'</p><button class="revealLine" data-part="'+part+'" data-line="'+line+'">定位到 '+file+' 第 '+line+' 行 ↓</button>';
 }

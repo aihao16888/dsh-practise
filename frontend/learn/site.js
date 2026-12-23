@@ -8,7 +8,7 @@ const sha = '694d792285df923a7c11ae86cd107c66d8e082e8';
 const source = 'https://github.com/deepseek-ai/deepseek-harness/blob/'+sha+'/';
 const id = n => 's'+String(n).padStart(2,'0');
 const group = n => Math.floor((n-1)/4);
-const esc = str => str.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const esc = str => String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const link = (url,label) => '<a target="_blank" rel="noopener" href="'+url+'">'+label+' ↗</a>';
 const href = (view,n) => '#'+view+(n?'/'+id(n):'');
 let n=0,view='path',denied=true;
@@ -40,7 +40,7 @@ const layers=[
 let selected=2;
 function map(){
   return '<section id="path" class="overview">'+heading('学习路径','从一次岗位搜索出发，沿着 20 个专题读懂 DeepSeek Harness。')+
-    '<div class="map">'+groups.map((g,i)=>{
+    (typeof overview==='function'?overview():'')+'<div class="map">'+groups.map((g,i)=>{
       const first=4*i+1;
       return '<section class="band g'+i+'">'+
         '<a class="groupEntry" href="'+href('read',first)+'"><h2><span>0'+(i+1)+'</span>'+g+'<b aria-hidden="true">→</b></h2><p>'+questions[i]+'</p></a>'+
@@ -71,7 +71,7 @@ function architecture(k){
   const t=topics[k-1],c=lessons[k-1];
   const layer=layers.find(x=>x[1].includes(k))[0];
   return '<div class="moduleTitle"><h3>'+id(k)+'　'+t.cn+'</h3><span class="tag">'+layer+'</span></div>'+
-    '<div class="localFlow">'+[t.input,t.action,t.output].map((x,i)=>'<div><small>'+['输入','处理','结果'][i]+'</small>'+esc(x)+'</div>').join('')+'</div>'+
+    withDiagram(k,true)+'<div class="localFlow">'+[t.input,t.action,t.output].map((x,i)=>'<div><small>'+['输入','处理','结果'][i]+'</small>'+esc(x)+'</div>').join('')+'</div>'+
     '<p>'+prose(c.lesson)+'</p>'+code(t)+'<a class="fullLesson" href="'+href('read',k)+'">阅读《'+t.cn+'》的完整讲解 ↗</a>';
 }
 function selectModule(k,area){
@@ -80,6 +80,7 @@ function selectModule(k,area){
   $('#comparisonBody').innerHTML=compare(k);
   for(const button of $$('[data-layer]'))button.setAttribute('aria-pressed',String(+button.dataset.layer===k));
   $('#detail').innerHTML=architecture(k);
+  if(typeof bindDiagrams==='function')bindDiagrams();
   if(area==='layers'){
     const target=$('#detail');
     if(target.getBoundingClientRect().top>window.innerHeight-190)target.scrollIntoView({block:'start'});
@@ -144,7 +145,7 @@ function special(){
 function pool(exclusive){
   const runs=[];
   for(const [name,solo] of [['读 A',false],['读 B',exclusive],['读 C',false],['写入',true],['读 D',false]]){
-    const last=runs.at(-1);
+    const last=runs[runs.length-1];
     if(!solo && last && !last.solo)last.items.push(name);
     else runs.push({solo,items:[name]});
   }
@@ -158,10 +159,10 @@ function read(t){
   const fileCount=new Set(c.parts.map(p=>p.path)).size;
   return '<div class="heading"><span class="sid">'+id(n)+'</span><h1>'+t.name+'</h1><span class="tag">'+groups[group(n)]+'</span></div>'+
    '<p class="lead">'+c.title+'</p><div class="meta">DeepSeek Harness　·　'+fileCount+' 个文件　·　'+c.parts.length+' 处源码</div>'+
-   '<div class="chapnav"><button data-to="learn">学习</button><button data-to="simulate">推演</button><button data-to="codes">源码</button><button data-to="quiz">自测</button></div>'+
-   '<article class="course"><div id="learn"><h2>'+experimentTitle()+'</h2><p>'+prose(c.intro)+'</p></div>'+
-   '<div id="simulate">'+labView(n)+'<details class="walk"><summary>逐步对照两条路径</summary>'+experiment(c)+'</details></div>'+special()+
-   '<div id="codes"><h2>跟着源码走一遍</h2><ol class="jumpList">'+c.parts.map((p,j)=>'<li><button data-to="part'+j+'">'+p.h+'<small>'+p.path.split('/').at(-1)+' · L'+p.focus+'</small></button></li>').join('')+'</ol></div>'+
+   '<div class="chapnav"><button data-to="learn">机制图</button><button data-to="simulate">推演</button><button data-to="codes">源码</button><button data-to="quiz">自测</button></div>'+
+   '<article class="course"><div id="learn">'+withDiagram(n)+'<h2>'+experimentTitle()+'</h2><p>'+prose(c.intro)+'</p></div>'+
+   '<div id="simulate">'+(typeof labView==='function'?labView(n):'')+'<details class="walk"><summary>逐步对照两条路径</summary>'+experiment(c)+'</details></div>'+special()+
+   '<div id="codes"><h2>跟着源码走一遍</h2><ol class="jumpList">'+c.parts.map((p,j)=>'<li><button data-to="part'+j+'">'+p.h+'<small>'+p.path.split('/').pop()+' · L'+p.focus+'</small></button></li>').join('')+'</ol></div>'+
    c.parts.map((p,j)=>'<section id="part'+j+'"><h3><em>'+(j+1)+'</em>'+p.h+'</h3><p>'+prose(p.desc)+'</p>'+code(p)+'</section>').join('')+
    '<blockquote>'+prose(c.lesson)+'</blockquote>'+
    '<section id="quiz"><h2>试着判断</h2><p>'+prose(c.q)+'</p><div class="choices">'+
@@ -171,7 +172,7 @@ function read(t){
    (n<topics.length?'<a class="next" href="'+href('read',n+1)+'">下一篇　'+topics[n].cn+' →</a>':'')+'</div></article>';
 }
 function bindCourse(){
-  bindLab(n);
+  if(typeof bindLab==='function')bindLab(n);
   const c=lessons[n-1],play=$('[data-play]'),scrub=$('#scrub');
   function stop(){clearInterval(timer);timer=null;play.textContent=Number(scrub.value)===3?'重播':'播放'}
   function show(x){
@@ -227,12 +228,12 @@ function bindCourse(){
 function progress(){
   const total=document.documentElement.scrollHeight-window.innerHeight;
   $('progress').value=total?Math.min(1,window.scrollY/total):0;
-  if(view==='path'){
+  if(view==='path' && $('#compare') && $('#layers')){
     const i=['compare','layers'].filter(key=>$('#'+key).getBoundingClientRect().top<=175).length;
     $$('#global a').forEach((el,j)=>el.classList.toggle('sel',j===i));
   }
   const tabs=$$('.chapnav button');
-  const active=(tabs.length && $('#quiz').getBoundingClientRect().top<window.innerHeight*.68)?tabs.at(-1):tabs.filter(b=>$('#'+b.dataset.to).getBoundingClientRect().top<=175).at(-1)||tabs[0];
+  const active=(tabs.length && $('#quiz').getBoundingClientRect().top<window.innerHeight*.68)?tabs[tabs.length-1]:tabs.filter(b=>$('#'+b.dataset.to).getBoundingClientRect().top<=175).pop()||tabs[0];
   for(const b of tabs)b.classList.toggle('selected',b===active);
 }
 const focusNotes=[
@@ -268,6 +269,32 @@ function closeMenu(){
   $('aside').classList.remove('open');
   $('#menu').setAttribute('aria-expanded','false');
 }
+function withDiagram(k,home=false){
+  if(typeof diagram!=='function')return '';
+  try{return diagram(k,home)}catch(error){console.error(error);return ''}
+}
+function readableCourse(k){
+  const t=topics[k-1];
+  const c=typeof lessons==='undefined'?null:lessons[k-1];
+  return heading(t.name,c?c.title:t.q)+withDiagram(k)+'<article class="course"><p>'+esc(c?c.intro:t.why)+'</p>'+
+    (c?c.parts.map(p=>'<section><h2>'+esc(p.h)+'</h2><p>'+esc(p.desc)+'</p>'+code(p)+'</section>').join(''):code(t))+
+    '<p>部分互动内容未加载，已显示静态讲义。</p><a href="#path">返回学习路径</a></article>';
+}
+function display(route){
+  try{render(route)}
+  catch(error){
+    console.error(error);
+    const main=$('#main');
+    if(view==='read'&&n){
+      main.innerHTML=readableCourse(n);
+      if(typeof bindDiagrams==='function')bindDiagrams();
+    }else{
+      main.innerHTML=heading('学习路径','部分互动内容未加载，请选择专题阅读。')+
+        topics.map((t,i)=>'<p><a href="'+href('read',i+1)+'">'+id(i+1)+'　'+t.cn+'</a></p>').join('');
+    }
+    document.title=$('h1').textContent+' | Learn DeepSeek Harness';
+  }
+}
 function render(route=location.hash||'#path'){
   clearInterval(timer);timer=null;
   const [key,slug]=route.slice(1).split('/');
@@ -280,6 +307,7 @@ function render(route=location.hash||'#path'){
   nav();
   $('#main').innerHTML=({path:map,read,practice})[view](topics[n-1])+
     '<footer>源码导读　·　DeepSeek Harness '+link(source.replace('/blob/','/tree/').slice(0,-1),sha.slice(0,8))+'<details><summary>源码许可 · MIT</summary><pre>'+esc(notice)+'</pre></details></footer>';
+  if(typeof bindDiagrams==='function')bindDiagrams();
   if(view==='read')bindCourse();
   if(view==='path')bindMap();
   document.title=$('h1').textContent+' | Learn DeepSeek Harness';
@@ -291,15 +319,18 @@ function navigate(route,restore=false){
   if(view==='path'&&homeTarget&&!slug){
     closeMenu();
     activeRoute=route;
-  }else render(route);
-  const target=homeTarget?$('#'+key):$('#main');
+  }else display(route);
+  const target=(homeTarget&&$('#'+key))||$('#main');
   if(restore && positions.has(route))window.scrollTo(0,positions.get(route));
-  else if(homeTarget&&key!=='path')target.scrollIntoView({block:'start'});
+  else if(homeTarget&&key!=='path'&&target)target.scrollIntoView({block:'start'});
   else window.scrollTo(0,0);
+  if(!target)return;
   target.tabIndex=-1;
   target.focus({preventScroll:true});
   progress();
 }
+// Also loaded without a DOM by the static HTML exporter.
+if(typeof document!=='undefined'){
 $('#menu').onclick=()=>{
   const opened=$('aside').classList.toggle('open');
   $('#menu').setAttribute('aria-expanded',String(opened));
@@ -333,6 +364,7 @@ window.addEventListener('hashchange',fromHistory);
 window.addEventListener('scroll',progress,{passive:true});
 window.addEventListener('resize',progress);
 try{window.history.scrollRestoration='manual'}catch{}
-render();
+display(location.hash||"#path");
 if(/^#(compare|layers)/.test(activeRoute))navigate(activeRoute);
 else progress();
+}

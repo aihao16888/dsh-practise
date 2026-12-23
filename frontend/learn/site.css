@@ -277,3 +277,53 @@ aside a.group:hover{background:transparent;color:var(--text)}
 .homeModule .compareTop{flex-wrap:wrap}
 .endnav a{font-size:.85rem}
 }
+
+/* Educational diagrams are independent of source-code figure styles. */
+.mechanism{--paper:#f8fafc;--stroke:#b6c2d1;--flow:#087d71;--label:#223247;--outline:#9eb7e0;--warm:#cf9137;--error:#dc8c89;--rose:#fff2ef;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:18px 0 27px;background:var(--bg)}
+.dark .mechanism{--paper:#171c24;--stroke:#566476;--flow:#5dd6bb;--label:#e5eefb;--outline:#6389be;--warm:#c09150;--error:#ce746f;--rose:#412527}
+.diagramTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 21px 10px}
+.mechanism .diagramTitle h2{font-size:1.06rem;line-height:1.55;margin:0;letter-spacing:0}
+.diagramTitle button{flex:none;color:var(--blue);font-size:.84rem}
+.scenario{display:flex;gap:7px;flex-wrap:wrap;padding:0 20px 14px}
+.scenario button{border:1px solid var(--line);background:var(--bg);font-size:.86rem;padding:4px 13px;border-radius:7px;line-height:1.65}
+.scenario [aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.diagramCanvas{overflow:auto;background-color:var(--paper);background-image:radial-gradient(var(--line) .8px,transparent .9px);background-size:15px 15px;border-block:1px solid var(--line);padding:6px 0;scrollbar-width:thin}
+.diagramCanvas svg{width:100%;display:block;max-width:730px;margin:auto;font-family:inherit}
+.zoom .diagramCanvas svg{min-width:max(780px,132%);max-width:none}
+.diagramCanvas text{text-anchor:middle;fill:var(--label);font-size:15px}
+.diagramCanvas .strong{font-weight:640;font-size:16px}
+.diagramCanvas .sub,.diagramCanvas .axis{font-size:13px;fill:var(--text)}
+.diagramCanvas .edgeLabel{font-size:13px;fill:var(--label);stroke:var(--paper);stroke-width:7px;paint-order:stroke;stroke-linejoin:round}
+.diagramCanvas rect{stroke-width:1.2;fill:var(--tint);stroke:var(--outline)}
+.diagramCanvas .ask{fill:var(--amber);stroke:var(--warm)}
+.diagramCanvas .ok{fill:var(--mint);stroke:var(--flow)}
+.diagramCanvas .stop{fill:var(--rose);stroke:var(--error)}
+.diagramCanvas .muted,.diagramCanvas .dim rect{fill:var(--bg);stroke:var(--stroke);stroke-dasharray:5 3}
+.diagramCanvas .dim text{fill:var(--muted)}
+.diagramCanvas .wire,.diagramCanvas .guide,.diagramCanvas .deadline{fill:none;stroke:var(--stroke);stroke-width:1.5}
+.diagramCanvas .lit{stroke:var(--flow);stroke-width:2.3}
+.diagramCanvas .off{stroke-dasharray:5 4}
+.diagramCanvas .tipOn{fill:var(--flow)}
+.diagramCanvas .tipOff{fill:var(--stroke)}
+.diagramCanvas .guide{stroke-width:.65;stroke-dasharray:3 3}
+.diagramCanvas .deadline{stroke:var(--error);stroke-width:2;stroke-dasharray:5 4}
+.diagramNote{padding:14px 20px 16px}
+.mechanism .diagramNote p{margin:0 0 5px;font-size:.955rem;line-height:1.8}
+.mechanism .diagramNote :is(button,a){font-size:.85rem;color:var(--blue);font-weight:550}
+.mechanism button:hover,.mechanism a:hover{text-decoration:underline}
+@media(max-width:570px){
+ .diagramTitle{padding:14px 12px 10px}.scenario{padding:0 12px 12px;gap:5px}
+ .scenario button{padding:5px 9px;font-size:.83rem}.diagramNote{padding:12px}
+ .diagramCanvas .strong{font-size:18px}.diagramCanvas .sub,.diagramCanvas .axis,.diagramCanvas .edgeLabel{font-size:15px}
+}
+.diagramCanvas a:hover rect,.diagramCanvas a:focus rect{stroke:var(--flow);stroke-width:2.5}
+.diagramCanvas a{cursor:pointer}
+.diagramCanvas a:focus-visible{outline:none}
+
+/* The offline export contains a plain reader until interactive rendering succeeds. */
+.plainLesson{display:none}
+.plainLesson:target{display:block}
+.plainLesson:target~.plainIndex{display:none}
+.plainLesson :is(.scenario,.diagramNote button,.diagramTitle button),.plainIndex .diagramTitle button{display:none}
+.plainIndex a,.plainLesson>a{color:var(--blue)}
+.plainLesson,.plainIndex{scroll-margin-top:8px}
