@@ -14,6 +14,7 @@ const href = (view,n) => '#'+view+(n?'/'+id(n):'');
 let n=0,view='path',denied=false;
 function nav(){
   const dest = ['compare','layers'].includes(view)?view:'read';
+  const savedTop=$('aside').scrollTop;
   $('aside').innerHTML=groups.map((title,i)=>'<div class="group g'+i+'">'+title+'</div>'+
     topics.slice(4*i,4*i+4).map((t,j)=>{
       const k=4*i+j+1;
@@ -25,7 +26,7 @@ function nav(){
     el.classList.toggle('sel',view===v || (view==='read'&&i===0));
   });
   $$('#tracks a').forEach((el,i)=>el.classList.toggle('sel',i===Number(view==='practice')));
-  if(!n) $('aside').scrollTop=0;
+  $('aside').scrollTop=n?savedTop:0;
   const a=$('aside .current');
   if(a && (a.offsetTop<$('aside').scrollTop || a.offsetTop+a.offsetHeight>$('aside').scrollTop+$('aside').clientHeight))
     $('aside').scrollTop=Math.max(0,a.offsetTop-92);
@@ -34,7 +35,7 @@ function heading(title,desc){
   return '<h1>'+title+'</h1><p class="lead">'+desc+'</p>';
 }
 function map(){
-  return heading('学习路径','通过 5 组专题、20 个源码入口，理解 DeepSeek Harness 怎样运行。')+
+  return heading('学习路径','从模型的第一条指令，到用 SDK 发起一次任务。沿着 20 个专题读懂 DeepSeek Harness。')+
     '<div class="map">'+groups.map((g,i)=>'<section class="band g'+i+'"><h2><span>0'+(i+1)+'</span>'+g+'</h2><p>'+questions[i]+'</p><div class="rail">'+
       topics.slice(i*4,i*4+4).map((t,j)=>'<a href="'+href('read',i*4+j+1)+'"><small>'+id(i*4+j+1)+'</small>'+t.cn+'</a>').join('')+'</div></section>').join('')+'</div>'+
     '<div class="endnav"><a href="#compare/s02">对比两种工具调用方式 →</a><a href="#layers">查看架构层 →</a></div>';
@@ -48,17 +49,128 @@ function code(t){
   }).join('');
   return '<figure><figcaption>'+link(source+t.path+'#L'+t.start+'-L'+t.end,t.path+' <b>L'+t.start+'–'+t.end+'</b>')+'</figcaption><div class="code">'+snippet+'</div></figure>';
 }
-function title(t){
-  return '<div class="crumb"><a href="#path">学习路径</a>　/　'+groups[group(n)]+'　/　'+id(n)+'</div><div class="heading"><h1>'+t.name+'</h1><span class="tag">'+t.cn+'</span></div>';
+const picks = new Map();
+const positions = new Map();
+let activeRoute='', timer;
+const prose = str => esc(str).replace(/\b[A-Za-z][\w]*(?:[./-][\w]+)*\b/g,x=>x.length===1||['JSON','AI','SDK','MCP'].includes(x)?x:'<code>'+x+'</code>');
+function casePanel(c,stage){
+  const examples=c.examples;
+  const columns=examples.map((xs,i)=>
+    '<div class="route"><strong>'+xs[0]+'</strong>'+
+    xs.slice(1).map((x,j)=>'<div class="way '+(j===stage?'here':j<stage?'past':'later')+'">'+esc(x)+'</div>').join('')+'</div>').join('');
+  const notes=[
+    '先比较两边的输入。',
+    examples[0][2]===examples[1][2]?'目前两边条件相同。':'观察这个条件怎样影响下一步。',
+    examples[0][3]+'　／　'+examples[1][3],
+    c.contrast
+  ];
+  return '<div class="pair">'+columns+'</div><div class="caption"><span>第 '+(stage+1)+' / 4 步</span>'+
+    esc(notes[stage])+' <button data-evidence>看第 '+c.parts[c.keyPart].focus+' 行 ↘</button></div>';
+}
+function experiment(c){
+  return '<section class="experiment"><div class="deck"><b>对照推演</b><small>教学示例</small>'+
+   '<button data-back aria-label="上一步">‹</button><button data-play>重播</button><button data-next aria-label="下一步">›</button></div>'+
+   '<div id="case">'+casePanel(c,3)+'</div><input aria-label="推演步骤" type="range" min="0" max="3" step="1" value="3" id="scrub"></section>';
+}
+function special(){
+  if(n===1)return '<h2>同样一句话，拆开回复再看</h2><table><thead><tr><th>屏幕上显示的文字</th><th>内容块类型</th><th>工具指令数</th></tr></thead><tbody><tr><td>我会搜索</td><td><code>text</code></td><td>0</td></tr><tr><td>我会搜索</td><td><code>text</code> ＋ <code>tool-call</code></td><td>1</td></tr></tbody></table>';
+  if(n===10)return '<h2>把五条记录逐条对上</h2><p>这里没有摘要替换，也没有额外注入消息。选取以下五条记录，先试着找出模型需要的三条。</p>'+
+    '<table><thead><tr><th>会话事件</th><th>进入请求</th><th>原因</th></tr></thead><tbody>'+
+    [['user/message','用户','查深圳岗位'],['step/start','—','记录处理边界'],['assistant/message','助手','回复里已包含指令 A'],['tool/call','—','只登记调用 A'],['tool/result','工具','把 A 的结果带给模型']].map(x=>'<tr><td><code>'+x[0]+'</code></td><td>'+x[1]+'</td><td>'+x[2]+'</td></tr>').join('')+'</tbody></table>';
+  if(n===13)return '<h2>把同一批调用排一次</h2><p>方块同列表示可以重叠执行。试着让读取 B 必须独占，观察写入前多了几组。</p><label class="check"><input type="checkbox" id="serial"> 读取 B 需要独占</label><div id="pool" aria-live="polite">'+pool(false)+'</div>';
+  if(n===14)return '<h2>算一次等待时间</h2><p>初始等待 1 秒、最大等待 3 秒。假设没有服务端建议，关闭随机扰动，并且还有重试预算。</p><label class="check">第 <output id="round">3</output> 次重试 <input type="range" min="1" max="5" value="3" id="delay"></label><p id="calc">指数等待 4 秒，实际等待 3 秒。</p>';
+  if(n===5)return '<h2>自己写一条待办</h2><p>现有清单里只有「收集岗位」。输入第二条，看首尾空格和同义词分别有什么影响。</p><label class="check">第二条 <input id="todo" value=" 收集岗位 " maxlength="60"></label><p id="verdict" role="status">内容重复，拒绝写入。</p>';
+  if(n===20)return '<h2>试一条输入</h2><p>这个简化例子只登记 plan 命令，支持携带参数。试试普通提问、/plan 和 /unknown。</p><label class="check">输入 <input id="prompt" value="/plan" maxlength="100"></label><p role="status" id="verdict">命令分支，交给命令执行器。</p>';
+  if(n===2)return '<h2>看到什么，才算执行过？</h2><table><thead><tr><th>能查到的记录</th><th>可以确认</th><th>仍需核实</th></tr></thead><tbody><tr><td>模型给出工具指令</td><td>提出调用</td><td>是否获准</td></tr><tr><td>准备阶段拒绝</td><td>本次提前返回</td><td>拒绝的具体规则</td></tr><tr><td>进入工具函数</td><td>已调用实现</td><td>网络是否成功</td></tr></tbody></table>';
+  return '';
+}
+function pool(exclusive){
+  const runs=[];
+  for(const [name,solo] of [['读 A',false],['读 B',exclusive],['读 C',false],['写入',true],['读 D',false]]){
+    const last=runs.at(-1);
+    if(!solo && last && !last.solo)last.items.push(name);
+    else runs.push({solo,items:[name]});
+  }
+  return runs.map((x,j)=>'<div class="'+(x.solo?'solo':'')+'"><b>第 '+(j+1)+' 组</b>'+x.items.map(k=>'<span>'+k+'</span>').join('')+'</div>').join('');
+}
+function experimentTitle(){
+  return ['一句承诺和一条指令','模型把搜索交给了谁？','拒绝也需要一份答复','先查深圳，后查广州','谁来核对任务清单？','选择模式的那一刻','先读目录，再取正文','谁等谁的结果？','给会话做一个实时面板','从日志里取出一段对话','排查一条消失的规则','给下一步留一份交接记录','先读、再写、再读','让失败的请求错峰重试','超时信号怎样传下去？','先确定任务交给哪个会话','从安装依赖到启用扩展','两个服务，一个工具名','谁能先开始工作？','文本输入从哪里分流？'][n-1];
 }
 function read(t){
-  const routes=()=>'<a href="'+href('compare',n)+'">版本对比 ↗</a><a href="'+href('layers',n)+'">所在架构层 ↗</a>';
-  return title(t)+'<p class="lead">'+t.q+'</p><div class="links">'+routes()+'</div>'+
-    '<article><h2>'+t.action+'</h2><p>'+t.why+'</p><div class="io"><span>'+t.input+'</span><b>→</b><span>'+t.output+'</span></div>'+
-    '<h3>对应源码</h3>'+code(t)+'<p>看第 <code>'+t.focus+'</code> 行。'+focusNotes[n-1]+'</p>'+
-    (n===2?'<a class="plain" href="#compare/s02">试着拒绝这次调用，看看哪一行被跳过 →</a>':'')+
-    '<div class="endnav">'+(n>1?'<a href="'+href('read',n-1)+'">← '+topics[n-2].cn+'</a>':'<a href="#path">← 全部专题</a>')+
-    (n<topics.length?'<a href="'+href('read',n+1)+'">'+topics[n].cn+' →</a>':'<a href="#practice">Agent 实战 →</a>')+'</div></article>';
+  const c=lessons[n-1];
+  const fileCount=new Set(c.parts.map(p=>p.path)).size;
+  return '<div class="heading"><span class="sid">'+id(n)+'</span><h1>'+t.name+'</h1><span class="tag">'+groups[group(n)]+'</span></div>'+
+   '<p class="lead">'+c.title+'</p><div class="meta">DeepSeek Harness　·　'+fileCount+' 个文件　·　'+c.parts.length+' 处源码</div>'+
+   '<div class="chapnav"><button data-to="learn">学习</button><button data-to="simulate">推演</button><button data-to="codes">源码</button><button data-to="quiz">自测</button></div>'+
+   '<article class="course"><div id="learn"><h2>'+experimentTitle()+'</h2><p>'+prose(c.intro)+'</p></div>'+
+   '<div id="simulate">'+experiment(c)+'</div>'+special()+
+   '<div id="codes"><h2>跟着源码走一遍</h2><ol class="jumpList">'+c.parts.map((p,j)=>'<li><button data-to="part'+j+'">'+p.h+'<small>'+p.path.split('/').at(-1)+' · L'+p.focus+'</small></button></li>').join('')+'</ol></div>'+
+   c.parts.map((p,j)=>'<section id="part'+j+'"><h3><em>'+(j+1)+'</em>'+p.h+'</h3><p>'+prose(p.desc)+'</p>'+code(p)+'</section>').join('')+
+   '<blockquote>'+prose(c.lesson)+'</blockquote>'+
+   '<section id="quiz"><h2>试着判断</h2><p>'+prose(c.q)+'</p><div class="choices">'+
+   [0,1].map(i=>'<button data-choice="'+i+'">'+c.options[i]+'</button>').join('')+'</div><div role="status" id="feedback"></div></section>'+
+   '<p class="bridge">'+c.bridge+'</p><div class="endnav">'+(n===1?'<a href="#path">← 学习路径</a>':'<a href="'+href('read',n-1)+'">← '+topics[n-2].cn+'</a>')+
+   (n===20?'<a href="#practice">Agent 实战 →</a>':'<a href="'+href('read',n+1)+'">'+topics[n].cn+' →</a>')+'</div></article>';
+}
+function bindCourse(){
+  const c=lessons[n-1],play=$('[data-play]'),scrub=$('#scrub');
+  function stop(){clearInterval(timer);timer=null;play.textContent=Number(scrub.value)===3?'重播':'播放'}
+  function show(x){
+    const stage=Math.max(0,Math.min(x,3));
+    scrub.value=stage;
+    $('#case').innerHTML=casePanel(c,stage);
+    $('[data-back]').disabled=!stage;
+    $('[data-next]').disabled=stage===3;
+    if(stage===3||!timer) stop();
+  }
+  $('#case').onclick=e=>{
+    if(!e.target.closest('[data-evidence]'))return;
+    stop();
+    const block=$('#part'+c.keyPart);
+    block.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
+  show(3);
+  $('[data-back]').onclick=()=>{stop();show(Number(scrub.value)-1)};
+  $('[data-next]').onclick=()=>{stop();show(Number(scrub.value)+1)};
+  scrub.oninput=()=>{stop();show(Number(scrub.value))};
+  play.onclick=()=>{
+    if(timer){stop();return}
+    if(Number(scrub.value)===3)show(0);
+    play.textContent='暂停';
+    timer=setInterval(()=>show(Number(scrub.value)+1),1400);
+  };
+  $$('[data-to]').forEach(el=>el.onclick=()=>{
+    const target=$('#'+el.dataset.to);
+    target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+  });
+  const answer=i=>{
+    picks.set(n,i);
+    for(const b of $$('[data-choice]'))b.setAttribute('aria-pressed',String(+b.dataset.choice===i));
+    $('#feedback').innerHTML='<strong>'+(i===c.correct?'答对了。':'再想一步。')+'</strong>'+prose(c.why);
+  };
+  $$('[data-choice]').forEach(b=>b.onclick=()=>answer(+b.dataset.choice));
+  if(picks.has(n))answer(picks.get(n));
+  if(n===13)$('#serial').onchange=e=>$('#pool').innerHTML=pool(e.target.checked);
+  if(n===14)$('#delay').oninput=e=>{
+    const value=Number(e.target.value),raw=2**(value-1);
+    $('#round').textContent=value;
+    $('#calc').textContent='指数等待 '+raw+' 秒，实际等待 '+Math.min(3,raw)+' 秒。';
+  };
+  if(n===5)$('#todo').oninput=e=>{
+    const title=e.target.value.trim();
+    $('#verdict').textContent=!title?'清空后没有有效内容。':title==='收集岗位'?'内容重复，拒绝写入。':'通过这一步查重，接着检查任务状态。';
+  };
+  if(n===20)$('#prompt').oninput=e=>{
+    const title=e.target.value.trim();
+    $('#verdict').textContent=!title?'请输入内容。':title.split(/\s+/)[0]==='/plan'?'命令分支，交给命令执行器。':'未识别命令，继续走普通提示入口。';
+  };
+}
+function progress(){
+  const total=document.documentElement.scrollHeight-window.innerHeight;
+  $('progress').value=total?Math.min(1,window.scrollY/total):0;
+  const tabs=$$('.chapnav button');
+  const active=(tabs.length && $('#quiz').getBoundingClientRect().top<window.innerHeight*.68)?tabs.at(-1):tabs.filter(b=>$('#'+b.dataset.to).getBoundingClientRect().top<=175).at(-1)||tabs[0];
+  for(const b of tabs)b.classList.toggle('selected',b===active);
 }
 const focusNotes=[
   'filter 只保留工具指令。下一行检查数组是否为空，普通文字里写出工具名也不会自动触发调用。',
@@ -112,13 +224,14 @@ function practice(){
     '<article><h2>一次搜索，核对三件事</h2><table><tr><th>在运行记录里找什么</th><th>回到源码</th></tr>'+
     [[1,'模型真的发出了搜索指令吗？'],[2,'工具函数有没有被调用？'],[10,'搜索结果进入下一次请求了吗？']].map(([k,q])=>'<tr><td>'+q+'</td><td><a href="'+href('read',k)+'">'+topics[k-1].cn+' →</a></td></tr>').join('')+
     '</table><p>实战在现有本地工作台中运行。进入后选择「Agent 实战」，可以先回放案例，再使用本地配置发起查询。</p>'+
-    (location.protocol==='file:'?link(repo+'README.md','本地工作台启动说明'):'<a href="/">进入本地工作台 →</a>')+'</article>';
+    (!location.pathname.startsWith('/learn/')?link(repo+'README.md','本地工作台启动说明'):'<a href="/">进入本地工作台 →</a>')+'</article>';
 }
 function closeMenu(){
   $('aside').classList.remove('open');
   $('#menu').setAttribute('aria-expanded','false');
 }
 function render(){
+  clearInterval(timer);timer=null;
   const hash=location.hash.slice(1).split('/');
   view=['path','layers','compare','practice','read'].includes(hash[0])?hash[0]:'path';
   n=topics.findIndex((_,i)=>id(i+1)===hash[1])+1;
@@ -127,10 +240,12 @@ function render(){
   if(!n && view==='read') view='path';
   if(view==='practice'||view==='path') n=0;
   const t=topics[n-1];
+  activeRoute=location.hash||'#path';
   closeMenu();
   nav();
   $('#main').innerHTML=({path:map,read,compare,layers:architecture,practice})[view](t)+
     '<footer>源码导读　·　DeepSeek Harness '+link(source.replace('/blob/','/tree/').slice(0,-1),sha.slice(0,8))+'<details><summary>源码许可 · MIT</summary><pre>'+esc(notice)+'</pre></details></footer>';
+  if(view==='read')bindCourse();
   document.title=$('h1').textContent+' | Learn DeepSeek Harness';
   $$('#switch button').forEach((b,i)=>b.onclick=()=>{denied=i===1;render();$$('#switch button')[i].focus({preventScroll:true})});
 }
@@ -139,13 +254,25 @@ $('#menu').onclick=()=>{
   $('#menu').setAttribute('aria-expanded',String(opened));
   if(opened) ($('aside .current') || $('aside a')).focus();
 };
-$('#theme').onclick=()=>document.documentElement.classList.toggle('dark');
+$('#theme').onclick=()=>{
+  const dark=document.documentElement.classList.toggle('dark');
+  try{localStorage.setItem('learn-theme',dark?'dark':'light')}catch{}
+};
+try{if(localStorage.getItem('learn-theme')==='dark')document.documentElement.classList.add('dark')}catch{}
 document.addEventListener('keydown',e=>{if(e.key==='Escape' && $('aside').classList.contains('open')){closeMenu();$('#menu').focus()}});
 document.addEventListener('click',e=>{if(!e.target.closest('#menu,aside')||e.target.closest('aside a'))closeMenu()});
 window.addEventListener('hashchange',()=>{
   render();
-  window.scrollTo(0,0);
+  window.scrollTo(0,positions.get(activeRoute)||0);
   $('#main').focus({preventScroll:true});
-  if(view==='layers' && n && innerWidth<700) $('#detail').scrollIntoView();
+  if(view==='layers' && n && innerWidth<700 && !positions.has(activeRoute)) $('#detail').scrollIntoView();
+  progress();
 });
+window.addEventListener('scroll',()=>{
+  positions.set(activeRoute,window.scrollY);
+  progress();
+},{passive:true});
+window.addEventListener('resize',progress);
+if('history' in window) window.history.scrollRestoration='manual';
 render();
+progress();
