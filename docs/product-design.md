@@ -1,6 +1,6 @@
 # DSH Practise 产品设计
 
-[项目首页](../README.md) · [九个专题](#topics) · [工作台](#workbench) · [交付顺序](#delivery) · [技术设计](technical-design.md)
+[项目首页](../README.md) · [横向研究](#comparison) · [九个专题](#topics) · [工作台](#workbench) · [交付顺序](#delivery) · [技术设计](technical-design.md)
 
 <a id="reader"></a>
 
@@ -35,6 +35,54 @@
 **复核方法**　在已安装观察版的环境执行 `node --test tests/*.test.mjs`。[示例测试](../tests/source.test.mjs)用内存会话直接调用锁定版本的 Session，核对三个阶段的日志类型、可见编号、返回消息、旧数组和空消息。未安装时跳过依赖官方包的用例。页面展示精简教学数据，缓存处理量按源码推演，不等同于在实际岗位场景测得的数据。
 
 **证据边界**　第一节默认正常执行，也可在查找定义时推演明确拒绝的情况。图只展示主要路径，未完整模拟中止、异常恢复、重试等逻辑。继续准备仍可能在下一步被拒绝。实测值只出现在「Agent 实战」。常规条件指向第 3 步，附带调用后的请求组装可跳到第 4 步核对新增结果。没有匹配记录时只提供标准案例。下文文件读取示例与九个专题属于原型和后续范围。
+
+<a id="comparison"></a>
+
+## 横向研究 · 同一件事，两套系统怎么做？
+
+把对照放进相关课程。先让学员判断同一份材料，再看 Claude Code 的公开行为和 DeepSeek Harness（DSH）的对应实现。每次比较都要解释一个设计取舍，给出一条能改变判断的证据，并说明它会怎样影响自己写的 Agent。
+
+**材料分层**　[Learn Claude Code](https://learn.shareai.run/zh/s01/) 用来研究怎样教，教学代码只说明该课的简化方案。Claude Code 以官方文档和可复现实验为准，DSH 源码固定在 `694d7922`。公开行为相似，内部实现仍可能不同。以下是文档与源码对读，未在两个产品上做成对实测。
+
+### T4、T5、T9 · 有工具结果，工具就执行过了吗？
+
+假设用户要求读取岗位文件，两次运行都出现工具结果，一次被策略拦截，另一次读取了空文件。只看到“没有找到岗位”，怎样分清两次运行？
+
+| 对照 | 能找到什么证据 |
+|---|---|
+| 教学起点 | [第一课](https://learn.shareai.run/zh/s01/)先运行命令再追加结果。沿这条成功路径学习，很容易把“有结果”和“执行过”画上等号。 |
+| Claude Code | [官方钩子说明](https://code.claude.com/docs/en/hooks#pretooluse)允许在执行前拒绝调用。看到明确的拒绝决定，可以解释为什么没有读取文件。单独缺少一条执行后记录，仍可能是观测不全。 |
+| DSH | [执行前检查](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/tools/src/pipeline.ts#L313-L344)中拒绝分支可直接生成错误结果，只有放行后才有机会进入[工具函数](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/tools/src/pipeline.ts#L386-L395)。启用日志时，[批次提交](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/tools/src/batch.ts#L252-L266)也能把错误写成 `tool/result`。 |
+
+**为什么这样设计？** 拒绝操作后，调用方仍需要知道请求为何没有完成。把拒绝反馈和工具实际执行分开，既能阻止操作，也能让后续步骤解释失败。岗位 Agent 若把拒绝当成零条招聘，就会把访问问题误报成市场信息。
+
+**课堂验证**　先隐藏结果正文，让学员预测。再揭开拒绝原因和工具入口记录。若只有结果条数而没有状态或执行证据，应保留“无法确认”。进一步判断文件是否真的读成功，还要看返回内容。可对照[现有路径推演测试](../tests/source.test.mjs#L89-L95)，该测试只验证教学界面的分支选择。
+
+### T3、T4、T6 · 日志里有原文，下一次请求还带着它吗？
+
+以一份写着“深圳，3–5 年，仅限校招”的岗位说明为例。假设摘要保留了城市和年限，漏掉了“仅限校招”。学员要判断下一次请求还能否用这条来源排除校招岗位。
+
+| 对照 | 如何处理工具结果 | 为什么值得比较 |
+|---|---|---|
+| Learn Claude Code | [第一课](https://learn.shareai.run/zh/s01/)把结果追加到消息列表。[第八课](https://learn.shareai.run/zh/s08/)引入压缩，一种练习用占位文本替换旧工具结果。 | 先让学员看到消息越来越长，再让他判断删减信息的代价。练习里的保留条数只适用于教学代码。 |
+| Claude Code | [官方说明](https://code.claude.com/docs/en/how-claude-code-works)描述了会话在本地留档，以及上下文接近上限时对话会被摘要，早期细节可能丢失。 | 能恢复会话与本次推理保留全部细节是两个问题。文档没有证明本例中的限定词一定会丢失。 |
+| DSH | [可见范围替换](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/session-store/src/surface.ts#L246-L261)改变要取出的事件编号，并更新内容版本。[deriveMessages](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/session-store/src/index.ts#L573-L598)据此重新整理消息，再交给 [buildRequest](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/agent-loop/src/agent.ts#L709-L725)。 | 保留原始记录便于追溯，调整可见内容能节约上下文。代价是要维护哪些事件仍然可见，并在替换后更新缓存。此处展示可用机制，未推断自动压缩何时触发。 |
+
+**已有例子**　[Session 测试](../tests/source.test.mjs#L109)中，5 条事件生成 3 条消息。用摘要替换工具结果后，事件增至 6 条，消息仍有 3 条。旧数组保留“返回 3 条岗位”，新数组最后一条变成“改成简短摘要”。拿两份数组只比长度会漏掉什么？
+
+**迁移到实战**　沿[岗位案例](job-research-agent.md#mechanism)从第 3 步结果追到第 4 步请求。检查限定词最早在哪一处消失。若工具原文已有、摘要缺失，优先检查摘要策略。若出站请求仍带着限定词，再检查筛选逻辑。缺少请求记录时，只能确认会话层的变化。这个限定词实验属于新增设计，现有岗位回放不能代替它。
+
+**扩展阅读**　[LangChain 的 ToolMessage](https://docs.langchain.com/oss/python/langchain/messages#tool-message) 允许程序把补充数据放进 `artifact`，该字段不会发给模型。它解决的是工具返回时哪些数据要交给模型，与后续压缩处在不同阶段。做排查时先看信息第一次有没有进入模型消息，再查后来是否被替换。
+
+### 后续比较如何验收
+
+每一题记录任务、输入、版本、工具权限和可见证据。能控制条件时一次只改一项，跨产品无法对齐的条件要标出。把“文档描述、源码分支、运行观测、设计推断”分别标明。对比页默认展示一个问题和两份证据，选择后再展开源码与解释。学员能在新例子里定位第一处差异，或指出需要补哪条记录，才算通过。
+
+| 待研究专题 | 固定条件与变化 | 需要解释的取舍 |
+|---|---|---|
+| T4 循环 | 保持回复文字一致，比较有无结构化工具指令的路径 | 如何区分口头承诺、调度和实际执行？ |
+| T5、T7 工具扩展 | 同一个只读工具，对照通过 MCP 暴露与宿主内注册的路径，分别说明两端支持范围 | 接入成本、权限控制、故障隔离分别落在哪一层？ |
+| T8 子任务 | 给子任务一份含唯一标记的材料，对照只返回结论与附带证据的情况 | 如何减少主会话占用，同时让主任务核实结论？ |
 
 ## 学完一次，应该能解释什么？
 
