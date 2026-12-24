@@ -1,0 +1,10 @@
+{
+  "name": "learn-deepseek-harness",
+  "private": true,
+  "scripts": {
+    "dev": "node frontend/learn/serve.mjs",
+    "start": "node frontend/learn/serve.mjs",
+    "test": "node --test tests/navigation.test.mjs tests/server.test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

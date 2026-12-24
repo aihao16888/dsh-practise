@@ -48,7 +48,7 @@ class JobsPageTest(unittest.TestCase):
         self.assertTrue(json.loads(text)["configured"])
         self.assertIn("深圳", self.request("/")[1])
         self.assertIn('name="task"', self.request("/")[1])
-        for path in ("/../.env", "/jobs/runner.py", "/runs/jobs/trace.json", "/%2e%2e/.env"):
+        for path in ("/learn/", "/course/s01/README.md", "/../.env", "/jobs/runner.py", "/runs/jobs/trace.json", "/%2e%2e/.env"):
             self.assertEqual(self.request(path)[0], 404)
         self.assertEqual(self.request("/", Host="other.example")[0], 403)
 

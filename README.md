@@ -8,7 +8,15 @@
 
 ## 打开学习路径
 
-有离线版时，在浏览器中打开 `Learn-DeepSeek-Harness.html` 即可。仓库读者可以直接读[逐课讲义](course/README.md)，或按下文启动 `python -m jobs.web`，在 `/learn/` 按课加载。若用 `file://` 直接打开 [frontend/learn/index.html](frontend/learn/index.html)，进入专题时需选择本仓库的 `course` 目录，浏览器仅在本地读取。
+在仓库根目录启动课程站。需要 Node.js 20 或以上版本和 npm，无需安装依赖、配置密钥或启动 Python。
+
+```sh
+npm run dev
+```
+
+打开 [http://127.0.0.1:5173/](http://127.0.0.1:5173/)。修改讲义后刷新页面即可。按 Ctrl+C 停止服务。端口冲突时可在 Mac 终端运行 `PORT=0 npm run dev`，打开终端打印的地址。
+
+[前端服务](frontend/learn/serve.mjs)只提供课程页面和课程数据。运行 `npm test` 校验站点资源和章节交互。也可以直接读[逐课讲义](course/README.md)，或在浏览器打开已导出的 `Learn-DeepSeek-Harness.html` 离线阅读。
 
 先点「SDK 主线」。从 Python 提交“甲文档的已发布版本是什么？”开始，逐步对照会话、模型和工具之间的消息。选「乙先完成」观察暂存，再选「读取被拒」检查最后返回的业务状态。点击箭头可查看固定版本 Python 与 TypeScript 源码。这是教学推演，无需密钥。文档查询工具为虚构示例。
 
@@ -20,9 +28,9 @@
 
 ## 打开工作台
 
-实践工作台与理论站分开。安装项目依赖后，在项目根目录运行 `python -m jobs.web`。浏览器默认打开理论首页 `/learn/`，要用工作台就访问同一地址的根路径 `/`。保留终端窗口，后续查询在工作台里完成。Mac 也可双击 [Start-Jobs.command](Start-Jobs.command) 准备依赖并启动同一个服务。需要 Python 3.10 或更高版本，推荐 3.12。
+实践工作台与理论站分开。安装项目依赖后，在项目根目录运行 `python -m jobs.web`。它使用独立的本地端口，自动打开岗位搜索 `/#practice/jobs`，不再提供课程站 `/learn/`。保留终端窗口，后续查询在工作台里完成。Mac 也可双击 [Start-Jobs.command](Start-Jobs.command) 准备依赖并启动同一个服务。需要 Python 3.10 或更高版本，推荐 3.12。
 
-**原实验台的源码研读**　先看「请求组装」。为什么 5 条日志只得到 3 条消息？点右侧「启动搜索」，再切换「替换成摘要」。点击中间第 710 行的 `deriveMessages()` 进入[实际实现](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/session-store/src/index.ts#L573-L598)，看它取哪些记录、什么时候复用缓存。做完自测可以跳到对应的判断依据。切换「模型调用与响应」「工具执行」「循环控制」继续学习，所有节点都可以独立跟读。这里用教学输入推演，不发起模型请求。
+**原实验台的源码研读**　切换到「源码研读」，先看「请求组装」。为什么 5 条日志只得到 3 条消息？点右侧「启动搜索」，再切换「替换成摘要」。点击中间第 710 行的 `deriveMessages()` 进入[实际实现](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/session-store/src/index.ts#L573-L598)，看它取哪些记录、什么时候复用缓存。做完自测可以跳到对应的判断依据。切换「模型调用与响应」「工具执行」「循环控制」继续学习，所有节点都可以独立跟读。这里用教学输入推演，不发起模型请求。
 
 **Agent 实战**　在「响应分支」重置后点「用岗位案例验证」，进入第 3 步的实测对照。点 ⇄ 交换路径。实战里的「源码研读」可跳回对应机制。模拟模型和岗位，重跑对照无需密钥。其他推演条件缺少对应记录时，按钮显示「查看标准案例」。
 
