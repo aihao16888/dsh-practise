@@ -10,6 +10,12 @@ const files={
  store:'packages/core/session-store/src/index.ts',surface:'packages/core/session/src/surface.ts'
 };
 const selections={
+ gate:['pipeline',305,321,315,'tools/pre-execute','策略钩子先于工具体'],
+ guardCheck:['pipeline',325,344,328,'checkGuards','放行后仍需检查守卫'],
+ complete:['pipeline',471,490,474,'this.finish','提前结算跳过执行后策略'],
+ post:['pipeline',622,635,624,'tools/post-execute','结果交回前可以拦截'],
+ finish:['pipeline',515,524,522,'this.notifyResult','结算进入最终通知'],
+ observer:['pipeline',535,551,544,'tools/result','观察结果，不能改变决定'],
  run:['api',217,226,217,'def run','调用者传入问题与可选通知处理函数'],
  received:['api',68,78,73,'_is_inbox_receipt','未收到自己的入队事件时继续等待'],
  collect:['api',84,89,88,'events.append','记录通知与根会话事件'],

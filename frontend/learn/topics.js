@@ -9,7 +9,7 @@ const topics = [
   },
   {
     "name": "Tool Refusal",
-    "cn": "拒绝与错误"
+    "cn": "权限与拒绝"
   },
   {
     "name": "Tool Results",

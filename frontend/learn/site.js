@@ -12,8 +12,8 @@ const footer=()=>`<footer>${link(root+'tree/'+sha,'DeepSeek Harness · '+sha.sli
 function home(){
   return `<div class="landing">
     <section class="hero"><h1>Learn DeepSeek Harness</h1>
-      <p>你只问了一次，为什么模型收到了两次请求？</p>
-      <a class="primary" href="#path">进入学习路径 <span>→</span></a><a class="routeStart" href="#route">看两次请求差在哪 →</a>
+      <p>用 DeepSeek Harness SDK 开发自己的 Agent，从查对一份文档开始。</p>
+      <a class="primary" href="#path">进入学习路径 <span>→</span></a><a class="routeStart" href="#route">追踪一次 SDK 调用 →</a>
     </section>
     <section class="overview"><h2>框架里的数据怎样流动？</h2><p>实线表示调用或写入，虚线表示返回。</p>
       ${atlas()}
@@ -28,17 +28,12 @@ function path(){
     [15,'deadline','到期时发出取消信号。','await next()','等待下游返回，之后才能处理结果。'],
     [18,'listTools','发现当前连接提供的工具。','callTool','携带原始工具名和参数发起调用。']
   ];
-  return `<div class="pathPage"><h1>学习路径</h1><p class="lead">先看模型卡在哪里，再跟着一条消息读源码。</p>
-    <section class="firstTrail" aria-label="初次阅读">
-      <h2>“这份文档发到第几版了？”</h2>
-      <p>模型只说“需要查询”。你想要的那个数字，谁去拿？</p>
-      <ol>
-        <li><a href="#read/s01"><b>把结果交回模型</b><span>试试漏掉查询结果，模型还能答对吗？</span></a></li>
-        <li><a href="#read/s02"><b>找到真正读文档的地方</b><span>加一份无权读取的文档，看看哪条指令会停下。</span></a></li>
-        <li><a href="#route"><b>追踪一次完整的 SDK 调用</b><span>对照两次请求，找出版本号第一次出现的位置。</span></a></li>
-      </ol>
-    </section>
-    <h2 class="catalogTitle">按主题选读</h2>
+  return `<div class="pathPage"><h1>学习路径</h1><p class="lead">用 DeepSeek Harness SDK 搭一个能核对文档版本的 Agent。</p>
+    ${buildBoard()}
+    <h2>从一次查询到批量核对</h2>
+    ${buildRoad()}
+    ${delivery()}
+    <h2 class="catalogTitle">专题索引</h2>
     ${groups.map((g,i)=>`<section class="band g${i}" id="group-${i+1}"><a href="#read/${id(i*4+1)}"><h2><i></i>${g} <span>→</span></h2><p>${goals[i]}</p></a>
     <div class="rail">${topics.slice(i*4,i*4+4).map((t,j)=>topicLink(4*i+j+1,`<small>${id(4*i+j+1)}</small> ${t.cn}`)).join('')}</div></section>`).join('')}
     <section class="module" id="compare"><h2>机制对照</h2><p>同一条链路上，两个相似的接口往往承担不同职责。</p>
@@ -50,10 +45,10 @@ function path(){
 function showContents(dest){
   return dest!=='#home';
 }
-function sidebar(n){
+function sidebar(n,mode='learn'){
   return '<a class="catalogHome" href="#path">学习路径</a>'+(trailReturn&&n?`<a class="resumeTrail" href="${trailUrl(trailReturn.scenario,trailReturn.step)}">← 回到主线 · 第 ${trailReturn.step+1} 步</a>`:'')+groups.map((name,i)=>`<section class="g${i}"><a class="group" href="#group-${i+1}"><i></i>${name}</a>${topics.slice(i*4,i*4+4).map((t,j)=>{
     const k=i*4+j+1;
-    return `<a class="item" href="#read/${id(k)}" ${k===n?'aria-current="page"':''} title="${t.name}"><small>${id(k)}</small>${t.cn}</a>`;
+    return `<a class="item" href="#read/${id(k)}" ${k===n&&mode!=='hooks'?'aria-current="page"':''} title="${t.name}"><small>${id(k)}</small>${t.cn}</a>`+(k===3?`<a class="item hookItem" href="#read/s03/hooks" ${n===3&&mode==='hooks'?'aria-current="page"':''}><small>↳</small>执行钩子</a>`:'');
   }).join('')}</section>`).join('');
 }
 const state=new Map();
@@ -117,8 +112,8 @@ if(typeof document!=='undefined'){
     const mode=hash.split('/')[2]||'learn';
     stop();close();
     const saved=side.scrollTop;
-    let dest=hash.split('/')[0],n=Number((hash.match(/^#read\/s(\d\d)(?:\/(?:learn|simulate|source|explore))?$/)||[])[1]);
-    current=topics[n-1]?n:0;
+    let dest=hash.split('/')[0],n=Number((hash.match(/^#read\/s(\d\d)(?:\/(?:learn|simulate|source|explore|hooks))?$/)||[])[1]);
+    current=topics[n-1]&&(mode!=='hooks'||n===3)?n:0;
     if(!current&&!/^#(path|route|layers|compare|group-[1-5])$/.test(dest))dest='#home';
     active=dest;
     const title=current?topics[current-1].name:dest==='#home'?'':dest==='#route'?'SDK 主线':'学习路径';
@@ -150,7 +145,7 @@ if(typeof document!=='undefined'){
     main.innerHTML=html;
     const contents=showContents(dest);
     document.body.classList.toggle('reading',contents);
-    side.innerHTML=contents?sidebar(current):'';
+    side.innerHTML=contents?sidebar(current,mode):'';
     side.scrollTop=dest==='#path'?0:saved;
     revealActive();
     if(current&&$('.trace'))controls(current,...(state.get(current)||[0,0]));
@@ -217,6 +212,16 @@ if(typeof document!=='undefined'){
       e.preventDefault();navigate(a.getAttribute('href'));return;
     }
     const b=e.target.closest('button,[data-row]');
+    if(b?.dataset.change){
+      const board=b.closest('.buildBoard');
+      const args={...board.dataset,[b.dataset.change]:b.dataset.value};
+      const stage=Number(args.stage);
+      const host=board.parentElement;
+      board.outerHTML=buildBoard(stage,args.doc,stage<3?'pre':args.policy);
+      const updated=host.querySelector('.buildBoard');
+      updated.querySelector('button[data-change="'+b.dataset.change+'"][aria-pressed="true"]')?.focus({preventScroll:true});
+      return;
+    }
     if(!b||!current)return;
     if(b.dataset.handoff){
       const panel=b.closest('.handoff');

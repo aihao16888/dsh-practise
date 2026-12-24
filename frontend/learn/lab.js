@@ -9,10 +9,10 @@ function labView(plain=false){
     return `<tr class="${policy===j?'viewing':''}"><th>${plain?label:pick('policy',j,label,policy)}</th><td>${end.requests}</td><td>${end.reads}</td><td class="${done?'resolved':'blocked'}">${done?end.text:'证据不足'}</td></tr>`;
   }).join('');
   return `<section class="lab"><h2>同一个问题，三种做法</h2>
-    <p>当前超时是多少秒？先让固定流程只查应用配置，再给它补一条已知规则。模型由一段确定性规则代替，不联网。改变材料，比较哪种做法能得出答案。</p>
+    <p>甲文档发布到了第几版？先让固定流程只查甲文档，再给它补一条已知规则。模型由一段确定性规则代替，不联网。改变材料，比较哪种做法能得出答案。</p>
     ${plain?'<p>示例为间接引用，最多读取两次。</p>':`<div class="labControls"><div class="switch">${loopLab.situations.map(({label},i)=>pick('situation',i,label,situation)).join('')}</div>
       <div class="switch">${[1,2,3].map(j=>pick('limit',j,'最多读 '+j+' 次',limit)).join('')}</div></div>
-    <div class="extraRule"><button data-lab="known" data-value="${1-lab.known}" aria-pressed="${!!lab.known}"><span>${lab.known?'✓':'＋'}</span> 固定流程也查网关</button><small>当配置指向网关时，再读一次网关说明</small></div>`}
+    <div class="extraRule"><button data-lab="known" data-value="${1-lab.known}" aria-pressed="${!!lab.known}"><span>${lab.known?'✓':'＋'}</span> 固定流程也查主文档</button><small>当甲文档指向主文档时，再读一次主文档</small></div>`}
     <div class="results" aria-live="polite">
       <table><thead><tr><th>做法</th><th>模型请求</th><th>工具读取</th><th>结果</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="events"><h3>${loopLab.strategies[policy]} · ${loopLab.situations[situation].label}</h3>

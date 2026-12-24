@@ -2,18 +2,18 @@
 const loopLab = (() => {
   const strategies = ['单次回答','固定流程','智能体循环'];
   const situations = [
-    {label:'已给原文',start:'超时为 30 秒'},
-    {label:'已知位置',start:'请查应用配置',app:'超时为 30 秒'},
-    {label:'间接引用',start:'请查应用配置',app:'线上沿用网关策略',gateway:'超时为 45 秒'},
-    {label:'循环引用',start:'请查应用配置',app:'线上沿用网关策略',gateway:'请查应用配置'}
+    {label:'已给原文',start:'已发布第 2 版'},
+    {label:'已知位置',start:'请查甲文档',app:'已发布第 2 版'},
+    {label:'间接引用',start:'请查甲文档',app:'沿用主文档版本',parentDoc:'已发布第 3 版'},
+    {label:'循环引用',start:'请查甲文档',app:'沿用主文档版本',parentDoc:'请查甲文档'}
   ];
-  const names={app:'应用配置',gateway:'网关说明'};
+  const names={app:'甲文档',parentDoc:'主文档'};
   // Stand-in for a model reading the latest observation.
   function decide(text){
-    if(text.includes('超时为'))return {answer:text};
-    return {read:text.includes('网关')?'gateway':'app'};
+    if(text.includes('已发布第'))return {answer:text};
+    return {read:text.includes('主文档')?'parentDoc':'app'};
   }
-  function run(caseIndex,policy,limit=2,knownGateway=false){
+  function run(caseIndex,policy,limit=2,knownParent=false){
     const files=situations[caseIndex],events=[];
     let context=files.start,reads=0,requests=0;
     const emit=(role,text)=>events.push({role,text,reads,requests});
@@ -25,10 +25,10 @@ const loopLab = (() => {
     };
     // The fixed policy can be extended with one explicit rule.
     if(policy===1){
-      if(context==='请查应用配置')read('app');
-      if(knownGateway && context==='线上沿用网关策略')read('gateway');
-      const done=context.includes('超时为');
-      emit('程序',done?context:'已用完固定规则，仍缺少数值');
+      if(context==='请查甲文档')read('app');
+      if(knownParent && context==='沿用主文档版本')read('parentDoc');
+      const done=context.includes('已发布第');
+      emit('程序',done?context:'已用完固定规则，仍缺少版本号');
       return {events,done};
     }
     for(;;){

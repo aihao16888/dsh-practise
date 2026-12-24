@@ -10,7 +10,7 @@ const types = {html: 'text/html', css: 'text/css', js: 'text/javascript',
 function asset(path) {
   if (path === '/') return 'index.html';
   if (/^\/(?:index\.html|site\.css|[a-z-]+\.js)$/.test(path)) return path.slice(1);
-  if (/^\/course\/(?:s\d\d\/(?:README\.md|source\.json|simulation\.json)|s01\/loop\.js|mainline\/(?:trace|sources)\.js)$/.test(path))
+  if (/^\/course\/(?:s\d\d\/(?:README\.md|source\.json|simulation\.json)|s01\/loop\.js|mainline\/(?:trace|sources|build)\.js)$/.test(path))
     return '../..' + path;
 }
 
@@ -39,7 +39,8 @@ export function courseServer() {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  const port = Number(process.env.PORT ?? 5173);
+  const index = process.argv.indexOf('--port');
+  const port = Number(index < 0 ? (process.env.PORT ?? 5173) : process.argv[index+1]);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('PORT 应为 0 到 65535 的整数');
   const server = courseServer();
   server.on('error', error => {

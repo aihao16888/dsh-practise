@@ -374,18 +374,6 @@ header #theme svg,header [aria-label="GitHub 仓库"] svg{width:20px;height:20px
 .item[aria-current]{color:var(--tone);box-shadow:inset 3px 0 var(--tone)}
 .item[aria-current] small{color:inherit}
 #menu{font-size:14px;white-space:nowrap}
-.firstTrail{border-block:1px solid var(--edge);padding:24px 0;margin:22px 0 34px}
-.firstTrail h2{font-size:23px}
-.firstTrail p{margin:7px 0 22px}
-.firstTrail ol{list-style:none;counter-reset:parts;padding:0;margin:0}
-.firstTrail li{counter-increment:parts;position:relative}
-.firstTrail li:not(:last-child):before{content:'';position:absolute;left:16px;top:28px;bottom:-15px;border-left:1px solid var(--edge)}
-.firstTrail li a{display:grid;position:relative;grid-template-columns:34px 1fr auto;column-gap:16px;align-items:center;padding:10px 10px 10px 0}
-.firstTrail li a:before{content:counter(parts);display:grid;place-items:center;grid-row:1/3;height:32px;border-radius:50%;background:var(--soft);color:var(--blue);font:600 14px var(--mono)}
-.firstTrail li a:after{content:'→';grid-column:3;grid-row:1/3;color:var(--blue)}
-.firstTrail span{color:var(--muted);grid-column:2;font-size:15px}
-.firstTrail a:hover b{text-decoration:underline;text-underline-offset:4px}
-.firstTrail a:hover:before{background:var(--blue);color:var(--bg)}
 .handoff{border:1px solid var(--edge);border-radius:13px;margin:20px 0;overflow:hidden}
 .handoffTop,.handoff .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .handoffTop{padding:12px 18px;justify-content:space-between;border-bottom:1px solid var(--edge)}
@@ -412,8 +400,58 @@ header #theme svg,header [aria-label="GitHub 仓库"] svg{width:20px;height:20px
 @media(max-width:540px){
  .exchange{grid-template-columns:1fr}
  .exchange>div+div{border:0;border-top:1px solid var(--edge)}
- .firstTrail li a{column-gap:10px}
- .firstTrail h2{font-size:20px}
  .handoff button{padding:7px 9px;font-size:14px}
 }
 @media(max-width:380px){#menu span{display:none}header .wrap{column-gap:7px}}
+
+/* Guided course and policy comparison */
+.buildBoard{margin:20px 0 36px;overflow:hidden;border:1px solid var(--edge);border-radius:14px;background:var(--bg)}
+.buildTabs,.buildLinks,.buildChoices{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.buildTabs{gap:0;background:var(--paper);border-bottom:1px solid var(--edge)}
+.buildTabs button{flex:1;min-height:49px;color:var(--muted);font-size:15px}
+.buildTabs button[aria-pressed=true]{background:var(--bg);color:var(--blue);font-weight:650;box-shadow:inset 0 -2px currentColor}
+.buildInside{padding:22px 26px 10px}
+.buildInside h2,.lesson .buildInside h2{margin:0 0 14px;font-size:21px}
+.buildChoices button{font-size:14px;padding:4px 11px;border:1px solid var(--edge);border-radius:7px}
+.buildChoices button[aria-pressed=true]{color:var(--blue);border-color:currentColor;background:var(--paper)}
+.buildGraph{background:radial-gradient(var(--dotgrid) .8px, transparent .9px) center/16px 16px;overflow:auto;margin-top:9px}
+.buildGraph svg{display:block;width:100%;min-width:465px;max-width:680px;margin:auto}
+.buildGraph text{font-size:15px;text-anchor:middle;font-weight:550}
+.buildGraph g text{fill:currentColor}
+.buildFacts{display:grid;grid-template-columns:1fr 1.4fr 1fr;border-block:1px solid var(--edge);padding:11px 0}
+.buildFacts>div{text-align:center;font-weight:550;font-size:15px}
+.buildFacts>div+div{border-left:1px solid var(--edge)}
+.buildFacts small{display:block;font-size:13px;line-height:1.65;font-weight:400}
+.buildInside>p{font-size:15px;margin:14px 0}
+.buildLinks{justify-content:space-between;margin:9px 0 16px;font-size:15px}
+.buildLinks a,.extension a,.delivery a{color:var(--blue)}
+.buildLinks button{color:var(--bg);background:var(--ink);border-radius:8px;padding:8px 16px}
+.buildLinks button:hover{background:var(--blue)}
+.road{margin:16px 0 36px}
+.road h3{margin:26px 0 9px;font-size:18px}
+.road a{display:grid;grid-template-columns:114px 1fr;align-items:baseline;gap:10px;padding:11px 10px;border-bottom:1px solid var(--edge);font-size:15px}
+.road b{color:var(--tone);font-weight:550}
+.road a:hover{background:var(--paper)}
+.extension,.delivery{margin:30px 0;border-block:1px solid var(--edge);padding:21px 0}
+.extension h3{margin-top:5px}
+.extension p,.delivery p{margin:10px 0 15px}
+.extension a{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px}
+.extension a:hover,.delivery a:hover,.buildLinks a:hover{text-decoration:underline}
+.hookItem{padding-left:25px}
+.delivery .results{display:block;overflow:auto}
+.delivery table{min-width:430px;width:100%}
+@media(max-width:650px){
+ .buildInside{padding:15px 12px 7px}
+ .buildTabs button{font-size:13px;min-height:44px}
+ .buildInside h2,.lesson .buildInside h2{font-size:18px}
+ .buildFacts>div,.buildLinks{font-size:13px}
+ .buildChoices button{font-size:13px;padding:4px 8px}
+ .road a{grid-template-columns:76px 1fr;padding-inline:0}
+ .buildGraph svg{min-width:0}
+ .buildGraph text{font-size:20px}
+}
+
+.pairProof{border-left:3px solid var(--teal);padding:10px 15px;background:var(--paper);margin-top:16px;font-size:14px}
+.buildGraph text{paint-order:stroke;stroke:var(--bg);stroke-width:4}
+.buildGraph>svg>text{transform:translateY(-16px)}
+.buildGraph>svg>text{font-weight:600}

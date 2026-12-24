@@ -42,10 +42,10 @@ function walkthrough(name){
     '用服务端可信身份核对访问范围，限制模型可以指定的参数。','ask','start');
    if(!deny)reads+=calls.length;
    add('dispatch',2,1,deny?1:3,deny?'提前拒绝':'读取版本',deny?'没有业务读取，仍有错误结果':'找到定义，调用具体实现',
-    deny?'本例假定准备阶段明确拒绝，调用未取消。管线提前返回错误，不进入工具体。拒绝本身就是接下来需要处理的信息。':
+    deny?'本例假定工具注册表在准备阶段明确拒绝，调用未取消。管线提前返回错误，不进入工具体。拒绝本身就是接下来需要处理的信息。':
     '按名查找工具，假设检查通过，随后进入 tool.execute。这里假设工具已经注册，在接入方的服务中读版本。'+(calls.length>1?'两项都允许并发，且容量至少为二。':''),
     [['收到指令',calls.length+' 条'],['工具体执行',reads+' 次']],
-    deny?'说明无法取得证据，不要扩大权限自动重试。':'校验文档标识，返回已发布版本，避免把草稿混进结果。','lookup',deny?'reject':'invoke');
+    deny?'说明无法取得证据，不要扩大权限自动重试。':'校验文档标识，返回已发布版本，避免把草稿混进结果。','lookup',...(deny?['reject','complete','finish','observer']:['gate','guardCheck','invoke','post','finish','observer']));
    const slots=[],results=[];
    let cursor=0;
    for(const c of [...calls].reverse()){
@@ -57,7 +57,7 @@ function walkthrough(name){
       '区分工具返回和结果提交。不能根据第一个完成时间给用户标注甲的版本。','prepare','order');
    }
    const rows=results.map(c=>[c.id+' · '+c.doc,c.value]);
-   add('ordered',4,deny?1:3,1,deny?'错误配对':'按序提交','谁的结果，排在第几项？',
+   add('ordered',4,deny?1:3,1,deny?'提交错误':'按序提交','谁的结果，排在第几项？',
     (deny?'准备阶段产生的错误也占一个位置。':'每一项都有自己的位置。')+'提交从前向后进行。每次写入会话都会经历下一步的检查与通知。多项时，图中把逐项发生的动作按职责合并展示。',
     rows,'用调用编号配对。同名工具执行两次时，单看工具名无法区分对应的文档。',deny?'reject':'prepare','order','commit');
    add('record',9,1,4,'追加结果','把结果写成会话事件',

@@ -31,8 +31,11 @@ test('Every topic opens from the path and sidebar, with adjacent lessons only',(
     assert.ok(path().includes(ref+'><small>'));
     assert.ok(sidebar(n).includes(ref+' aria-current="page"'));
     const body=lesson(n,true),nav=body.split('class="pager"')[1].split('</div>')[0];
-    assert.equal(nav.includes('上一篇'),n>1);
-    assert.equal(nav.includes('下一篇'),n<20);
+    const {buildSteps,buildUrl,buildIndex}=vm.runInNewContext(source+'\n;({buildSteps,buildUrl,buildIndex})');
+    const pos=buildIndex(n);
+    assert.equal(nav.includes('上一篇'),pos>0);
+    assert.equal(nav.includes('下一篇'),pos+1<buildSteps.length);
+    for(const row of [buildSteps[pos-1],buildSteps[pos+1]])if(row)assert.ok(nav.includes(buildUrl(row[0])));
     assert.ok(body.indexOf('<svg')>0&&body.indexOf('<svg')<body.indexOf('<figure'));
     assert.ok(body.includes(lessons[n-1].options[lessons[n-1].correct]));
     for(const p of lessons[n-1].parts){
@@ -84,7 +87,8 @@ test('Offline export preserves the landing page, all chapters and source with sc
   assert.ok(plain.includes('id="route"')&&plain.includes('final_response'));
   assert.ok(plain.includes('id="home"')&&plain.includes('id="path"'));
   const parts=plain.split('<section class="plain" id="read/').slice(1);
-  assert.equal(parts.length,20);
+  assert.equal(parts.length,21);
+  assert.ok(parts.pop().startsWith('s03/hooks'));
   parts.forEach((part,i)=>{
     assert.ok(part.startsWith(id(i+1)+'"'));
     assert.ok(part.indexOf('<svg')>0 && part.indexOf('<figure ')>part.indexOf('<svg'));
@@ -159,10 +163,10 @@ test('Fixed flow wins for a known field. A loop can follow references but needs 
   assert.equal(run(2,0).done,false);
   assert.equal(run(2,1).done,false);
   const extended=run(2,1,2,true);
-  assert.equal(extended.events.at(-1).text,'超时为 45 秒');
+  assert.equal(extended.events.at(-1).text,'已发布第 3 版');
   assert.equal(extended.events.at(-1).requests,0);
   assert.equal(run(2,2,1).done,false);
-  assert.equal(run(2,2,2).events.at(-1).text,'超时为 45 秒');
+  assert.equal(run(2,2,2).events.at(-1).text,'已发布第 3 版');
   for(const limit of [1,2,3]){
     const result=run(3,2,limit);assert.ok(!result.done);
     assert.equal(result.events.at(-1).reads,limit);
@@ -267,4 +271,25 @@ test('The introduction keeps tool output separate until the learner sends it',()
   assert.match(handoff('sent'),/第二次请求/);
   assert.match(handoff('direct'),/省去第二次请求/);
   assert.match(handoff('skip'),/data-handoff="sent"/);
+});
+
+test('版本查询从无证据到受限读取，执行后拦截不能抹去读取',()=>{
+  const {buildCase,buildSteps,buildBoard,buildUrl}=vm.runInNewContext(source+'\n;({buildCase,buildSteps,buildBoard,buildUrl})');
+  assert.equal(buildSteps.slice(0,5).map(row=>row[0]).join(','),'1,2,3,hooks,4');
+  assert.equal(new Set(buildSteps.map(row=>row[0])).size,21);
+  assert.equal(buildCase(0,'甲').read,false);
+  assert.equal(buildCase(1,'乙').read,true);
+  assert.equal(buildCase(2,'乙').read,false);
+  assert.equal(buildCase(3,'乙').audit,'乙 · 拒绝');
+  assert.equal(buildCase(3,'乙','post').read,true);
+  assert.equal(buildCase(3,'乙','post').evidence,'结果已拦截');
+  assert.equal(buildCase(3,'甲').evidence,'第 3 版');
+  assert.match(buildBoard(3,'乙','post'),/tools\/post-execute/);
+  assert.match(buildBoard(4,'乙'),/A · 无法确认乙的版本.*B · 甲 · 第 3 版/);
+  const overview=path();
+  for(const [i,[key]] of buildSteps.entries()){
+    assert.ok(overview.includes('href="'+buildUrl(key)+'"'),String(key));
+    const html=key==='hooks'?lesson(3,false,'hooks'):lesson(key);
+    if(i+1<buildSteps.length)assert.ok(html.includes('href="'+buildUrl(buildSteps[i+1][0])+'"'),String(key));
+  }
 });
