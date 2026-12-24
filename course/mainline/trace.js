@@ -20,8 +20,8 @@ function walkthrough(name){
    frames.push({key,chapter,from,to,action,title,why,data,owner,refs,reads,
      requests:requestsData.length,requestsData:requestsData.slice()});
  }
- add('sdk',20,0,1,'提交问题','先订阅，再送出问题',
-   'Python 的 Session.run 先订阅会话通知，随后发出 session/query。运行时很快就可能产生事件，所以订阅要提前。一次调用可以持续到多次模型请求都结束。',
+ add('sdk',20,0,1,'提交问题','为什么先订阅通知？',
+   '如果先发问题，再开始接收通知，就可能错过消息入队的通知。SDK 先订阅会话通知，再提交问题。',
    [['应用调用','session.run("'+question+'")'],['发送','session/query · 普通文本']],
    '让同一件工作使用对应的会话。通知可用于显示进度。','run','subscribe','query','handle');
  add('inbox',20,1,4,'入队','拿到回执，还没有答案',

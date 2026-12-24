@@ -184,13 +184,13 @@ function overview(n){
 function loopMap(){
   const line=(path,color)=>wire('cycle',path,color);
   const node=(x,y,t,c)=>`<g transform="translate(${x} ${y})" style="color:var(--${c})"><rect width="155" height="49" rx="10" class="node"/><text x="77" y="30">${t}</text></g>`;
-  return `<div class="paper concept"><svg role="img" aria-label="模型提出工具请求，框架检查并执行，结果写入会话。若本步没有结束要求，下一步带回结果。可结束时仍需检查队列。" viewBox="0 0 774 245">${marker('cycle',colors)}
-  ${node(29,36,'框架组装消息','blue')}${node(302,36,'模型回复','purple')}${node(586,36,'检查并执行工具','teal')}
-  ${node(586,157,'结果写入会话','teal')}${node(302,157,'外层检查队列','amber')}
+  return `<div class="paper concept"><svg role="img" aria-label="模型提出工具请求，框架检查并执行，写入「第 3 版」。若本步没有结束要求，下一步带回结果。可结束时仍需检查队列。" viewBox="0 0 774 245">${marker('cycle',colors)}
+  ${node(29,36,'框架组装消息','blue')}${node(302,36,'模型回复','purple')}${node(586,36,'检查后查询版本','teal')}
+  ${node(586,157,'写入「第 3 版」','teal')}${node(302,157,'外层检查队列','amber')}
   ${line('M184 60H298','blue')}${line('M457 60H582','purple')}${line('M663 85V153','teal')}
   ${line('M379 85V153','amber')}${line('M663 206V227H106V89','teal')}
   <text x="241" y="48">请求</text><text x="520" y="48">有工具指令</text><text x="453" y="120">纯文本完成</text>
-  <text x="199" y="210">本步未要求结束</text>
+  <text x="199" y="210">继续时带上「第 3 版」</text>
   </svg></div>`;
 }
 

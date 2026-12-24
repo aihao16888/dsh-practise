@@ -12,10 +12,10 @@ const footer=()=>`<footer>${link(root+'tree/'+sha,'DeepSeek Harness · '+sha.sli
 function home(){
   return `<div class="landing">
     <section class="hero"><h1>Learn DeepSeek Harness</h1>
-      <p>从应用提交问题，到模型拿到工具结果，再到 SDK 交回答案。</p>
-      <a class="primary" href="#path">进入学习路径 <span>→</span></a><a class="routeStart" href="#route">跟一次 SDK 调用走完整条主线 →</a>
+      <p>你只问了一次，为什么模型收到了两次请求？</p>
+      <a class="primary" href="#path">进入学习路径 <span>→</span></a><a class="routeStart" href="#route">看两次请求差在哪 →</a>
     </section>
-    <section class="overview"><h2>框架里的数据怎样流动？</h2><p>实线跟踪调用与写入，虚线跟踪返回值。选择模块，打开对应源码专题。</p>
+    <section class="overview"><h2>框架里的数据怎样流动？</h2><p>实线表示调用或写入，虚线表示返回。</p>
       ${atlas()}
     </section>
     <section class="directory"><h2>五组机制，二十个专题</h2>
@@ -28,7 +28,7 @@ function path(){
     [15,'deadline','到期时发出取消信号。','await next()','等待下游返回，之后才能处理结果。'],
     [18,'listTools','发现当前连接提供的工具。','callTool','携带原始工具名和参数发起调用。']
   ];
-  return `<div class="pathPage"><h1>学习路径</h1><p class="lead">初次阅读可以跟一次调用走完六章。也可以按问题查阅下方专题，编号用于定位。</p>${routeCard()}
+  return `<div class="pathPage"><h1>学习路径</h1><p class="lead">先跟一次调用读懂六个机制，或按问题选课。</p>${routeCard()}
     ${groups.map((g,i)=>`<section class="band g${i}" id="group-${i+1}"><a href="#read/${id(i*4+1)}"><h2><i></i>${g} <span>→</span></h2><p>${goals[i]}</p></a>
     <div class="rail">${topics.slice(i*4,i*4+4).map((t,j)=>topicLink(4*i+j+1,`<small>${id(4*i+j+1)}</small> ${t.cn}`)).join('')}</div></section>`).join('')}
     <section class="module" id="compare"><h2>机制对照</h2><p>同一条链路上，两个相似的接口往往承担不同职责。</p>

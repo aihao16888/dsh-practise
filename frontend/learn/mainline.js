@@ -8,7 +8,7 @@ function routePick(n){
   return i>=0?trailUrl(key,i):trailUrl('lookup',walkthrough('lookup').findIndex(f=>f.chapter===n));
 }
 function routeCard(){
-  return `<a class="trailCard" href="${trailUrl()}"><div><b>跟一次 SDK 调用走完六章</b><p>查到的版本号，怎样变成模型下一次回答的依据？</p></div><span>开始推演 →</span></a>`;
+  return `<a class="trailCard" href="${trailUrl()}"><div><b>一次提问，两次模型请求</b><p>第二次请求里多了什么？</p></div><span>开始推演 →</span></a>`;
 }
 function routeDiagram(frames,selected,scenario,plain){
   const labels=['应用与 SDK','框架','模型','工具','会话'];
@@ -54,8 +54,8 @@ function routeView(scenario='lookup',step=0,plain=false){
   const steps=`<div class="trailStep">${jump(step-1,'← 上一步')}<small>${step+1} / ${all.length}</small>${step===all.length-1?jump(0,'回到开头 ↺'):jump(step+1,'下一步 →')}</div>`;
   return `<article class="trailPage">
     <div class="crumb"><a href="#path">学习路径</a>　/　SDK 调用主线　·　源码推演</div>
-    <h1>一次调用，模型会被问几次？</h1>
-    <p>${trailCases[scenario].question}　<span>文档与工具为虚构示例，未连接业务系统。</span></p>
+    <h1>一次提问，模型收到几次请求？</h1>
+    <p>${trailCases[scenario].question}　<span>模拟案例，未联网。</span></p>
     ${plain?'':`<nav class="trailChoices" aria-label="改变查询条件">${picker}</nav>`}
     <div class="trailGrid"><div class="trailLeft"><div class="paper">${routeDiagram(all,step,scenario,plain)}</div>
     <div class="numbers"><span>SDK 调用 <b>1</b></span><span>模型请求 <b>${f.requests}</b></span><span>业务读取 <b>${f.reads}</b></span></div></div>

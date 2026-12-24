@@ -21,7 +21,7 @@ function lesson(n,plain=false,mode='learn'){
 }
 function learnView(n,g,plain){
   const go=[20,1,2,4,9,10].includes(n)&&!plain?`<a class="trailBack" href="${routePick(n)}">在 SDK 主线中看这一步 →</a>`:'';
-  return go+'<div class="articleCopy">'+articleText(n,g.learn)+'</div>'+
+  return '<div class="articleCopy">'+articleText(n,g.learn)+'</div>'+go+
     (plain?'':nextMode(n,'simulate',n===1?'再试一组条件，比较三种策略':'换个条件，看看路径如何改变'));
 }
 function simulationView(n,plain){

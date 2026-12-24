@@ -12,26 +12,26 @@
 
 | 专题 | 先想一想 |
 |---|---|
-| [s01 Agent Loop · 智能体循环](s01/README.md) | 模型一定要用 Agent Loop 吗？ |
-| [s02 Tool Use · 工具调用](s02/README.md) | 模型说“查甲的版本”，谁真的去读？ |
-| [s03 Tool Refusal · 拒绝与错误](s03/README.md) | 没有执行工具，模型怎么知道哪里出了错？ |
-| [s04 Tool Results · 结果回写](s04/README.md) | 乙先读完，为什么甲的结果先写入？ |
-| [s05 Todo List · 待办清单](s05/README.md) | 任务被打断，怎样知道还有哪项没做？ |
-| [s06 Plan Mode · 计划模式](s06/README.md) | 切换计划模式，已经发出去的请求会变吗？ |
-| [s07 Skills · 技能加载](s07/README.md) | 技能有几十项，模型每次都要读完吗？ |
-| [s08 Subagent · 子智能体](s08/README.md) | 怎样把一项长调查交给子智能体？ |
-| [s09 Session · 会话事件](s09/README.md) | 写进去的版本号，谁最先能读到？ |
-| [s10 Message History · 消息派生](s10/README.md) | 第二次请求为什么能看到第 3 版？ |
-| [s11 System Prompt · 系统提示](s11/README.md) | 多个插件都能写提示，谁来决定模型先读哪段？ |
-| [s12 Compaction · 上下文压缩](s12/README.md) | 历史越来越长，能把半段摘要当作新上下文吗？ |
-| [s13 Tool Scheduling · 并发调度](s13/README.md) | 两个读取之间夹了一次写入，后一个能先跑吗？ |
-| [s14 Model Retry · 请求重试](s14/README.md) | 对方说等十秒，本地最多等三秒，应该等多久？ |
-| [s15 Timeout · 超时与取消](s15/README.md) | 时间已经到了，为什么还要等工具返回？ |
-| [s16 Schedules · 定时任务](s16/README.md) | 同一句定时指令，明天应该在哪段对话中执行？ |
-| [s17 Plugin Manager · 插件管理](s17/README.md) | 安装了包，为什么智能体还不能使用它？ |
-| [s18 MCP Tools · 外部工具](s18/README.md) | 两台服务都有同名工具，模型怎么选对一个？ |
-| [s19 Agent Teams · 团队协作](s19/README.md) | 已有人认领，为什么还不能开始？ |
-| [s20 SDK Entry · SDK 入口](s20/README.md) | 调用一次 SDK，为什么会收到许多条通知？ |
+| [s01 Agent Loop · 智能体循环](s01/README.md) | 工具查到了第 3 版，模型怎么还不知道？ |
+| [s02 Tool Use · 工具调用](s02/README.md) | 模型要查两份文档，为什么只读了一份？ |
+| [s03 Tool Refusal · 拒绝与错误](s03/README.md) | 工具没运行，哪来的错误结果？ |
+| [s04 Tool Results · 结果回写](s04/README.md) | 乙先查完，为什么要等甲？ |
+| [s05 Todo List · 待办清单](s05/README.md) | 只更新第二项，第一项怎么消失了？ |
+| [s06 Plan Mode · 计划模式](s06/README.md) | 刚切到计划模式，为什么这一步还在执行？ |
+| [s07 Skills · 技能加载](s07/README.md) | 只想改格式，模型要读完所有技能吗？ |
+| [s08 Subagent · 子智能体](s08/README.md) | 子智能体已经启动，调查结果呢？ |
+| [s09 Session · 会话事件](s09/README.md) | 页面刚收到通知，能读到新版本号吗？ |
+| [s10 Message History · 消息派生](s10/README.md) | 三条会话记录，为什么只发给模型两条？ |
+| [s11 System Prompt · 系统提示](s11/README.md) | 两段提示排在同一位，谁在前？ |
+| [s12 Compaction · 上下文压缩](s12/README.md) | 摘要写到一半中断，旧对话还在吗？ |
+| [s13 Tool Scheduling · 并发调度](s13/README.md) | 两次读取能一起跑吗？ |
+| [s14 Model Retry · 请求重试](s14/README.md) | 最多等 3 秒，服务端却要求等 10 秒？ |
+| [s15 Timeout · 超时与取消](s15/README.md) | 超时设了 2 秒，为什么等了 5 秒？ |
+| [s16 Schedules · 定时任务](s16/README.md) | 明早继续，接着哪段对话？ |
+| [s17 Plugin Manager · 插件管理](s17/README.md) | 插件装好了，为什么模型还找不到工具？ |
+| [s18 MCP Tools · 外部工具](s18/README.md) | 两个系统都有 lookup，怎么调对一个？ |
+| [s19 Agent Teams · 团队协作](s19/README.md) | 任务已经有人接了，为什么还不能开工？ |
+| [s20 SDK Entry · SDK 入口](s20/README.md) | 调用一次 SDK，什么时候才算拿到答案？ |
 
 ## 怎样维护一课
 
