@@ -1,259 +1,142 @@
-// Grid cells 0..8 run left-to-right in three rows. Each node names its
-// source excerpt, not a line guessed from its position in the drawing.
-// Cases describe visible paths in the drawing, not recorded SDK events.
-const scenes = {
-  1:['模型怎样看到搜索结果？',[
-    [0,2,'再问模型','带上会话消息'],[1,0,'有工具指令？','看回复的类型','ask'],[2,3,'收件箱为空？','结束前再检查','ask'],
-    [4,1,'执行搜索','本批不要求结束'],[3,1,'结果写回','会话多一条消息','ok'],[5,3,'结束本轮','交还控制权','stop']
-  ],['01','14有','43','30','12无','25是','20还有补充'],[
-    ['附带指令','01430',1,'搜索结果写回会话，框架再问一次模型。沿着回到左上角的箭头走，就能看出一次提问为什么可能触发多次模型请求。'],
-    ['只有文字','0125',0,'即使写了“我会搜索”，也没有可执行的指令。这里假设退出前没有新消息，于是本轮结束。'],
-    ['临时补充','0120',3,'工具指令为零，但你刚补了一句“只看深圳”。退出前的检查发现收件箱有新消息，框架继续处理。']
-  ]],
-  2:['一批指令怎样找到具体函数？',[
-    [0,0,'收到一批指令','搜索 + 读取'],[1,1,'按名字找定义','取出各自的实现'],[2,1,'准备通过？','以搜索为例','ask'],
-    [5,3,'调用搜索函数','传入深圳岗位','ok'],[4,2,'提前返回','只交回错误','stop'],[3,0,'读取指令','单独处理']
-  ],['01','12','03','25是','24否'],[
-    ['允许搜索','0125 03',3,'批处理服务把两项指令分开。只有右下角真正进入了搜索函数，它仍可能直接返回缓存。'],
-    ['拒绝搜索','0124 03',2,'搜索在准备阶段就返回了错误。另一个读取任务有自己的检查，搜索被拒绝不能证明整批都失败。']
-  ]],
-  3:['相同的失败提示，出错位置相同吗？',[
-    [0,0,'读取附件','检查访问资格'],[1,0,'能否读取？','准备阶段','ask'],[2,1,'拒绝执行','保留原因','stop'],
-    [4,1,'尝试读取','文件已被移走'],[5,2,'写回错误','保留调用编号','ok']
-  ],['01','12否','14是','25','45'],[
-    ['权限拒绝','0125',1,'拒绝原因被包装成一条结果。模型可以看到失败，但读取函数一次也没有运行。'],
-    ['文件已丢失','0145',2,'这次通过了检查，实际读取时才失败。两条路径汇到同一个错误标记，定位原因要往前看。']
-  ]],
-  4:['两份答复，按编号还是按顺序？',[],[],[
-    ['按调用编号','',1,'广州先回来，也能沿着 B 找到广州的请求。编号跟着答复走，返回次序可以改变。'],
-    ['误按先后配对','',0,'反例中，先到的广州结果被塞给了深圳。两条线看似更整齐，城市和数量却都错了。']
-  ]],
-  5:['哪一道检查挡住了整份清单？',[
-    [0,0,'整理文字','去首尾空格'],[1,0,'标题重复？','逐字比较','ask'],[2,0,'拒绝写入','已有同名待办','stop'],
-    [4,1,'允许并行？','已有一项进行中','ask'],[3,1,'拒绝写入','进度发生冲突','stop'],[5,2,'写入会话','确认归属后保存','ok']
-  ],['01','12是','14否','43否','45是'],[
-    ['新增并行项','0145',2,'新标题和原来不同，配置又允许多项进行中。通过两道检查后，才把整份清单写进所属会话。'],
-    ['同名','012',0,'“ 收集岗位 ”去掉空格后与旧标题相同。检查在第一关结束，不会检查并行配置。'],
-    ['禁止并行','0143',1,'换了标题也可能保存失败。已有进行中的任务，第二项不能再标为进行中。']
-  ]],
-  6:['点击开关和模式生效相隔哪一步？',[
-    [0,0,'点击计划模式','登记切换意图'],[1,0,'下一步获准？','等待步骤检查','ask'],[2,0,'暂缓切换','意图仍在','stop'],
-    [4,1,'比对原状态','本例原为普通'],[5,1,'记下变化','清除待办意图','ok'],[8,2,'附上说明','有说明才追加']
-  ],['01','12否','14是','45','58'],[
-    ['获准进入','01458',1,'步骤获准后才比对状态。先记下变化，再清掉意图，写入失败时还有机会重试。'],
-    ['未获准','012',0,'界面已经受理切换，但下一步没有获准。框架还没走到应用新模式的位置。']
-  ]],
-  7:['为什么能看到技能名，却拿不到正文？',[
-    [0,0,'技能目录','筛选规范 · 摘要'],[1,1,'允许调用？','先查摘要资格','ask'],[2,1,'读取详情','再查资源和资格'],
-    [4,1,'返回不可用','没有获得正文','stop'],[5,2,'交回规范','只查 1–5 年','ok']
-  ],['01','12是','14否','25有效','24失效'],[
-    ['读取成功','0125',2,'目录帮模型发现技能，正文才给出筛选条件。取得规范之后，还要另行执行搜索和筛选。'],
-    ['仅可见','014',1,'能在目录中找到名字，但没有调用资格，详情读取会被跳过。'],
-    ['资源已移除','0124',1,'目录查询和取详情发生在两个时刻。中间的资源变动使第二次读取失败。']
-  ]],
-  8:['子任务的回执和报告分别送到哪里？',[
-    [0,0,'父任务','核实三家公司'],[1,0,'核对执行者','提供方是否变化','ask'],[2,1,'发出子任务','携带父级关联'],
-    [5,2,'启动回执','名称 + 启动标识'],[4,2,'父级收到','当前调用返回','ok'],[3,0,'中止委派','提供方已变','stop']
-  ],['01','12一致','25','54','13变化'],[
-    ['正常启动','01254',2,'返回给父级的是启动凭据。指定报告应交给父级只说明目的地，核实报告需要后续交付记录才能确认。'],
-    ['执行者被换','013',0,'准备期间执行者发生变化，之前对它的检查已经不可靠。框架在交出材料前停止。']
-  ]],
-  9:['通知发出时，日志里已经有什么？',[
-    [0,0,'新事件','内存已有 7 条'],[1,0,'检查顺序','能否接在末尾','ask'],[2,1,'收集监听者','此时尚未通知'],
-    [5,2,'追加到内存','7 条变 8 条'],[4,2,'追加事件数据','可能在此抛错','ask'],[3,2,'通知监听者','可读到第 8 条','ok']
-  ],['01','12','25','54','43'],[
-    ['正常提交','012543',2,'先写内存，后发通知。回调读取日志时，新增事件已经在里面了。这里没有证明磁盘写入成功。'],
-    ['追加数据失败','01254',2,'内存已经变为 8 条，后续追加数据时抛错，通知没有发出。只统计面板通知会少算一条。'],
-    ['顺序不合法','01',0,'校验在写入前失败，内存停在 7 条，监听者也没有收到通知。']
-  ]],
-  10:['会话里的五条记录，为什么只发三条？',[],[],[
-    ['只追加结果','',2,'整理消息时，先按可见范围取出记录。步骤和登记调用只记过程，助手消息已经包含调用指令，所以无须再发一次。'],
-    ['历史换成摘要','',1,'原问题仍可在日志里查到，但可见位置已经换成摘要。旧缓存失效，即使最后仍有三条消息，也得重新整理。']
-  ]],
-  11:['两段提示怎样拼成模型看到的文字？',[
-    [0,0,'地区限制','顺序 10 · 仅深圳'],[3,0,'输出格式','顺序 20 · 表格'],[1,1,'变换与排序','数值小的在前'],[2,2,'过滤空段','跳过停用的段落','ask'],[5,2,'系统提示','用空行连接','ok']
-  ],['01','31','12','25'],[
-    ['地区启用','0125 31',2,'先读到“仅深圳”，空一行，再读到“表格输出”。两段配置最后合成一段文字。'],
-    ['地区停用','3125',2,'模型最终只收到格式要求。调整顺序无法救回被停用的内容，应该先看每段的启用状态。']
-  ]],
-  12:['哪些信息能穿过上下文压缩？',[
-    [0,0,'旧对话','深圳 · 经验 ≤5 年'],[3,0,'交接要求','概括任务与约束'],[1,0,'请求模型摘要','附上交接要求'],[2,1,'结束且非空？','只检查形式','ask'],
-    [5,2,'包装交接内容','加起止标记','ok'],[4,1,'拒收摘要','异常或空白','stop']
-  ],['01','31','12','25是','24否'],[
-    ['地区丢失','0125 31',1,'若摘要只剩“经验不超过五年”，它仍然有内容，形式检查会通过。要验证地区是否保留，必须再对照原文。'],
-    ['只剩空格','0124 31',1,'模型正常结束也可能没有有效文字。去掉空白以后没有摘要，就不能包装成交接内容。']
-  ]],
-  13:['哪些读取可以重叠，谁必须等写入？',[],[],[
-    ['三项可并行','',1,'三次读取在第 1 秒内重叠。独占写入等它们都结束才开始，读取 D 还要等写入完成。示例共 4 秒。'],
-    ['读取 B 独占','',2,'B 把 A 和 C 隔开，C 也不能提前绕过 B。总用时从 4 秒增加到 6 秒。这里假设并发上限为 3。']
-  ]],
-  14:['一次失败之后，谁决定等待多久？',[
-    [0,0,'请求失败','本例允许重试'],[1,0,'还有次数？','普通重试策略','ask'],[2,1,'服务端建议','先核对有效期','ask'],
-    [4,0,'交还处理权','本策略不再安排','stop'],[5,1,'按建议等待','例如 2 秒','ok'],[8,2,'本地计算','指数延迟与上限']
-  ],['01','12有','14无','25有效','24过长','28未给出'],[
-    ['建议可用','0125',1,'还剩一次机会，服务端建议等 2 秒，低于 3 秒上限。这次直接采用建议。'],
-    ['建议过长','0124',1,'建议等 5 秒，超过本例上限。普通策略交还处理权，不会擅自改成等待 3 秒。'],
-    ['次数用完','014',0,'先查次数，再查等待建议。次数已经用完，后面的计算不会执行。'],
-    ['没有建议','0128',2,'没有有效建议时才算本地延迟。初始 1 秒、不加扰动、上限 3 秒，前三次分别等待 1、2、3 秒。']
-  ]],
-  15:['发出超时信号和真正返回差多久？',[],[],[
-    ['工具继续等待','',2,'第 5 秒发出取消信号，底层仍等到第 8 秒才结束。框架此时才能把结果改为超时，差了 3 秒。'],
-    ['工具响应取消','',1,'第 5 秒工具就响应了取消。等待随之结束，框架可以立刻交回超时结果。两种情况的期限相同。']
-  ]],
-  16:['预约记录怎样指定未来的执行环境？',[
-    [0,1,'时间规则','每周一早上'],[3,1,'任务提示','“还是上次条件”'],[1,1,'预约记录','时间 + 内容 + 目标'],[2,0,'目标会话','保存投递方式','ask'],
-    [5,0,'当前会话','保存会话编号','ok'],[4,0,'创建新会话','保存创建参数']
-  ],['01','31','12','25复用','24新建'],[
-    ['当前会话','0125 31',0,'预约保存了会话编号。届时还要看原条件是否可见。预约出现在列表里，只说明任务登记过。'],
-    ['新会话','0124 31',0,'工作目录和角色预设无法代替旧对话。把“深圳、经验不超过五年”直接写进提示，任务就不依赖上文了。']
-  ]],
-  17:['安装依赖以后，离启用插件还有多远？',[
-    [0,0,'已下载依赖','查看新增包'],[1,0,'声明了扩展？','读取包的元数据','ask'],[2,1,'平台与补丁','检查兼容性','ask'],
-    [4,0,'普通依赖','跳过扩展配置','stop'],[5,2,'保存清单','仅在有变化时','ok']
-  ],['01','12是','14否','25通过'],[
-    ['有效扩展','0125',2,'本例出现新的兼容扩展，配置清单发生变化。要确认工具可调用，还要继续找运行时激活和注册的证据。'],
-    ['缺少声明','014',0,'包已经在依赖中，但没有声明扩展。配置列表保持原样，重启也不会凭空产生工具。']
-  ]],
-  18:['两个同名工具怎样各自找到服务？',[
-    [0,0,'招聘服务','提供 search'],[3,0,'文档服务','提供 search'],[1,1,'招聘工具名','mcp__jobs__search'],[4,1,'文档工具名','mcp__docs__search'],
-    [2,2,'连接 jobs','发送 search','ok'],[5,2,'连接 docs','发送 search','ok']
-  ],['01','12','34','45'],[
-    ['选招聘','012',1,'本地名称带上服务名，用来消除歧义。真正调用时，连接已经选定，招聘服务收到的仍是原名 search。'],
-    ['选文档','345',2,'相同的远端名称可以指向不同实现。核对服务连接和参数，才能知道这一次查的是文档。']
-  ]],
-  19:['谁负责、能否开始、能否看见，是三件事',[
-    [0,0,'收集岗位 A','前置任务'],[3,0,'筛选岗位 B','依赖 A · 已分配'],[4,1,'服务给的状态','B 是否已就绪','ask'],
-    [5,1,'就绪列表','先过滤再分页','ok'],[1,1,'暂时排除','只查就绪项','stop']
-  ],['03','34','45是','41否'],[
-    ['B 被阻塞','0341',1,'负责人已经分配，B 仍可能被阻塞。查询使用服务返回的就绪状态，并不在这里重新推算依赖。'],
-    ['B 已就绪','0345',1,'B 通过过滤之后还要分页。若每页仅显示一项且 A 在前，第一页仍然看不到 B。']
-  ]],
-  20:['同一个输入框，为什么有两个出口？',[
-    [0,0,'会话输入','读取命令清单'],[1,1,'命令可解析？','核对名称和参数','ask'],[2,2,'命令执行器','接管本次输入','ok'],[4,3,'普通提示入口','带上会话编号'],[5,3,'提交回执','后续再看事件']
-  ],['01','12是','14否','45'],[
-    ['输入 /compact','012',2,'当前会话注册了压缩命令，且没有附加参数。框架把这行文字交给命令执行器。'],
-    ['附加「深圳」','0145',1,'本例内置压缩命令只接受无参数形式。多加一个参数就走普通提示入口，回执只说明提交成功。']
-  ]]
-};
-
-// Rectangles and labels are SVG text, so the drawing scales without bitmaps.
-const sceneState=new Map();
-function drawing(k,choice,home=false){
-  const [title,nodes,links,cases]=scenes[k];
-  const [,path,part,note]=cases[choice];
-  const marker=(home?'homeTip':'tip')+k;
-  const text=(x,y,s,cls='')=>'<text x="'+x+'" y="'+y+'" class="'+cls+'">'+esc(s)+'</text>';
-  const rect=(x,y,w,h,tone='',r=9)=>'<rect class="'+tone+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'"/>';
-  const box=(x,y,w,name,sub,tone='')=>rect(x-w/2,y-30,w,60,tone)+text(x,y-3,name,'strong')+text(x,y+17,sub,'sub');
-  const arrow=(d,lit=true)=>'<path class="wire '+(lit?'lit':'off')+'" d="'+d+'" marker-end="url(#'+marker+(lit?'On':'Off')+')"/>';
-  const label=(x,y,s)=>text(x,y+5,s,'edgeLabel');
-  const cx=i=>104+(i%3)*206, cy=i=>72+Math.floor(i/3)*112;
-  let h=nodes.some(a=>a[0]>5)?348:236,svg='';
-  for(const link of links){
-    const a=+link[0],b=+link[1],caption=link.slice(2);
-    const x=cx(a),y=cy(a),u=cx(b),v=cy(b),dx=Math.sign(u-x),dy=Math.sign(v-y);
-    let d,tx=(x+u)/2,ty=(y+v)/2;
-    if(link.startsWith('20')){
-      d='M516 42V28Q516 18 506 18H114Q104 18 104 28V39';ty=18;
-    }else if(link.startsWith('28')){
-      d='M596 72H602Q612 72 612 82V286Q612 296 602 296H599';tx=548;ty=240;
-    }else if(!dy){
-      d='M'+(x+80*dx)+' '+y+'H'+(u-83*dx);ty-=14;
-    }else if(!dx){
-      d='M'+x+' '+(y+30*dy)+'V'+(v-33*dy);tx+=24;
-    }else{
-      d='M'+x+' '+(y+30*dy)+' C'+x+' '+(ty+4)+' '+u+' '+(ty-4)+' '+u+' '+(v-33*dy);
-    }
-    svg+=arrow(d,path.includes(link.slice(0,2)))+(caption?label(tx,ty,caption):'');
-  }
-  for(const [cell,p,name,sub,tone] of nodes){
-    const active=path.includes(String(cell));
-    svg+='<g class="point '+(active?'on':'dim')+'">'+box(cx(cell),cy(cell),160,name,sub,tone||'neutral')+'</g>';
-  }
-  if(k===4){
-    h=249;
-    svg=text(110,31,'发出请求','axis')+text(510,31,'按到达先后排列','axis')+
-      arrow(choice?'M199 91H417':'M199 91C308 91 312 191 417 191')+
-      arrow(choice?'M199 191H417':'M199 191C308 191 312 91 417 91')+
-      box(110,91,178,'A · 深圳','先发出','neutral')+box(110,191,178,'B · 广州','后发出','ok')+
-      box(510,91,178,'B · 广州 5 条','先返回',choice?'stop':'ok')+
-      box(510,191,178,'A · 深圳 2 条','后返回',choice?'stop':'neutral')+
-      label(310,choice?91:58,choice?'错配':'编号不变')+(choice?label(310,191,'错配'):'');
-  }
-  if(k===10){
-    h=302;
-    svg=text(105,25,'5 条会话记录','axis')+text(313,25,'整理可见消息','axis')+text(514,25,'3 条请求消息','axis');
-    const names=['用户提问','步骤开始','助手发出指令','登记工具调用','工具返回结果'];
-    names.forEach((name,j)=>{
-      const y=62+51*j,skip=j===1||j===3;
-      svg+=rect(19,y-19,174,38,skip?'muted':'neutral')+text(106,y+5,name,'strong');
-      if(skip)svg+=text(310,y+5,'只记录过程','sub');
-      else svg+=arrow('M193 '+y+'H423')+label(310,y,choice&&!j?'替换后重新整理':j===0?'复用':'转换')+
-          rect(426,y-19,176,38,choice&&!j?'ask':'ok')+text(514,y+5,[choice?'历史摘要':'用户提问','','助手指令','','岗位结果'][j],'strong');
-    });
-  }
-  if(k===13||k===15){
-    const pool=k===13,limit=pool?6:8,scale=472/limit;
-    const tracks=pool?[['读取 A',0,1],['读取 B',choice,1],['读取 C',choice*2,1],['写入',1+choice*2,2],['读取 D',3+choice*2,1]]:
-      [['时间预算',0,5],['工具运行',0,choice?5:8],['额外等待',5,choice?0:3]];
-    h=tracks.length*44+76;
-    for(let i=0;i<=limit;i++){
-      const x=114+i*scale;
-      svg+='<path class="guide" d="M'+x+' 42V'+(h-23)+'"/>'+text(x,28,i+' 秒','axis');
-    }
-    tracks.forEach(([name,start,duration],j)=>{
-      const x=114+scale*start,y=63+j*44,w=duration*scale;
-      svg+=text(56,y+5,name,'strong');
-      if(duration)svg+=rect(x+1,y-16,w-2,32,(pool?j===3:j===0)?'ask':!pool&&j===2?'stop':'ok',6);
-      svg+=text(x+(duration?w/2:34),y+5,duration+' 秒','strong');
-    });
-    if(!pool)svg+='<path class="deadline" d="M409 39V185"/>'+label(409,189,'发出取消信号');
-  }
-  const defs=['On','Off'].map(key=>'<marker id="'+marker+key+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="tip'+key+'" d="M0 0L10 5L0 10Z"/></marker>').join('');
-  const p=lessons[k-1].parts[part],file=p.path.split('/').pop();
-  return '<div class="diagramCanvas"><svg viewBox="0 0 620 '+h+'" role="img" aria-label="'+esc(title+' '+cases[choice][0])+'"><title>'+esc(title)+'</title><desc>'+esc(note)+'</desc><defs>'+defs+'</defs>'+svg+'</svg></div>'+
-    '<div class="diagramNote"><p>'+esc(note)+'</p>'+
-    (home?'<a href="'+href('read',k)+'">进入专题 · '+topics[k-1].cn+' →</a>':'<button data-source="'+part+'">'+esc(file)+' · 第 '+p.focus+' 行 ↓</button>')+'</div>';
+// Layout is derived from the owners of each source operation.
+// Markers belong to a single SVG (the static reader can contain all 20).
+function marker(prefix,colors){
+  return '<defs>'+colors.map(c=>`<marker id="${prefix}${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--${c})"/></marker>`).join('')+'</defs>';
 }
-function diagram(k,home=false){
-  const [title,,,cases]=scenes[k],choice=home?0:(sceneState.get(k)||0);
-  return '<section class="mechanism" data-scene="'+k+'"><div class="diagramTitle"><h2>'+title+'</h2><button data-zoom aria-pressed="false" aria-label="放大或还原机制图">放大</button></div>'+
-    '<div class="scenario" role="group" aria-label="切换图中情形">'+cases.map(([name],i)=>'<button aria-pressed="'+(i===choice)+'" data-case="'+i+'">'+name+'</button>').join('')+'</div>'+
-    '<div class="picture" aria-live="polite">'+drawing(k,choice,home)+'</div></section>';
+function wire(prefix,d,c,extra=''){
+  return `<path class="wire ${extra}" d="${d}" stroke="var(--${c})" marker-end="url(#${prefix}${c})"/>`;
 }
-function bindDiagrams(){
-  for(const el of $$('.mechanism')){
-    el.onclick=e=>{
-      const b=e.target.closest('button');
-      if(!b)return;
-      if(b.hasAttribute('data-zoom')){
-        const zoom=el.classList.toggle('zoom');
-        b.setAttribute('aria-pressed',String(zoom));
-        b.textContent=zoom?'还原':'放大';
-      }else if(b.hasAttribute('data-case')){
-        const k=Number(el.dataset.scene),choice=Number(b.dataset.case);
-        if(view==='read')sceneState.set(k,choice);
-        for(const opt of el.querySelectorAll('[data-case]'))opt.setAttribute('aria-pressed',String(opt===b));
-        el.querySelector('.picture').innerHTML=drawing(k,choice,view!=='read');
-      }else if(b.hasAttribute('data-source')){
-        const p=lessons[n-1].parts[+b.dataset.source];
-        const target=$('#part'+b.dataset.source);
-        for(const row of target.querySelectorAll('.line'))row.classList.toggle('hit',row.querySelector('i').textContent===String(p.focus));
-        target.scrollIntoView({block:'start'});
-      }
-    };
-  }
-}
-function overview(){
-  const blocks=[
-    [12,32,20,'输入任务','查深圳的岗位'],[232,32,10,'整理会话','取出可见消息'],[452,32,1,'模型回复','含工具指令？'],
-    [452,154,2,'分派工具','检查与执行'],[232,154,4,'写回结果','按调用编号配对'],[12,154,3,'返回错误','准备阶段拒绝']
+function icon(i){
+  const paths=[
+    'M4 5l7 7-7 7m9 0h7',
+    'M19 9a8 8 0 10-1 8M19 3v6h-6M9 12h6m-3-3v6',
+    'M3 7l9-4 9 4-9 4-9-4zm0 5l9 4 9-4M3 17l9 4 9-4',
+    'M4 6c0-5 16-5 16 0s-16 5-16 0v12c0 5 16 5 16 0V6M4 12c0 5 16 5 16 0',
+    'M4 5h16v14H4zM8 10h8m-8 4h5'
   ];
-  return '<div class="mechanism overviewDiagram"><div class="diagramTitle"><h2>从输入任务到下一次模型请求</h2><button data-zoom aria-pressed="false" aria-label="放大或还原机制图">放大</button></div>'+
-    '<div class="diagramCanvas"><svg viewBox="0 0 620 272" role="group" aria-label="选择模块打开对应课程">'+
-    '<defs><marker id="routeEnd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="tipOn" d="M0 0L10 5L0 10Z"/></marker></defs>'+
-    ['M168 62H229','M388 62H449','M530 92V151','M452 184H391','M310 154V95','M530 214V247H90V217','M168 184H229'].map((d,i)=>'<path class="wire '+(i===5?'off':'lit')+'" marker-end="url(#routeEnd)" d="'+d+'"/>').join('')+
-    '<text class="edgeLabel" x="344" y="128">再提问</text><text class="edgeLabel" x="554" y="128">有</text><text class="edgeLabel" x="310" y="252">被拒绝时，错误也会交回会话</text>'+
-    blocks.map(([x,y,k,title,sub])=>'<a href="'+href('read',k)+'" aria-label="打开专题 '+title+'"><rect class="'+(k===3?'stop':k===1?'ask':k===4?'ok':'neutral')+'" x="'+x+'" y="'+y+'" width="156" height="60" rx="9"/><text class="strong" x="'+(x+78)+'" y="'+(y+27)+'">'+title+'</text><text class="sub" x="'+(x+78)+'" y="'+(y+47)+'">'+sub+'</text></a>').join('')+
-    '</svg></div><div class="diagramNote"><p>点图里的模块进入专题。沿右侧回路看一次搜索，工具结果写回会话后，模型才能根据它继续回答。没有工具指令时，还要检查是否有新消息。</p></div></div>';
+  return `<path d="${paths[i]}" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+}
+function atlas(){
+  const nodes=[
+    [20,20,36,'SDK 服务','server',0,'blue'],[1,352,36,'轮次控制','agent-loop',1,'purple'],
+    [2,684,36,'工具服务','tools',2,'teal'],[10,352,224,'会话存储','session-store',3,'amber'],
+    [4,684,224,'结果消息','tool/result',4,'teal']
+  ];
+  const links=[
+    ['M216 77H348','blue',284,65,'prompt'],
+    ['M548 77H680','purple',614,65,'tools.execute'],
+    ['M782 118V220','teal',815,174,'append'],
+    ['M684 265H552','teal',616,253,'message'],
+    ['M419 118V220','purple',348,174,'deriveMessages'],
+    ['M481 224V122','amber',536,174,'Message[]']
+  ];
+  return `<div class="atlas"><div class="paper"><svg viewBox="0 0 900 334" role="group" aria-label="模块依赖和消息流向">${marker('root',['blue','purple','teal','amber'])}
+    ${links.map(([d,c,x,y,t])=>wire('root',d,c,t==='Message[]'?'dash':'')+`<text class="linkLabel" x="${x}" y="${y}">${t}</text>`).join('')}
+    <g transform="translate(28 215)"><path d="M0 0H34" class="wire" stroke="var(--blue)"/><text x="45" y="5" class="mapKey">调用或写入</text>
+    <path d="M0 32H34" class="wire dash" stroke="var(--amber)"/><text x="45" y="37" class="mapKey">返回数据</text></g>
+    ${nodes.map(([n,x,y,title,sub,i,c])=>`<a href="#read/${id(n)}" aria-label="${title} · ${sub}"><g transform="translate(${x} ${y})" style="color:var(--${c})"><rect class="node" width="196" height="82" rx="13"/>
+    <rect x="13" y="22" width="38" height="38" rx="10" fill="currentColor" opacity=".1"/><g transform="translate(20 29)">${icon(i)}</g>
+    <text x="63" y="35" class="mapTitle">${title}</text><text x="63" y="57" class="mapSub">${sub}</text></g></a>`).join('')}
+    </svg></div></div>`;
+}
+const colors=['blue','purple','teal','amber'];
+const kinds={'>':['blue','调用与传递'],'<':['teal','返回'],'?':['amber','判断'],'+':['purple','写入或组装']};
+function steps(n,variant){
+  const [,names,rows,cases]=traces[n-1],owners=names.split(',');
+  return Array.from(Object.values(cases)[variant],key=>{
+    const [op,line,label,note]=rows[parseInt(key,16)];
+    const idx=lessons[n-1].parts.findIndex(p=>line>=p.start&&line<=p.end);
+    return {from:+op[0],to:+op[1],kind:op[2],line,label,note,idx,part:lessons[n-1].parts[idx],owners};
+  });
+}
+function sequence(n,variant,selected){
+  const items=steps(n,variant),lanes=items[0].owners,step=46,H=84+step*items.length,uid='flow'+n+'-';
+  const x=i=>125+i*520/(lanes.length-1);
+  const lifelines=lanes.map((a,i)=>{
+    const [title,owner]=a.split('|'),xx=x(i);
+    return `<g transform="translate(${xx} 0)" style="color:var(--${colors[i]})">
+      <path d="M0 60V${H-10}" class="life"/>
+      <rect x="-80" y="7" width="160" height="53" rx="9" class="node"/>
+      <rect x="-67" y="19" rx="3" width="8" height="8" fill="currentColor"/>
+      <text y="29" class="actor">${title}</text>
+      <text y="48" class="actorCode" style="font-size:${Math.min(13,223/owner.length)}px">${owner}</text></g>`;
+  }).join('');
+  const arrows=items.map(({from,to,kind,label,line,note},i)=>{
+    const X=x(from),Y=x(to),dir=X===Y?(X>425?-1:1):Math.sign(Y-X);
+    const [color,type]=kinds[kind],self=X===Y;
+    const d=self?`M${X} -8h${dir*36}q${dir*7} 0 ${dir*7} 7v5q0 7 ${-dir*7} 7H${X+dir*3}`:`M${X} 10H${Y-dir*3}`;
+    const size=Math.min(14,(self?195:Math.max(166,Math.abs(Y-X)-4))/(.62*label.length));
+    const w=Math.ceil(label.length*size*.61)+12,tx=self?X+dir*(51+w/2):(X+Y)/2;
+    const pos=92+i*step;
+    return `<g transform="translate(0 ${pos})" data-row="${i}" role="button" tabindex="0" aria-pressed="${i===selected}" aria-label="第 ${i+1} 步 · ${type} ${esc(label)} · 第 ${line} 行" style="color:var(--${color})">
+      <rect class="rowBg" x="6" y="-24" width="788" height="45" rx="8"/>
+      <text x="26" y="5" class="rowNum">${String(i+1).padStart(2,'0')}</text>
+      ${wire(uid,d,color,kind==='<'?'dash':'')}
+      <circle cx="${X}" cy="${self?-8:10}" r="3.7" fill="currentColor"/>
+      <rect x="${tx-w/2}" y="${self?-12:-17}" width="${w}" height="21" rx="5" class="labelPlate"/>
+      <text class="op" x="${tx}" y="${self?4:-2}" style="font-size:${size}px">${esc(label)}</text>
+      <text class="lineno" x="755" y="5">L${line}</text></g>`;
+  }).join('');
+  return `<div class="scrollGraph"><svg class="seq" viewBox="0 0 800 ${H}" role="group" aria-label="源码关系图，按从上到下的顺序阅读">${marker(uid,colors)}${lifelines}${arrows}</svg></div>`;
+}
+function detail(n,variant,i){
+  const {part,line,note,idx}=steps(n,variant)[i];
+  return `<p>${note}</p><button class="jump" data-source="${idx}" data-line="${line}">${part.path.split('/').pop()} · L${line} ↓</button>
+   <pre><code>${highlight(part.code[line-part.start].trim())}</code></pre>`;
+}
+function traceView(n,v=0,i=0){
+  const variants=Object.keys(traces[n-1][3]);
+  return `<section class="trace" data-topic="${n}" data-mode="${v}" data-step="${i}">
+    <div class="controls"><div class="switch" role="group" aria-label="源码分支">${variants.map((name,j)=>`<button data-mode-button="${j}" aria-pressed="${j===v}">${name}</button>`).join('')}</div>
+    <button class="scale" aria-pressed="false">放大</button></div>
+    <div class="sequence">${sequence(n,v,i)}</div>
+    <div class="follow"><div class="stepbar"><div class="keys">${Object.values(kinds).map(([color,label])=>`<span style="--dot:var(--${color})">${label}</span>`).join('')}</div><div class="stepping">
+      <button data-go="-1" aria-label="上一步">‹</button><button data-go="play">播放</button><button data-go="1" aria-label="下一步">›</button></div></div>
+    <div class="detail" aria-live="polite">${detail(n,v,i)}</div></div></section>`;
+}
+// Independent diagrams show cardinality and duration, which sequence arrows cannot express.
+function inset(n){
+  if(![1,2,4,10,13,15,18].includes(n))return '';
+  const name={1:'回到同一个调用点',2:'提前返回切断了哪条边？',4:'调用编号与来源位置',10:'派生位置与消息数量',13:'独占项如何截断候选组',15:'期限、下游结束和信号恢复',18:'两个服务，一种远端名称'}[n];
+  let s='';
+  const box=(x,y,w,t,c='blue')=>`<rect x="${x}" y="${y}" width="${w}" height="36" rx="6" fill="var(--${c})" fill-opacity=".09" stroke="var(--${c})"/><text x="${x+w/2}" y="${y+23}">${t}</text>`;
+  const note=(x,y,t)=>`<text x="${x}" y="${y}">${t}</text>`;
+  const line=(d,c='teal')=>wire('extra'+n,d,c);
+  let caption='';
+  if(n===1){
+    s=box(16,30,150,'step()')+line('M166 48H268','blue')+note(220,36,'返回')+
+      box(271,30,174,'turnEnds','amber')+line('M445 48H551','amber')+
+      box(554,30,150,'break','teal')+note(499,34,'可退出')+
+      line('M358 66V137H91V69','purple')+note(223,124,'继续 · next-step')+note(527,94,'结束信号成立')+note(527,117,'且队列仍为空');
+    caption='沿紫色回线可以再次到达第 357 行。右侧出口需要第 382 行的两个条件同时成立。图中省略取消和异常。';
+  }
+  if(n===2){
+    s=box(12,71,168,'tools.execute')+line('M180 89H275','blue')+
+      box(278,71,151,'refusal?','amber')+
+      line('M353 71V27H516','purple')+note(465,20,'有')+box(519,9,187,'final-result','purple')+
+      line('M353 107V155H516')+note(464,145,'无')+box(519,137,187,'tool.execute','teal');
+    caption='准备阶段被拒绝时，第 267 行返回终态结果。下方路径还需通过调度和取消检查，才会到达第 394 行。';
+  }
+  if(n===4){
+    s=box(20,20,161,'block.id = A')+line('M181 38H286')+box(290,20,170,'tool/call · A')+
+      line('M375 56V123','purple')+note(420,96,'seq = 7')+line('M100 56V142H286')+
+      box(290,124,170,'tool/result · A','teal')+line('M460 142H531')+box(535,124,165,'message · A','teal');
+    caption='A 标识哪一次调用。7 是示意的事件位置，用于从结果回查调用记录。';
+  }
+  if(n===10){
+    ['user','assistant ∅','tool/result'].forEach((t,j)=>{let x=156+182*j;s+=box(x,19,158,t)+line('M'+(x+79)+' 55v57',j===1?'amber':'teal')+(j===1?note(x+79,141,'null'):box(x,116,158,j?'tool':'user','teal'))});
+    s+=note(74,42,'nodes  × 3')+note(74,140,'derived  × 2');
+    caption='三个可见位置中，空内容的助手消息被跳过。游标仍前进三格，避免下次重复处理。';
+  }
+  if(n===13||n===15){
+    const bars=n===13?[['parallel',0,1,'A'],['parallel',0,1,'B'],['exclusive',1,2,'C'],['parallel',3,1,'D']]:[['deadline',0,2,'局部期限'],['next()',0,3,'等待下游'],['finally',3,1,'恢复']];
+    for(let i=0;i<5;i++)s+=`<path d="M${150+i*132} 8v168" class="life"/>`;
+    bars.forEach(([a,b,c,t],j)=>{s+=note(77,31+j*44,a)+box(150+b*132,8+j*44,c*132-3,t,j===2?'amber':'teal')});
+    caption=n===13?'并发上限至少为二时，A 与 B 可以重叠。C 需要独占，D 不能越过 C。横轴只表示先后关系。':'下游没有立即响应取消时，期限先到，等待后结束。finally 在退出前恢复原信号。横轴没有实测时长。';
+  }
+  if(n===18){
+    ['alpha','beta'].forEach((a,j)=>{let y=31+j*77;s+=box(20,y,226,'mcp__'+a+'__T')+line('M246 '+(y+18)+'h73')+box(322,y,146,a,'purple')+line('M468 '+(y+18)+'h70')+box(542,y,155,'name = T','teal')});
+    caption='本地用服务名前缀区分两个 T。连接选定之后，两端收到的都是各自声明的原名。';
+  }
+  return `<h2>${name}</h2><div class="paper inset"><svg viewBox="0 0 720 186" role="img" aria-label="${caption}">${marker('extra'+n,colors)}${s}</svg></div><p>${caption}</p>`;
 }

@@ -1,18 +1,18 @@
 # Learn DeepSeek Harness · DeepSeek Harness 源码与 Python 实践
 
-**两条主线**　先在[源码研读](docs/product-design.md#reader)里用条件推演读懂框架，再进入 [Agent 实战](docs/job-research-agent.md#goal)，用 SDK 的运行记录核对推演。第一节聚焦 Agent Loop 的正常回复与一次工具调用。深圳岗位搜索是第一个实战案例。
+[源码研读](docs/product-design.md#reader)讲框架怎样运行。首页展示模块之间的调用和数据流，学习路径收录五组、20 个专题。每篇先看图，再定位源码。[Agent 实战](docs/job-research-agent.md#goal)保留在独立工作台。
 
 **课程研究**　[R01 · 仓库组织与发布验证](docs/learn-claude-code-repository.md) · [R02 · 逐课对照与第一课试教](docs/learn-claude-code-curriculum.md) · [R03 · 网站交互与动态线图](docs/learn-claude-code-interaction.md) · [Claude Code 与 DSH 机制比较](docs/product-design.md#comparison)
 
 ## 打开学习路径
 
-先看[全站框架与 20 个源码入口](docs/product-design.md#全站框架)。也可以直接用浏览器打开 [frontend/learn/index.html](frontend/learn/index.html) 的本地副本，保留同目录下的脚本和样式即可离线阅读。首页的总图可以直接点击。沿「模型回复 → 分派工具 → 写回结果 → 整理会话」追踪一次搜索，再向下看学习路径、版本对比和架构层。点组名从首篇读起，点专题直接打开讲义。选择「工具调用 → 推演」，修改是否放行、工具读缓存还是联网，查看执行次数与网络请求数为何不同。点结果下的行号定位对应源码。每篇都可以用「机制图 / 推演 / 源码 / 自测」定位内容。试试 s10 追踪可见消息，或 s13 勾选独占条件，对照并发组如何改变。例子在浏览器中按固定条件推演，无需密钥。
+用浏览器打开 [frontend/learn/index.html](frontend/learn/index.html) 的本地副本，保留同目录的脚本和样式即可。首页点击「进入学习路径」浏览目录，或点架构图里的模块直达对应专题。建议打开 s02「工具调用」，先看「允许执行」时谁调用了 `tool.execute`，再切到「提前拒绝」。此时管线在第 267 行返回，执行路径不再经过第 394 行。点箭头看解释，点行号对照源码。参见[全站框架与源码入口](docs/product-design.md#全站框架)。
 
 想把全套讲义带到另一台电脑，可以在仓库根目录运行 `node frontend/learn/export.mjs Learn-DeepSeek-Harness.html`。生成的单文件包含图、讲义与源码选段，浏览器禁用脚本时仍能按目录翻阅。交互推演需要启用脚本。
 
 ## 打开工作台
 
-在装好项目依赖的 Python 环境中，从项目根目录运行一次 `python -m jobs.web`，浏览器会自动打开全站学习路径。选择「Agent 实战 → 进入本地工作台」即可打开原实验台。保留终端窗口，后续查询都在页面里完成。Mac 也可双击 [Start-Jobs.command](Start-Jobs.command) 准备依赖并启动同一个服务。需要 Python 3.10 或更高版本，推荐 3.12。
+实践工作台与理论站分开。安装项目依赖后，在项目根目录运行 `python -m jobs.web`。浏览器默认打开理论首页 `/learn/`，要用工作台就访问同一地址的根路径 `/`。保留终端窗口，后续查询在工作台里完成。Mac 也可双击 [Start-Jobs.command](Start-Jobs.command) 准备依赖并启动同一个服务。需要 Python 3.10 或更高版本，推荐 3.12。
 
 **原实验台的源码研读**　先看「请求组装」。为什么 5 条日志只得到 3 条消息？点右侧「启动搜索」，再切换「替换成摘要」。点击中间第 710 行的 `deriveMessages()` 进入[实际实现](https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/packages/core/session-store/src/index.ts#L573-L598)，看它取哪些记录、什么时候复用缓存。做完自测可以跳到对应的判断依据。切换「模型调用与响应」「工具执行」「循环控制」继续学习，所有节点都可以独立跟读。这里用教学输入推演，不发起模型请求。
 
