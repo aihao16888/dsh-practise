@@ -110,6 +110,24 @@
       "line": 85,
       "symbol": "consumed",
       "explanation": "根据实际消费数量移动游标，尚未启动的独占项留在队首。"
+    },
+    "明确不安全": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 175,
+      "symbol": "'exclusive'",
+      "explanation": "方法存在但没有返回 true，本次独占。"
+    },
+    "判断抛错": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 178,
+      "symbol": "'exclusive'",
+      "explanation": "判断期间发生异常，先保守选择独占。"
     }
   },
   "scenarios": [
@@ -148,8 +166,33 @@
       "result": "保守地单独运行首项",
       "steps": [
         "判断首项",
-        "询问本次是否安全",
         "按独占处理",
+        "只取队首一项",
+        "交给组内调度",
+        "按实际数量前移"
+      ]
+    },
+    {
+      "name": "返回否",
+      "input": "方法返回 false",
+      "result": "独占运行，方法确实被调用过",
+      "steps": [
+        "判断首项",
+        "询问本次是否安全",
+        "明确不安全",
+        "只取队首一项",
+        "交给组内调度",
+        "按实际数量前移"
+      ]
+    },
+    {
+      "name": "判断异常",
+      "input": "方法抛出异常",
+      "result": "独占运行，方法确实被调用过",
+      "steps": [
+        "判断首项",
+        "询问本次是否安全",
+        "判断抛错",
         "只取队首一项",
         "交给组内调度",
         "按实际数量前移"

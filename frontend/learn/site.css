@@ -293,3 +293,82 @@ header #theme svg,header [aria-label="GitHub 仓库"] svg{width:20px;height:20px
 .extraRule button span{display:inline-block;width:19px;height:19px;line-height:17px;border:1px solid currentColor;border-radius:5px}
 .extraRule button[aria-pressed=true] span{color:var(--bg);background:var(--blue)}
 .extraRule small{font-size:13px;line-height:1.55;font-family:inherit}
+
+/* Reading and cross-chapter trace */
+.articleCopy p,.articleCopy li{line-height:1.9;color:var(--text);margin:13px 0}
+.articleCopy ul{padding-left:1.3em}
+.articleCopy h2:first-child{margin:24px 0 9px}
+.articleCopy code,.frame p code{font-size:.92em;background:var(--soft);padding:2px 5px;border-radius:4px}
+.articleCopy blockquote{margin:24px 0;padding:13px 17px;border-left:3px solid var(--teal);background:var(--paper)}
+.trailBack,.resumeTrail,.routeStart,.articleCopy a,.frame>a,.decisions a,.trailStep a{color:var(--blue)}
+.routeStart,.resumeTrail,.trailBack,.frame>a{display:inline-block;font-size:15px;margin-top:17px}
+.resumeTrail{display:block;margin:0 0 18px}
+.trailPage a:not(.rail a):hover,.routeStart:hover,.articleCopy a:hover,.resumeTrail:hover,.trailBack:hover{text-decoration:underline;text-underline-offset:4px}
+.trailCard,.trailStep,.numbers{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.trailCard{margin:24px 0 30px;border:1px solid var(--edge);border-radius:12px;padding:18px 22px;background:var(--paper)}
+.trailCard:hover{border-color:var(--blue)}.trailCard span{color:var(--blue);white-space:nowrap}
+.trailCard p{font-size:15px;margin:4px 0 0}
+.trailPage{max-width:1080px;margin:auto;padding-top:26px}
+.trailPage .crumb{margin-bottom:9px}
+.trailPage>p{margin:9px 0 16px}
+.trailPage>p span,.numbers,.proof>a{color:var(--muted);font-size:14px}
+.trailPage>h2{margin-top:38px}
+.trailChoices{width:fit-content;max-width:100%;flex-wrap:wrap;background:var(--soft);padding:4px;gap:3px;margin:0 0 18px;border-radius:10px}
+.trailChoices a{border-radius:7px;padding:6px 15px;white-space:nowrap}
+.trailChoices [aria-current]{background:var(--bg);box-shadow:0 1px 4px #10213222;color:var(--blue);font-weight:600}
+.trailGrid,.decisions,.snapshots{display:grid;grid-template-columns:1fr 1.09fr;gap:clamp(18px,3vw,42px)}
+.trailLeft,.trailRight,.frame,.snapshots section{min-width:0}
+.trailLeft .paper{padding:3px}
+.trailSVG{max-width:490px}
+.trailSVG text{font-size:13px;text-anchor:middle;fill:currentColor}
+.trailSVG .laneHead{font-weight:650;fill:var(--text)}
+.trailSVG .routeNum{font:12px var(--mono)}
+.trailSVG a:hover .arrowTap,.trailSVG a:focus .arrowTap{stroke:var(--blue);stroke-width:1}
+.numbers{justify-content:space-evenly;padding:9px 0}
+.numbers b{color:var(--fg);font:600 17px var(--mono);margin-left:3px}
+.trailStep{font-size:15px;border-bottom:1px solid var(--edge);padding:8px 0 12px;margin-bottom:16px}
+.trailStep span{color:var(--muted)}.frame small{color:var(--teal)}
+.frame h2{margin:4px 0 10px}
+.frame p{line-height:1.8}
+.delta,.snapshots section{background:var(--paper);border:1px solid var(--edge);border-radius:10px;padding:7px 15px;margin:15px 0}
+.delta>div,.snapshots section div{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:7px 0;font-size:15px}
+.delta b,.snapshots div b{min-width:64px;color:var(--muted);font-weight:500}
+.delta div+div,.snapshots div+div{border-top:1px solid var(--edge)}
+.frame .owner{font-size:15px;margin:15px 0}.owner b,.snapshots .fresh,.snapshots .fresh b{color:var(--teal)}
+.proof{border-top:1px solid var(--edge);padding:9px 0;font-size:14px}
+.proof summary{cursor:pointer;color:var(--text)}
+.proof summary:hover{color:var(--blue)}
+.proof summary code{color:var(--muted);font-size:13px;margin-left:6px}
+.proof .listing{background:#172130;border-radius:9px;color:#e4ecfd;margin:9px 0;font:13px/1.72 var(--mono)}
+.proof>a{font-size:12px}
+.snapshots,.decisions{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.snapshots section,.decisions section{padding:16px 18px;margin:0}
+.snapshots h3,.decisions h3{margin-bottom:9px;font-size:17px}
+.decisions{margin:20px 0}
+.decisions section{border-top:2px solid var(--edge);padding-inline:0}
+.decisions a{margin:10px 15px 0 0;display:inline-block;font-size:14px}
+.rail.trailChapters{--tone:var(--blue);grid-template-columns:repeat(3,1fr);margin-top:15px}
+.trailChapters a:after{display:none}
+@media(min-width:721px) and (max-width:970px){
+ header .wrap{gap:10px}header nav{gap:13px;font-size:14px}.brand{font-size:15px}#theme{padding-left:8px}
+}
+@media(max-width:830px){
+ .trailGrid{grid-template-columns:1fr;gap:6px}
+ .trailLeft .paper{max-width:485px;margin:auto}
+ .trailPage{max-width:650px}
+}
+@media(max-width:720px){
+ .trailPage{padding-top:16px}.trailPage h1{font-size:24px}
+ .snapshots,.decisions{grid-template-columns:1fr}
+ .trailChoices{font-size:13px;justify-content:flex-start}
+ .trailChoices a{padding:7px 6px}.trailPage>p{font-size:15px}
+ .trailCard{display:block;padding:14px}
+ .trailCard span{display:inline-block;margin-top:8px;font-size:14px}
+ .rail.trailChapters{grid-template-columns:1fr 1fr}
+ .trailSVG text{font-size:15px}.trailSVG .laneHead{font-size:14px}
+ .numbers{font-size:13px}.frame h2{font-size:21px}
+}
+@media(max-width:390px){
+ header nav{font-size:13px;gap:3px}.trailChoices{font-size:12px}
+ .trailChoices a{padding-inline:4px}
+}

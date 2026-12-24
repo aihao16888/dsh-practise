@@ -1,14 +1,15 @@
 {
   "title": "deriveMessages 怎样把会话记录变成请求消息？",
   "overview": {
-    "title": "消息和进度为何分开？",
+    "kind": "projection",
+    "title": "局部历史 · 三个可见位置，两个输出消息",
     "labels": [
-      "读取可见位置",
-      "逐条转换",
-      "返回消息",
-      "保留并计进度",
-      "返回空值",
-      "仅计读取进度"
+      "用户提问",
+      "空助手内容",
+      "用户补充",
+      "保留问题",
+      "跳过",
+      "保留补充"
     ]
   },
   "actors": [
@@ -45,7 +46,7 @@
       "kind": "check",
       "file": "packages/core/session-store/src/index.ts",
       "line": 577,
-      "symbol": "contentGeneration",
+      "symbol": "derivedGeneration",
       "explanation": "比较可见内容的版本。版本变化意味着旧消息缓存可能已经过期。"
     },
     "清空旧缓存": {

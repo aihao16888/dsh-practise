@@ -20,13 +20,9 @@ function lesson(n,plain=false,mode='learn'){
     <div class="pager">${prev}${next?'<span>'+next+'</span>':''}</div></article>${footer()}`;
 }
 function learnView(n,g,plain){
-  const intro=`<div class="opening"><h2>${esc(g.question)}</h2><p>${esc(g.hook)}</p></div>`;
-  const core=n===1?`${overview(n)}
-    <div class="editorial"><h2>${esc(g.title)}</h2><p>${esc(g.risk)}</p><p>${esc(g.choice)}</p></div>
-    <h2>从一次回答到下一次请求</h2>${loopMap()}
-    ${g.extra[0].paragraphs.map(t=>'<p class="paragraph">'+esc(t)+'</p>').join('')}`:
-    overview(n)+design(g);
-  return intro+core+(plain?'':nextMode(n,'simulate',n===1?'用同一个问题试三种策略':'换个条件，看看路径如何改变'));
+  const go=[20,1,2,4,9,10].includes(n)&&!plain?`<a class="trailBack" href="${routePick(n)}">在 SDK 主线中看这一步 →</a>`:'';
+  return go+'<div class="articleCopy">'+articleText(n,g.learn)+'</div>'+
+    (plain?'':nextMode(n,'simulate',n===1?'再试一组条件，比较三种策略':'换个条件，看看路径如何改变'));
 }
 function simulationView(n,plain){
   return `${n===1?labView(plain):''}
@@ -44,12 +40,10 @@ function sourceView(n,g,c,plain){
     ${plain?'':nextMode(n,'explore','检验这个设计的边界')}`;
 }
 function exploreView(n,g,c,plain){
-  return `<div class="editorial"><h2>${esc(g.deep.title)}</h2>
-    ${g.deep.paragraphs.map(t=>'<p>'+esc(t)+'</p>').join('')}</div>
-    ${n===1?`<h2>三种选择的适用条件</h2><ol class="reason">${g.extra[1].paragraphs[0].split('\n').map(t=>'<li>'+esc(t.slice(2))+'</li>').join('')}</ol>
-    <p class="paragraph">比较 ${topicLink(14,'同一步失败后重试')}、${topicLink(4,'工具结果回写')} 和 ${topicLink(10,'下一步如何取得结果')}，可以看出重复请求的原因有何不同。</p>`:''}
-    ${inset(n)}
-    <section class="challenge"><h3>换个条件</h3><p>${esc(g.change.paragraphs[0])}</p><details><summary>查看推导</summary><p>${esc(g.change.paragraphs[1])}</p></details></section>
+  const [question,...answer]=g.challenge.replace(/^## [^\n]*\n+/,'').split(/\n\n+/);
+  return `<div class="articleCopy">${articleText(n,g.explore)}</div>
+    ${[13,15,18].includes(n)?'':inset(n)}
+    <section class="challenge"><h3>换个条件</h3><p>${rich(question)}</p><details><summary>查看推导</summary>${articleText(n,answer.join('\n\n'))}</details></section>
     <section class="quiz"><h2>检查理解</h2><p>${esc(c.q)}</p>${plain?`<details><summary>查看答案</summary>${esc(c.options[c.correct])}。${esc(c.why)}</details>`:
     c.options.map((op,i)=>`<button data-answer="${i}">${esc(op)}</button>`).join('')+'<p role="status"></p>'}</section>`;
 }

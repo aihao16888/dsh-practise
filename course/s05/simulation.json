@@ -1,14 +1,17 @@
 {
   "title": "待办列表在哪些条件下会整批失败？",
   "overview": {
-    "title": "什么时候提交清单？",
+    "kind": "stages",
+    "title": "当前清单如何随事件变化",
     "labels": [
-      "接收完整列表",
-      "统一校验",
-      "全部合法",
-      "追加清单",
-      "最后一项重复",
-      "整份退回"
+      "首次写入",
+      "核对、整理",
+      "整份替换",
+      "核对完成",
+      "本轮结束",
+      "保留清单",
+      "新轮开始",
+      "清空投影"
     ]
   },
   "actors": [
@@ -17,8 +20,8 @@
       "symbol": "todo_write"
     },
     {
-      "name": "列表转换",
-      "symbol": "toTodoList"
+      "name": "转换与投影",
+      "symbol": "todos"
     },
     {
       "name": "去重集合",
@@ -110,6 +113,33 @@
       "line": 137,
       "symbol": "ToolArgsError",
       "explanation": "并行约束失败，转换函数不会返回清单。"
+    },
+    "保留最新清单": {
+      "sender": 3,
+      "receiver": 1,
+      "kind": "write",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 166,
+      "symbol": "event.data.todos",
+      "explanation": "这次写入会整份替换当前清单。"
+    },
+    "轮末保留": {
+      "sender": 3,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 168,
+      "symbol": "return state",
+      "explanation": "轮末没有触发清空条件。"
+    },
+    "新轮清空": {
+      "sender": 3,
+      "receiver": 1,
+      "kind": "write",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 167,
+      "symbol": "return null",
+      "explanation": "当前清单回到空状态，区别于删除过去的事件。"
     }
   },
   "scenarios": [
@@ -149,6 +179,17 @@
         "记下这个标题",
         "检查进行中数量",
         "拒绝进度冲突"
+      ]
+    },
+    {
+      "name": "跨轮查看",
+      "input": "上次写入清单后结束本轮，再开启新一轮",
+      "result": "轮末仍可见，新轮开始清空当前清单",
+      "steps": [
+        "追加一次清单",
+        "保留最新清单",
+        "轮末保留",
+        "新轮清空"
       ]
     }
   ]

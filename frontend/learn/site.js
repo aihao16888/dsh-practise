@@ -12,8 +12,8 @@ const footer=()=>`<footer>${link(root+'tree/'+sha,'DeepSeek Harness · '+sha.sli
 function home(){
   return `<div class="landing">
     <section class="hero"><h1>Learn DeepSeek Harness</h1>
-      <p>从一个具体问题出发，比较做法，推演结果，再回到源码验证。</p>
-      <a class="primary" href="#path">进入学习路径 <span>→</span></a>
+      <p>从应用提交问题，到模型拿到工具结果，再到 SDK 交回答案。</p>
+      <a class="primary" href="#path">进入学习路径 <span>→</span></a><a class="routeStart" href="#route">跟一次 SDK 调用走完整条主线 →</a>
     </section>
     <section class="overview"><h2>框架里的数据怎样流动？</h2><p>实线跟踪调用与写入，虚线跟踪返回值。选择模块，打开对应源码专题。</p>
       ${atlas()}
@@ -28,7 +28,7 @@ function path(){
     [15,'deadline','到期时发出取消信号。','await next()','等待下游返回，之后才能处理结果。'],
     [18,'listTools','发现当前连接提供的工具。','callTool','携带原始工具名和参数发起调用。']
   ];
-  return `<div class="pathPage"><h1>学习路径</h1><p class="lead">从任意专题进入。序号表示阅读顺序，架构层按模块职责分类。</p>
+  return `<div class="pathPage"><h1>学习路径</h1><p class="lead">初次阅读可以跟一次调用走完六章。也可以按问题查阅下方专题，编号用于定位。</p>${routeCard()}
     ${groups.map((g,i)=>`<section class="band g${i}" id="group-${i+1}"><a href="#read/${id(i*4+1)}"><h2><i></i>${g} <span>→</span></h2><p>${goals[i]}</p></a>
     <div class="rail">${topics.slice(i*4,i*4+4).map((t,j)=>topicLink(4*i+j+1,`<small>${id(4*i+j+1)}</small> ${t.cn}`)).join('')}</div></section>`).join('')}
     <section class="module" id="compare"><h2>机制对照</h2><p>同一条链路上，两个相似的接口往往承担不同职责。</p>
@@ -38,7 +38,7 @@ function path(){
     ${footer()}</div>`;
 }
 function sidebar(n){
-  return groups.map((name,i)=>`<section class="g${i}"><a class="group" href="#group-${i+1}"><i></i>${name}</a>${topics.slice(i*4,i*4+4).map((t,j)=>{
+  return (trailReturn?`<a class="resumeTrail" href="${trailUrl(trailReturn.scenario,trailReturn.step)}">← 回到主线 · 第 ${trailReturn.step+1} 步</a>`:'')+groups.map((name,i)=>`<section class="g${i}"><a class="group" href="#group-${i+1}"><i></i>${name}</a>${topics.slice(i*4,i*4+4).map((t,j)=>{
     const k=i*4+j+1;
     return `<a class="item" href="#read/${id(k)}" ${k===n?'aria-current="page"':''}><small>${id(k)}</small>${t.name}</a>`;
   }).join('')}</section>`).join('');
@@ -92,22 +92,23 @@ if(typeof document!=='undefined'){
   function adjust(){
     const total=document.documentElement.scrollHeight-window.innerHeight;
     $('progress').value=total>0?window.scrollY/total:0;
-    let target=current?'#path':active==='#home'?'#home':'#path';
+    let target=current?'#path':active==='#home'?'#home':active==='#route'?'#route':'#path';
     for(const key of ['#compare','#layers'])if($(key)&&$(key).getBoundingClientRect().top<=145)target=key;
     $$('header nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===target));
   }
   function close(){side.classList.remove('open');menu.setAttribute('aria-expanded','false')}
   let epoch=0;
   async function render(hash,top){
+    const sameTrail=active==='#route'&&hash.startsWith('#route');
     const ticket=++epoch;
     const mode=hash.split('/')[2]||'learn';
     stop();close();
     const saved=side.scrollTop;
     let dest=hash.split('/')[0],n=Number((hash.match(/^#read\/s(\d\d)(?:\/(?:learn|simulate|source|explore))?$/)||[])[1]);
     current=topics[n-1]?n:0;
-    if(!current&&!/^#(path|layers|compare|group-[1-5])$/.test(dest))dest='#home';
+    if(!current&&!/^#(path|route|layers|compare|group-[1-5])$/.test(dest))dest='#home';
     active=dest;
-    const title=current?topics[current-1].name:dest==='#home'?'':'学习路径';
+    const title=current?topics[current-1].name:dest==='#home'?'':dest==='#route'?'SDK 主线':'学习路径';
     let html;
     try{
       if(current&&!lessons[current-1]){
@@ -115,7 +116,17 @@ if(typeof document!=='undefined'){
         await loadChapter(n);
         if(ticket!==epoch)return;
       }
-      html=current?lesson(current,false,mode):dest==='#home'?home():path()}
+      if(dest==='#route'){
+        const [,key,num]=hash.split('/');
+        const scenario=Object.hasOwn(trailCases,key)?key:'lookup';
+        const step=/^\d+$/.test(num)&&Number(num)<walkthrough(scenario).length?Number(num):0;
+        trailReturn={scenario,step};
+        html=routeView(scenario,step);
+      }else{
+        if(!current)trailReturn=null;
+        html=current?lesson(current,false,mode):dest==='#home'?home():path();
+      }
+    }
     catch(err){
       if(ticket!==epoch)return;
       console.error(err);
@@ -133,9 +144,14 @@ if(typeof document!=='undefined'){
       if($('.trace'))controls(current,...(state.get(current)||[0,0]));
     }
     document.title=(title?title+' | ':'')+'Learn DeepSeek Harness';
-    main.focus({preventScroll:true});
+    if(sameTrail)$('.trailStep a:last-child')?.focus({preventScroll:true});
+    else main.focus({preventScroll:true});
     const section=!current&&/^#(compare|layers|group-[1-5])$/.test(dest)?$(dest):null;
     if(typeof top==='number')window.scrollTo(0,top);
+    else if(sameTrail){
+      const el=$('.trailStep'),pos=el?.getBoundingClientRect().top;
+      if(el&&(pos<document.querySelector('header').offsetHeight||pos>innerHeight-220))el.scrollIntoView({block:'start'});
+    }
     else if(section)section.scrollIntoView({block:'start'});
     else window.scrollTo(0,0);
     adjust();

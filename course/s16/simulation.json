@@ -1,14 +1,16 @@
 {
   "title": "任务登记时保存的是会话还是创建参数？",
   "overview": {
-    "title": "预约记录指向哪里？",
+    "kind": "split",
+    "title": "同一份预约，两个可能的去向",
     "labels": [
-      "提交时间和内容",
-      "选择目的地",
-      "沿用会话",
-      "记下目标编号",
-      "独立会话",
-      "准备创建参数"
+      "预约任务",
+      "继续原会话",
+      "另起会话",
+      "会话编号",
+      "创建参数",
+      "指定旧会话",
+      "目录与预设"
     ]
   },
   "actors": [
@@ -31,7 +33,7 @@
       "receiver": 1,
       "kind": "call",
       "file": "packages/schedule/tool-schedule/src/index.ts",
-      "line": 391,
+      "line": 390,
       "symbol": "targetFor",
       "explanation": "在调用调度服务前，先求出目标字段。"
     },

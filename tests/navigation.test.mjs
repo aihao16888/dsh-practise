@@ -59,7 +59,7 @@ test('Every arrow points to a nonempty source line and both endpoints exist',()=
     assert.equal(pictures.size,Object.keys(branches).length);
     assert.equal(used.size,lessons[j].parts.length,'source coverage in '+id(j+1));
   });
-  assert.equal(count,60);
+  assert.equal(count,67);
 });
 test('Control paths change the actual calls and returns',()=>{
   const lines=(n,v)=>Array.from(steps(n,v),s=>s.line);
@@ -81,6 +81,7 @@ test('Offline export preserves the landing page, all chapters and source with sc
   assert.doesNotMatch(html,banned);
   assert.doesNotMatch(html,/<script src=|<link rel="stylesheet"/);
   const plain=html.split('<script>')[0];
+  assert.ok(plain.includes('id="route"')&&plain.includes('final_response'));
   assert.ok(plain.includes('id="home"')&&plain.includes('id="path"'));
   const parts=plain.split('<section class="plain" id="read/').slice(1);
   assert.equal(parts.length,20);
@@ -98,7 +99,10 @@ test('A design question, examples and trade-offs precede the TS reader in every 
   for(const [i,g] of guide.entries()){
     const body=lesson(i+1,true);
     let last=0;
-    for(const item of [g.question,g.hook,'<svg',g.title,g.risk,g.choice,'class="trace"','class="basics"','class="translation"','class="excerpt"']){
+    const [intro,explain]=g.learn.split('<!-- graphic -->');
+    assert.ok(intro.includes('？')&&intro.includes('\n\n')&&explain?.trim(),id(i+1));
+    const article=vm.runInNewContext(source+'\n;articleText');
+    for(const item of [article(i+1,intro),'<svg',article(i+1,explain),'class="trace"','class="basics"','class="translation"','class="excerpt"']){
       const at=body.indexOf(item);
       assert.ok(at>last,id(i+1)+' '+item);last=at;
     }
@@ -116,12 +120,12 @@ test('Quoted expressions occur verbatim on the annotated line of every excerpt',
   for(const [i,g] of guide.entries()){
     const parts=lessons[i].parts;
     const covered=new Set();
-    for(const [line,[token,meaning]] of parts.flatMap(p=>Object.entries(p.notes))){
-      const matches=parts.filter(p=>line>=p.start&&line<=p.end);
+    for(const part of parts)for(const [line,[token,meaning]] of Object.entries(part.notes)){
+      const matches=parts.filter(p=>p.path===part.path&&line>=p.start&&line<=p.end);
       assert.equal(matches.length,1);
       const p=matches[0];covered.add(p);
       assert.ok(token&&meaning&&p.code[line-p.start].includes(token),id(i+1)+' '+line+' '+token);
-      assert.ok(lesson(i+1,true).includes('data-gloss="'+line+'"'));
+      assert.ok(lesson(i+1,true).includes('data-file="'+p.path+'" data-gloss="'+line+'"'));
     }
     assert.equal(covered.size,parts.length);
   }
@@ -176,4 +180,62 @@ test('Web reader fetches only the requested lesson, caches it and matches the ex
     assert.equal(await get(n),lesson(n));
     assert.equal(seen.length,n*3);
   }
+});
+
+test('A single Session.run carries the same question and only committed results into the next request',()=>{
+  const {walkthrough,routeView,trailSources,trailCases}=vm.runInNewContext(source+'\n;({walkthrough,routeView,trailSources,trailCases})');
+  const refs=new Set();
+  for(const [key,req,reads] of [['lookup',2,1],['pair',2,2],['denied',2,0],['given',1,0]]){
+    const frames=walkthrough(key),last=frames.at(-1),get=k=>frames.find(f=>f.key===k);
+    assert.equal(last.requests,req);assert.equal(last.reads,reads);assert.equal(last.key,'return');
+    assert.equal(get('first').requestsData.length,1);
+    assert.equal(get('first').requestsData[0].length,1);
+    assert.equal(get('first').requestsData[0][0][1],trailCases[key].question);
+    assert.equal(get('sdk').requests,0);
+    assert.equal(last.data[1][1],'completed');
+    for(const [i,f] of frames.entries()){
+      const rendered=routeView(key,i);
+      assert.ok(rendered.includes(f.title)&&rendered.includes('aria-current="step"'));
+      assert.equal((rendered.match(/class="arrowTap"/g)||[]).length,frames.length);
+      assert.ok(f.refs.length&&f.owner);
+      for(const ref of f.refs){
+        const {path,start,code,focus}=trailSources[ref];refs.add(ref);
+        assert.ok(code[focus-start]?.trim()&&rendered.includes(path+'#L'+start+'-L'));
+      }
+    }
+    if(req===1){assert.equal(get('calls'),undefined);assert.equal(get('derive'),undefined);continue}
+    assert.equal(frames.map(f=>f.chapter).filter((n,i,a)=>!i||n!==a[i-1]).join(','),'20,1,2,4,9,10,1,20');
+    assert.equal(get('derive').requests,1);
+    assert.deepEqual(get('derive').data,last.requestsData[1]);
+    assert.deepEqual(last.requestsData[1][0],last.requestsData[0][0]);
+    if(key==='pair'){
+      assert.equal(get('pending').data[2][1],'0 项');
+      assert.equal(last.requestsData[1].slice(2).map(x=>x[1]).join(','),'甲 · 第 3 版,乙 · 第 7 版');
+    }else if(key==='denied'){
+      assert.ok(frames.every(f=>!f.refs.includes('invoke')&&f.to!==3));
+      assert.match(last.requestsData[1][2][1],/拒绝/);assert.match(last.data[2][1],/未解决/);
+    }else assert.match(last.requestsData[1][2][1],/第 3 版/);
+  }
+  assert.equal(refs.size,Object.keys(trailSources).length);
+});
+test('Missing guards and early returns do not visit the next operation',()=>{
+  const lines=(n,v)=>Array.from(steps(n,v),s=>s.line);
+  assert.ok(!lines(3,2).includes(199));
+  assert.ok(lines(4,0).indexOf(142)<lines(4,0).indexOf(258));
+  assert.deepEqual(lines(5,3),[238,166,168,167]);
+  assert.deepEqual(lines(6,1),[484]);
+  assert.deepEqual(lines(6,3),[484,485,497,500]);
+  assert.ok(lines(6,4).includes(510)&&!lines(6,4).includes(513));
+  assert.ok(!lines(13,2).includes(174)&&lines(13,2).includes(173));
+  assert.ok(lines(13,3).includes(175)&&lines(13,4).includes(178));
+  for(const v of [0,1])assert.equal(lines(16,v)[0],390);
+  assert.deepEqual(lines(20,2),[398,432,437]);
+});
+test('An added explanation and section survive import without displacing the quiz',()=>{
+  const ctx=vm.runInNewContext(source+'\n;({installChapter,lesson,lessons})');
+  const book=read('../../course/s02/README.md'),before=ctx.lessons[1].q;
+  ctx.installChapter(2,book.replace('<!-- explore -->','新增一段\n\n## 额外条件\n\n增加的边界情况。\n\n<!-- explore -->'),traces[1],lessons[1].parts);
+  const result=ctx.lesson(2);
+  assert.ok(result.includes('<p>新增一段</p>')&&result.includes('<h2>额外条件</h2>')&&result.includes('增加的边界情况。'));
+  assert.equal(ctx.lessons[1].q,before);
 });

@@ -158,6 +158,12 @@ function inset(n){
 }
 
 // The first diagram teaches the decision, the sequence view traces implementation.
+function chapterPicture(n){
+  if([13,15,18].includes(n))return inset(n);
+  if(n===1)return loopMap();
+  if([2,4,5,7,8,9,10,11,12,16,17,19,20].includes(n))return lessonDiagram(n);
+  return overview(n);
+}
 function overview(n){
   const {title,labels}=traces[n-1].overview;
   const line=(path,color)=>wire('why'+n,path,color);
@@ -186,4 +192,45 @@ function loopMap(){
   <text x="241" y="48">请求</text><text x="520" y="48">有工具指令</text><text x="453" y="120">纯文本完成</text>
   <text x="199" y="210">本步未要求结束</text>
   </svg></div>`;
+}
+
+function lessonDiagram(n){
+  const {kind,title,labels:t}=traces[n-1].overview,uid='picture'+n;
+  const line=(d,c='blue')=>wire(uid,d,c);
+  const box=(x,y,w,label,c='blue')=>`<g transform="translate(${x} ${y})" style="color:var(--${c})"><rect width="${w}" height="43" rx="8" class="node"/><text x="${w/2}" y="27">${esc(label)}</text></g>`;
+  const note=(x,y,s)=>`<text class="legend" x="${x}" y="${y}">${esc(s)}</text>`;
+  let body='',height=190;
+  if(kind==='stages'){
+    height=145;
+    for(let j=0;j<4;j++){
+      const x=9+194*j;
+      body+=note(x+84,32,t[j*2])+box(x,58,166,t[j*2+1],colors[j]);
+      if(j<3)body+=line(`M${x+166} 80h24`,colors[j]);
+    }
+  }else if(kind==='split'){
+    body+=box(9,73,144,t[0]);
+    for(let j=0;j<2;j++){
+      const y=18+111*j,c=j?'purple':'teal';
+      body+=line(`M153 95H174V${y+22}H200`,c);
+      for(let k=0;k<3;k++){
+        const x=204+k*193;
+        body+=box(x,y,167,t[1+j+2*k],c);
+        if(k<2)body+=line(`M${x+167} ${y+22}h22`,c);
+      }
+    }
+  }else if(kind==='projection'){
+    for(let j=0;j<3;j++){
+      const x=30+j*254,c=j===(n===10?1:2)?'amber':'teal';
+      body+=box(x,17,202,t[j])+line(`M${x+101} 60v62`,c)+box(x,126,202,t[3+j],c);
+    }
+  }else if(kind==='slots'){
+    height=240;
+    for(let j=0;j<4;j++){
+      const x=10+193*j;
+      body+=note(x+83,28,t[j])+box(x,52,166,t[4+2*j],j===1?'amber':'blue')+box(x,144,166,t[5+2*j],'teal');
+      if(j<3)body+=line(`M${x+166} 74h23`)+line(`M${x+166} 166h23`,'teal');
+    }
+    body+=note(385,222,'乙先有值，但提交游标仍停在甲。');
+  }
+  return `<div class="paper concept"><h3>${esc(title)}</h3><svg role="img" aria-label="${esc(t.join('，'))}" viewBox="0 0 774 ${height}">${marker(uid,colors)}${body}</svg></div>`;
 }

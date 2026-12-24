@@ -25,6 +25,9 @@ ASSETS = {
     "/learn/chapters.js": ("learn/chapters.js", "text/javascript"),
     "/learn/lab.js": ("learn/lab.js", "text/javascript"),
     "/learn/diagrams.js": ("learn/diagrams.js", "text/javascript"),
+    "/learn/mainline.js": ("learn/mainline.js", "text/javascript"),
+    "/course/mainline/trace.js": ("../course/mainline/trace.js", "text/javascript"),
+    "/course/mainline/sources.js": ("../course/mainline/sources.js", "text/javascript"),
     "/learn/site.js": ("learn/site.js", "text/javascript"),
     "/course/s01/loop.js": ("../course/s01/loop.js", "text/javascript"),
     **{

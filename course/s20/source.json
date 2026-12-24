@@ -1,12 +1,16 @@
 [
   {
     "path": "packages/sdk/server/src/server.ts",
-    "start": 401,
+    "start": 397,
     "end": 405,
-    "focus": 404,
-    "h": "先拿到当前会话支持的命令",
-    "desc": "查询处理取到会话后，用当前智能体的命令清单识别文本。这说明同一串字符放到不同配置下，结果未必完全一样。",
+    "focus": 398,
+    "h": "先识别输入，再决定要不要查命令",
+    "desc": "第一段文本去掉首尾空白。如果没有斜杠，整个命令分支跳过。",
     "code": [
+      "    const text = params.contentBlocks.find(block => block.type === 'text')",
+      "    if (text?.text.trim().startsWith('/')) {",
+      "      const commands = this.ctx.get('commands')",
+      "      if (commands !== undefined) {",
       "        const rec = await this.getOrCreateSession(params.sessionId)",
       "        this.lifetime.signal.throwIfAborted()",
       "        this.assertLiveAgent(rec, params.sessionId)",
@@ -14,6 +18,10 @@
       "        if (line !== undefined) {"
     ],
     "notes": {
+      "398": [
+        "startsWith('/')",
+        "问号加点会在没有文本时停止继续取值，此时也不会进入命令分支。"
+      ],
       "404": [
         "commands.list",
         "先求出括号内当前智能体的命令清单，再把清单和输入文字交给外层识别函数。同样的文本换个会话可能得到不同结果。"

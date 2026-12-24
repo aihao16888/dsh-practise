@@ -1,11 +1,6 @@
 function code(p,idx){
   return `<figure data-part="${idx}"><figcaption>${link(root+'blob/'+sha+'/'+p.path+'#L'+p.start+'-L'+p.end,p.path+'　L'+p.start+'–'+p.end)}</figcaption><div class="listing">${p.code.map((s,i)=>`<div class="line ${i+p.start===p.focus?'hit':''}" data-line="${i+p.start}"><b>${i+p.start}</b><code>${highlight(s)}</code></div>`).join('')}</div></figure>`;
 }
-function design(g){
-  return `<section class="design"><h2>${esc(g.title)}</h2>
-    <div class="choices"><div><h3>直接做会怎样</h3><p>${esc(g.risk)}</p></div>
-    <div><h3>框架的做法与取舍</h3><p>${esc(g.choice)}</p></div></div></section>`;
-}
 // Keep the source intact. Explanations reference line numbers in the pinned excerpt.
 function annotatedPart(p,j){
   const entries=Object.entries(p.notes);
@@ -13,7 +8,7 @@ function annotatedPart(p,j){
     const raw=p.code[line-p.start].trim();
     const at=raw.indexOf(token);
     const sample=esc(raw.slice(0,at))+'<mark>'+esc(token)+'</mark>'+esc(raw.slice(at+token.length));
-    return `<div class="translation" data-gloss="${line}"><div class="sample"><small>L${line}</small><code>${sample}</code></div><p>${esc(meaning)}</p></div>`;
+    return `<div class="translation" data-file="${p.path}" data-gloss="${line}"><div class="sample"><small>L${line}</small><code>${sample}</code></div><p>${esc(meaning)}</p></div>`;
   }).join('');
   return `<section class="part"><h3><small>${String(j+1).padStart(2,'0')}</small>${esc(p.h)}</h3>
     <p>${esc(p.desc)}</p><div class="translations">${annotations}</div>

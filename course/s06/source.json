@@ -70,5 +70,43 @@
         "三个点把旧消息逐个放入新数组，最后再加一条说明。外面的对象也先复制原决定，再用这个新列表覆盖消息字段。"
       ]
     }
+  },
+  {
+    "path": "packages/plan/plan-mode/src/index.ts",
+    "start": 480,
+    "end": 501,
+    "focus": 484,
+    "h": "先看选择发生在什么时候",
+    "desc": "先取待定目标，没有才读已记录状态。空闲时有变化可直接提交，轮内改变先入待处理表。",
+    "code": [
+      "  set(agent: Agent, active: boolean): 'committed' | 'queued' | 'cancelled' | 'noop' {",
+      "    const session = agent.session",
+      "    const pending = this.pendingIntents.get(session)",
+      "    const target = pending?.active ?? this.loggedActive(session)",
+      "    if (active === target) return 'noop'",
+      "    if (this.hasOpenTurn(session)) {",
+      "      this.pendingIntents.set(session, { active, narrate: true })",
+      "      this.offerExit(agent)",
+      "      return this.loggedActive(session) === active ? 'cancelled' : 'queued'",
+      "    }",
+      "    // No open turn: commit now. Delete only after append succeeds so a",
+      "    // failed durable write leaves the selection retryable, not dropped.",
+      "    if (active === this.loggedActive(session)) {",
+      "      this.pendingIntents.delete(session)",
+      "      this.offerExit(agent)",
+      "      return 'cancelled'",
+      "    }",
+      "    session.append('plan/mode', { active })",
+      "    this.pendingIntents.delete(session)",
+      "    this.offerExit(agent)",
+      "    agent.inject(this.narration(active))",
+      "    return 'committed'"
+    ],
+    "notes": {
+      "484": [
+        "return 'noop'",
+        "当前目标与新目标相同，函数当场结束，不必等步骤开始。"
+      ]
+    }
   }
 ]

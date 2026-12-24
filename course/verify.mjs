@@ -32,3 +32,6 @@ for(const id of readdirSync(dir).filter(name=>/^s\d{2}$/.test(name))){
 }
 console.log('Excerpt comparison against local files · expected '+revision);
 console.log(cache.size+' files, '+sections+' excerpts, '+glosses+' annotations matched');
+
+import {checkRoute} from "./mainline/extract.mjs";
+checkRoute(upstream);

@@ -72,5 +72,34 @@
         "同名字段的简写，等同于把整份列表放到名为 todos 的字段。前面的转换抛错或没有所属会话时，根本到不了这里。"
       ]
     }
+  },
+  {
+    "path": "packages/todo/tool-todo/src/index.ts",
+    "start": 157,
+    "end": 169,
+    "focus": 167,
+    "h": "清单什么时候清空",
+    "desc": "这里读取的是会话事件计算出的当前清单。新一轮开始才将它清空。",
+    "code": [
+      "  // Standing-plan fold: latest whole todo/write list, cleared by the next",
+      "  // turn/start (turn/end keeps the finished checklist visible); null before the",
+      "  // first write or after a later turn begins; every other event returns the",
+      "  // same state reference.",
+      "  await ctx.sessionProjections.register<'todos', TodoItem[] | null>({",
+      "    key: 'todos',",
+      "    stateSchema: todosProjectionSchema,",
+      "    init: () => null,",
+      "    apply: (state, event) => {",
+      "      if (event.type === 'todo/write') return event.data.todos",
+      "      if (event.type === 'turn/start') return null",
+      "      return state",
+      "    },"
+    ],
+    "notes": {
+      "167": [
+        "event.type === 'turn/start'",
+        "新一轮开始时，返回空状态。原事件仍然存在。"
+      ]
+    }
   }
 ]

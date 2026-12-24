@@ -1,14 +1,21 @@
 {
   "title": "两个同名调用，返回值如何找到原请求？",
   "overview": {
-    "title": "结果怎样认领原请求？",
+    "kind": "slots",
+    "title": "两项并行读取 · 假设乙先完成",
     "labels": [
-      "同名调用甲和乙",
-      "等待返回",
-      "乙先完成",
-      "编号仍指向乙",
-      "甲后完成",
-      "编号仍指向甲"
+      "调用顺序",
+      "乙完成时",
+      "甲完成后",
+      "提交顺序",
+      "甲 · A",
+      "乙 · B",
+      "等待甲",
+      "乙 · 第 7 版",
+      "甲 · 第 3 版",
+      "乙 · 第 7 版",
+      "① 甲",
+      "② 乙"
     ]
   },
   "actors": [
@@ -92,9 +99,76 @@
       "line": 244,
       "symbol": "undefined",
       "explanation": "没有启用本批日志时，start 直接返回，不会产生这条调用记录。"
+    },
+    "乙先填第二格": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 165,
+      "symbol": "slots[index]",
+      "explanation": "当前槽位为 [空，乙]。乙先完成，提交游标仍指向甲。"
+    },
+    "等待甲的结果": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 142,
+      "symbol": "break",
+      "explanation": "第一格为空，暂时没有结果进入会话。"
+    },
+    "甲填第一格": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 165,
+      "symbol": "slots[index]",
+      "explanation": "槽位变成 [甲，乙]。"
+    },
+    "先交甲": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 146,
+      "symbol": "settlement.commit",
+      "explanation": "先交甲，提交游标前移。"
+    },
+    "再交乙": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 146,
+      "symbol": "settlement.commit",
+      "explanation": "下一格乙也准备好了，按顺序提交乙。"
     }
   },
   "scenarios": [
+    {
+      "name": "乙先完成",
+      "input": "甲、乙并行且记录日志，乙先完成",
+      "result": "先暂存乙，等甲后按甲乙顺序提交",
+      "steps": [
+        "开始登记",
+        "写入调用事件",
+        "返回记录位置",
+        "开始登记",
+        "写入调用事件",
+        "返回记录位置",
+        "乙先填第二格",
+        "等待甲的结果",
+        "甲填第一格",
+        "先交甲",
+        "沿用调用编号",
+        "关联原记录位置",
+        "再交乙",
+        "沿用调用编号",
+        "关联原记录位置"
+      ]
+    },
     {
       "name": "启用批次日志",
       "input": "甲的调用编号为 A，登记在第 7 个位置",

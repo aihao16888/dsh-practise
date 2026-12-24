@@ -8,7 +8,7 @@ const topics = [
     "cn": "工具调用"
   },
   {
-    "name": "Permission",
+    "name": "Tool Refusal",
     "cn": "拒绝与错误"
   },
   {

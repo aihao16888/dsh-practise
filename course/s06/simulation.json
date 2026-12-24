@@ -3,12 +3,12 @@
   "overview": {
     "title": "切换模式什么时候生效？",
     "labels": [
-      "用户选择",
-      "等待步骤决定",
-      "步骤获准",
-      "按差异记录",
-      "步骤被拒",
-      "保留待处理选择"
+      "切换到新目标",
+      "正在处理本轮？",
+      "空闲",
+      "立即记录",
+      "轮内",
+      "等待获准步骤"
     ]
   },
   "actors": [
@@ -101,14 +101,71 @@
       "line": 510,
       "symbol": "delete(session)",
       "explanation": "目标与已记录状态相同，只清除重复意图。"
+    },
+    "比较当前目标": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 484,
+      "symbol": "active === target",
+      "explanation": "目标相同就直接返回 noop。"
+    },
+    "看轮次是否打开": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 485,
+      "symbol": "hasOpenTurn",
+      "explanation": "只在轮内暂存意图。"
+    },
+    "暂存新选择": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 486,
+      "symbol": "pendingIntents.set",
+      "explanation": "这时还没有写入 plan/mode。"
+    },
+    "空闲时立即写入": {
+      "sender": 1,
+      "receiver": 3,
+      "kind": "write",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 497,
+      "symbol": "plan/mode",
+      "explanation": "当前没有正在运行的轮次，直接写入有效状态。"
+    },
+    "注入说明": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 500,
+      "symbol": "agent.inject",
+      "explanation": "注入说明，等待后续工作。"
+    },
+    "撤回待定变更": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 488,
+      "symbol": "'cancelled'",
+      "explanation": "目标回到了已记录的状态。之后的步骤边界只清理意图。"
     }
   },
   "scenarios": [
     {
       "name": "切换并说明",
-      "input": "原来关闭，选择开启并要求说明",
+      "input": "轮内由关闭切换为开启，下个步骤获准",
       "result": "记一次变更，给本步追加一条说明",
       "steps": [
+        "比较当前目标",
+        "看轮次是否打开",
+        "暂存新选择",
         "等待步骤检查",
         "收到步骤决定",
         "读取待生效选择",
@@ -120,23 +177,49 @@
     },
     {
       "name": "状态相同",
-      "input": "已经开启，再次选择开启",
-      "result": "只清掉重复选择，不写新事件",
+      "input": "已经开启，没有待切换的选择，又选开启",
+      "result": "直接返回 noop，没有清理动作或新事件",
       "steps": [
+        "比较当前目标"
+      ]
+    },
+    {
+      "name": "步骤拒绝",
+      "input": "轮内提交切换，下个步骤被拒绝",
+      "result": "原决定直接返回，这里没有消费切换请求",
+      "steps": [
+        "比较当前目标",
+        "看轮次是否打开",
+        "暂存新选择",
+        "等待步骤检查",
+        "收到步骤决定"
+      ]
+    },
+    {
+      "name": "空闲时切换",
+      "input": "空闲时从关闭改为开启",
+      "result": "立即记录并注入说明",
+      "steps": [
+        "比较当前目标",
+        "看轮次是否打开",
+        "空闲时立即写入",
+        "注入说明"
+      ]
+    },
+    {
+      "name": "撤回切换",
+      "input": "已记录关闭，轮内曾选择开启，现在又选关闭",
+      "result": "本次选择取消了变更，获准步骤只清理意图",
+      "steps": [
+        "比较当前目标",
+        "看轮次是否打开",
+        "暂存新选择",
+        "撤回待定变更",
         "等待步骤检查",
         "收到步骤决定",
         "读取待生效选择",
         "比较原模式",
         "清除重复选择"
-      ]
-    },
-    {
-      "name": "步骤拒绝",
-      "input": "本步被拒绝",
-      "result": "原决定直接返回，这里没有消费切换请求",
-      "steps": [
-        "等待步骤检查",
-        "收到步骤决定"
       ]
     }
   ]

@@ -77,5 +77,57 @@
         "从事件进入它的数据，再取消息。此处分支由上面的 case 选中，交出去的只有消息，其他登记信息留在事件里。"
       ]
     }
+  },
+  {
+    "path": "packages/core/tools/src/batch.ts",
+    "start": 138,
+    "end": 149,
+    "focus": 142,
+    "h": "前一格还没准备好，先等它",
+    "desc": "完成顺序由工具决定，提交游标只看原序的下一格。后面的结果可以先到，不能越过空格。",
+    "code": [
+      "  // `committed` advances only across contiguous model-order slots.",
+      "  const commitReady = async (): Promise<void> => {",
+      "    while (committed < group.length) {",
+      "      const slot = slots[committed]",
+      "      if (slot === undefined) break",
+      "      const call = group[committed]",
+      "      const result = await pipeline.complete(slot.exec, slot)",
+      "      // oxlint-disable-next-line typescript/no-non-null-assertion -- bounded index",
+      "      settlement.commit(call!.block, result, callSeqs[committed])",
+      "      concluded ||= result.concludesTurn === true",
+      "      committed++",
+      "    }"
+    ],
+    "notes": {
+      "142": [
+        "if (slot === undefined) break",
+        "这一格没有内容就先退出本次提交循环，稍后有结果时再来。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/tools/src/batch.ts",
+    "start": 161,
+    "end": 168,
+    "focus": 165,
+    "h": "按原始位置存放结果",
+    "desc": "两个调用可以重叠。先完成的乙把结果交给自己的位置，不会占用甲的格子。",
+    "code": [
+      "    switch (prepared.kind) {",
+      "      case 'dispatch': {",
+      "        const promise = pipeline.dispatch(prepared.exec).then(",
+      "          (outcome) => {",
+      "            slots[index] = { ...outcome, exec: prepared.exec }",
+      "            return index",
+      "          },",
+      "          (error: unknown) => {"
+    ],
+    "notes": {
+      "165": [
+        "slots[index]",
+        "index 在启动时决定，和完成时间无关。"
+      ]
+    }
   }
 ]

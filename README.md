@@ -1,6 +1,8 @@
 # Learn DeepSeek Harness · DeepSeek Harness 源码与 Python 实践
 
-[源码研读](docs/product-design.md#reader)讲框架怎样运行。首页展示模块之间的调用和数据流，学习路径收录五组、20 个专题。每篇先看图，再定位源码。[Agent 实战](docs/job-research-agent.md#goal)保留在独立工作台。
+目标是用 DeepSeek Harness SDK 构建能调用企业服务的 Agent。[源码研读](docs/product-design.md#全站框架)从一次调用追到最终答复，帮助业务读者看懂证据，帮助应用开发者确定接入边界，也让框架维护者能核实执行条件。[Agent 实战](docs/job-research-agent.md#goal)保留在独立工作台。
+
+[课程结构与禁止项](docs/product-design.md#禁止项与验收) · [逐章审计与反例](docs/course-audit.md) · [六章主线与二十个专题](course/README.md)
 
 **课程研究**　[R01 · 仓库组织与发布验证](docs/learn-claude-code-repository.md) · [R02 · 逐课对照与第一课试教](docs/learn-claude-code-curriculum.md) · [R03 · 网站交互与动态线图](docs/learn-claude-code-interaction.md) · [Claude Code 与 DSH 机制比较](docs/product-design.md#comparison)
 
@@ -8,7 +10,9 @@
 
 有离线版时，在浏览器中打开 `Learn-DeepSeek-Harness.html` 即可。仓库读者可以直接读[逐课讲义](course/README.md)，或按下文启动 `python -m jobs.web`，在 `/learn/` 按课加载。若用 `file://` 直接打开 [frontend/learn/index.html](frontend/learn/index.html)，进入专题时需选择本仓库的 `course` 目录，浏览器仅在本地读取。
 
-从[第一课](course/s01/README.md)开始。先看「学习」里的三种选择，再进「模拟」选「间接引用」，给固定流程加上「也查网关」的规则。两种方案都能得到 45 秒，为什么模型请求次数不同？在下方切换「工具要求结束」，点击第 579 行进入「源码分析」。最后到「深入探索」解释为什么循环引用无法靠增加步数解决。
+先点「SDK 主线」。从 Python 提交“甲文档的已发布版本是什么？”开始，逐步对照会话、模型和工具之间的消息。选「乙先完成」观察暂存，再选「读取被拒」检查最后返回的业务状态。点击箭头可查看固定版本 Python 与 TypeScript 源码。这是教学推演，无需密钥。文档查询工具为虚构示例。
+
+想比较固定流程与自主循环，可以从[第一课](course/s01/README.md)开始。先看「学习」里的三种选择，再进「模拟」选「间接引用」，给固定流程加上「也查网关」的规则。两种方案都能得到 45 秒，为什么模型请求次数不同？在下方切换「工具要求结束」，点击第 579 行进入「源码分析」。最后到「深入探索」解释为什么循环引用无法靠增加步数解决。
 
 不熟悉 TypeScript 可以在 s10「消息派生」的模拟里点「空助手消息」。用中文动作观察空内容被跳过、读取位置仍增加，切换「源码名称」对照同一条线，点击行号看原文和中文读法。参见[全站框架与源码入口](docs/product-design.md#全站框架)。
 
