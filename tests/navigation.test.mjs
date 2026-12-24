@@ -87,3 +87,47 @@ test('Offline export preserves the landing page, all chapters and source with sc
   const js=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
   assert.equal(vm.runInNewContext(js+'\n;home()'),home());
 });
+
+test('A design question, examples and trade-offs precede the TS reader in every lesson',()=>{
+  const guide=vm.runInNewContext(source+'\n;teaching');
+  assert.equal(guide.length,lessons.length);
+  for(const [i,g] of guide.entries()){
+    const body=lesson(i+1);
+    let last=0;
+    for(const item of [g.question,g.hook,'class="trace"',g.title,g.risk,g.choice,'class="basics"','class="translation"','class="excerpt"']){
+      const at=body.indexOf(item);
+      assert.ok(at>last,id(i+1)+' '+item);last=at;
+    }
+    assert.equal(g.examples.length,Object.keys(traces[i][3]).length);
+    assert.equal(g.labels.length,traces[i][2].length);
+    for(const [j,[input,effect]] of g.examples.entries()){
+      const diagram=traceView(i+1,j);
+      assert.ok(input&&effect&&diagram.includes(input)&&diagram.includes(effect));
+      for(const step of steps(i+1,j))assert.ok(step.action&&diagram.includes(step.action));
+    }
+  }
+});
+test('Quoted expressions occur verbatim on the annotated line of every excerpt',()=>{
+  const guide=vm.runInNewContext(source+'\n;teaching');
+  for(const [i,g] of guide.entries()){
+    const parts=lessons[i].parts;
+    const covered=new Set();
+    for(const [line,[token,meaning]] of Object.entries(g.gloss)){
+      const matches=parts.filter(p=>line>=p.start&&line<=p.end);
+      assert.equal(matches.length,1);
+      const p=matches[0];covered.add(p);
+      assert.ok(token&&meaning&&p.code[line-p.start].includes(token),id(i+1)+' '+line+' '+token);
+      assert.ok(lesson(i+1,true).includes('data-gloss="'+line+'"'));
+    }
+    assert.equal(covered.size,parts.length);
+  }
+});
+test('Chinese and source labels describe the same steps and edges across all branches',()=>{
+  const get=vm.runInNewContext(source+'\n; (n,v,s)=>{useSymbols=s;return sequence(n,v,0)}');
+  const wires=s=>s.match(/<path class="wire[^>]+>/g);
+  for(let n=1;n<=20;n++)for(const v of Object.keys(traces[n-1][3]).keys()){
+    const prose=get(n,v,false),names=get(n,v,true);
+    assert.notEqual(prose,names);assert.deepEqual(wires(prose),wires(names));
+    assert.deepEqual(prose.match(/>L\d+</g),names.match(/>L\d+</g));
+  }
+});

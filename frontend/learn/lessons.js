@@ -54,7 +54,7 @@ const lessons = [
         "end": 383,
         "focus": 382,
         "h": "在退出前再看一次队列",
-        "desc": "外层收到结束信号后先通知监听者。如果此时有人补了一句「只查 1–3 年」，收件箱就不再为空。第二次检查可以防止遗漏这条新输入。",
+        "desc": "外层收到结束信号后先通知监听者。如果此时有人补了一句「请再补一条说明」，收件箱就不再为空。第二次检查可以防止遗漏这条新输入。",
         "code": [
           "        signal.throwIfAborted()",
           "        if (turnEnds && this.inbox.nextStep.length === 0) {",
@@ -320,7 +320,7 @@ const lessons = [
         ]
       }
     ],
-    "q": "清单已有「A」，再加入「 A 」时会怎样？",
+    "q": "同一次提交的清单中已有「A」，再加入「 A 」时会怎样？",
     "options": [
       "自动合并两项",
       "拒绝这次写入"
@@ -496,7 +496,7 @@ const lessons = [
         "end": 358,
         "focus": 358,
         "h": "分辨启动和交付",
-        "desc": "delivery 设为 parent 描述结果应该送给谁。当前工具返回的只有 activation 和名称。若要证明来源核实完毕，必须接着找子任务完成、交付并被父级使用的记录。",
+        "desc": "delivery 设为 parent 描述结果应该送给谁。当前工具返回的只有 activation 和名称。若要证明子任务已完成，必须接着找子任务完成、交付并被父级使用的记录。",
         "code": [
           "        const started = await ctx.subagents.startActivation({",
           "          provider: config.provider,",
@@ -540,7 +540,7 @@ const lessons = [
         "end": 489,
         "focus": 489,
         "h": "拿到监听者名单",
-        "desc": "collectSessionCallbacks 收集这一刻要通知的函数。把电话号码抄在纸上和拨出电话是两件事，这里只是准备名单，尚未调用。",
+        "desc": "collectSessionCallbacks 收集这一刻要通知的函数。此时只是准备名单，这些函数要等数据追加成功后才会收到通知。",
         "code": [
           "      const callbackArgs: unknown[] = [this, event]",
           "      const callbacks = entry === undefined",
@@ -634,8 +634,8 @@ const lessons = [
         "start": 140,
         "end": 146,
         "focus": 145,
-        "h": "工具结果取什么",
-        "desc": "助手消息自身带有调用指令，工具返回值又有对应的调用编号。把登记调用的过程记录再放一遍，模型就会多看一次同一动作。这里取出的是 tool/result 里的消息本身。",
+        "h": "什么内容要跳过，什么内容要保留",
+        "desc": "空的助手消息没有正文或指令可交给模型，直接跳过。工具结果已有对应的调用编号，转换时可以把消息原样取出。",
         "code": [
           "    case 'assistant/message': {",
           "      if (event.data.message.content.length === 0) return null",

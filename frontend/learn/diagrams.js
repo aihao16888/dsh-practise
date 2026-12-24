@@ -41,12 +41,19 @@ function atlas(){
 }
 const colors=['blue','purple','teal','amber'];
 const kinds={'>':['blue','调用与传递'],'<':['teal','返回'],'?':['amber','判断'],'+':['purple','写入或组装']};
+// Switching vocabulary preserves the path, selected line and actor positions.
+let useSymbols=false;
+function example(n,v){
+  const [input,result]=teaching[n-1].examples[v];
+  return `<div><b>假设</b>${esc(input)}</div><span aria-hidden="true">→</span><div><b>结果</b>${esc(result)}</div>`;
+}
 function steps(n,variant){
   const [,names,rows,cases]=traces[n-1],owners=names.split(',');
   return Array.from(Object.values(cases)[variant],key=>{
     const [op,line,label,note]=rows[parseInt(key,16)];
     const idx=lessons[n-1].parts.findIndex(p=>line>=p.start&&line<=p.end);
-    return {from:+op[0],to:+op[1],kind:op[2],line,label,note,idx,part:lessons[n-1].parts[idx],owners};
+    const action=teaching[n-1].labels[parseInt(key,16)];
+    return {action,from:+op[0],to:+op[1],kind:op[2],line,label,note,idx,part:lessons[n-1].parts[idx],owners};
   });
 }
 function sequence(n,variant,selected){
@@ -61,12 +68,14 @@ function sequence(n,variant,selected){
       <text y="29" class="actor">${title}</text>
       <text y="48" class="actorCode" style="font-size:${Math.min(13,223/owner.length)}px">${owner}</text></g>`;
   }).join('');
-  const arrows=items.map(({from,to,kind,label,line,note},i)=>{
+  const arrows=items.map(({from,to,kind,label:symbol,action,line},i)=>{
+    const label=useSymbols?symbol:action;
     const X=x(from),Y=x(to),dir=X===Y?(X>425?-1:1):Math.sign(Y-X);
     const [color,type]=kinds[kind],self=X===Y;
     const d=self?`M${X} -8h${dir*36}q${dir*7} 0 ${dir*7} 7v5q0 7 ${-dir*7} 7H${X+dir*3}`:`M${X} 10H${Y-dir*3}`;
-    const size=Math.min(14,(self?195:Math.max(166,Math.abs(Y-X)-4))/(.62*label.length));
-    const w=Math.ceil(label.length*size*.61)+12,tx=self?X+dir*(51+w/2):(X+Y)/2;
+    const units=useSymbols ? .62*label.length:label.length;
+    const size=Math.min(useSymbols?14:15,(self?195:Math.max(166,Math.abs(Y-X)-4))/units);
+    const w=Math.ceil(units*size)+12,tx=self?X+dir*(51+w/2):(X+Y)/2;
     const pos=92+i*step;
     return `<g transform="translate(0 ${pos})" data-row="${i}" role="button" tabindex="0" aria-pressed="${i===selected}" aria-label="第 ${i+1} 步 · ${type} ${esc(label)} · 第 ${line} 行" style="color:var(--${color})">
       <rect class="rowBg" x="6" y="-24" width="788" height="45" rx="8"/>
@@ -74,21 +83,24 @@ function sequence(n,variant,selected){
       ${wire(uid,d,color,kind==='<'?'dash':'')}
       <circle cx="${X}" cy="${self?-8:10}" r="3.7" fill="currentColor"/>
       <rect x="${tx-w/2}" y="${self?-12:-17}" width="${w}" height="21" rx="5" class="labelPlate"/>
-      <text class="op" x="${tx}" y="${self?4:-2}" style="font-size:${size}px">${esc(label)}</text>
+      <text class="op${useSymbols?'':' action'}" x="${tx}" y="${self?4:-2}" style="font-size:${size}px">${esc(label)}</text>
       <text class="lineno" x="755" y="5">L${line}</text></g>`;
   }).join('');
   return `<div class="scrollGraph"><svg class="seq" viewBox="0 0 800 ${H}" role="group" aria-label="源码关系图，按从上到下的顺序阅读">${marker(uid,colors)}${lifelines}${arrows}</svg></div>`;
 }
 function detail(n,variant,i){
   const {part,line,note,idx}=steps(n,variant)[i];
-  return `<p>${note}</p><button class="jump" data-source="${idx}" data-line="${line}">${part.path.split('/').pop()} · L${line} ↓</button>
-   <pre><code>${highlight(part.code[line-part.start].trim())}</code></pre>`;
+  return `<p>${esc(note)}</p><button class="jump" data-source="${idx}" data-line="${line}">${part.path.split('/').pop()} · L${line} ↓</button>
+   ${useSymbols?'<pre><code>'+highlight(part.code[line-part.start].trim())+'</code></pre>':''}`;
 }
 function traceView(n,v=0,i=0){
   const variants=Object.keys(traces[n-1][3]);
   return `<section class="trace" data-topic="${n}" data-mode="${v}" data-step="${i}">
     <div class="controls"><div class="switch" role="group" aria-label="源码分支">${variants.map((name,j)=>`<button data-mode-button="${j}" aria-pressed="${j===v}">${name}</button>`).join('')}</div>
-    <button class="scale" aria-pressed="false">放大</button></div>
+    <div class="readingTools"><div class="switch" role="group" aria-label="箭头标注">
+      <button data-symbols="0" aria-pressed="${!useSymbols}">中文逻辑</button><button data-symbols="1" aria-pressed="${useSymbols}">源码名称</button>
+    </div><button class="scale" aria-pressed="false">放大</button></div></div>
+    <div class="example" aria-live="polite">${example(n,v)}</div>
     <div class="sequence">${sequence(n,v,i)}</div>
     <div class="follow"><div class="stepbar"><div class="keys">${Object.values(kinds).map(([color,label])=>`<span style="--dot:var(--${color})">${label}</span>`).join('')}</div><div class="stepping">
       <button data-go="-1" aria-label="上一步">‹</button><button data-go="play">播放</button><button data-go="1" aria-label="下一步">›</button></div></div>

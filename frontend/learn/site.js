@@ -46,17 +46,49 @@ function sidebar(n){
 function code(p,idx){
   return `<figure data-part="${idx}"><figcaption>${link(root+'blob/'+sha+'/'+p.path+'#L'+p.start+'-L'+p.end,p.path+'　L'+p.start+'–'+p.end)}</figcaption><div class="listing">${p.code.map((s,i)=>`<div class="line ${i+p.start===p.focus?'hit':''}" data-line="${i+p.start}"><b>${i+p.start}</b><code>${highlight(s)}</code></div>`).join('')}</div></figure>`;
 }
+function design(g){
+  return `<section class="design"><h2>${esc(g.title)}</h2>
+    <div class="choices"><div><h3>如果省掉这一步</h3><p>${esc(g.risk)}</p></div>
+    <div><h3>框架的做法与取舍</h3><p>${esc(g.choice)}</p></div></div></section>`;
+}
+// Keep the source intact. Explanations reference line numbers in the pinned excerpt.
+function annotatedPart(p,j,g){
+  const entries=Object.entries(g.gloss).filter(([line])=>line>=p.start && line<=p.end);
+  const annotations=entries.map(([line,[token,meaning]])=>{
+    const raw=p.code[line-p.start].trim();
+    const at=raw.indexOf(token);
+    const sample=esc(raw.slice(0,at))+'<mark>'+esc(token)+'</mark>'+esc(raw.slice(at+token.length));
+    return `<div class="translation" data-gloss="${line}"><div class="sample"><small>L${line}</small><code>${sample}</code></div><p>${esc(meaning)}</p></div>`;
+  }).join('');
+  return `<section class="part"><h3><small>${String(j+1).padStart(2,'0')}</small>${esc(p.h)}</h3>
+    <p>${esc(p.desc)}</p><div class="translations">${annotations}</div>
+    <details class="excerpt"><summary>查看源码上下文　<code>${esc(p.path.split('/').pop())} · L${p.start}–${p.end}</code></summary>${code(p,j)}</details>
+  </section>`;
+}
+function basics(){
+  return `<details class="basics"><summary>第一次读 TypeScript？先认这几个记号</summary>
+    <dl>
+      <dt><code>const n = list.length</code></dt><dd>把列表当前的长度记作 n。单个等号用来赋值，点号用来取属性。</dd>
+      <dt><code>if (n === 0) return</code></dt><dd>如果长度严格等于零，就离开当前函数。调用它的外层仍然能继续。</dd>
+      <dt><code>items.filter(x =&gt; x.ok)</code></dt><dd>依次把每一项叫作 x，箭头右边给出筛选条件。新列表只留下满足条件的项。</dd>
+      <dt><code>const n: number = 3</code></dt><dd>变量名后的冒号声明类型，供开发时检查。这里真正保存的是 3。</dd>
+      <dt><code>{ count: n }</code></dt><dd>对象中的冒号把字段名和值配在一起。若 n 为 3，这个对象的 count 字段就是 3。</dd>
+      <dt><code>await read()</code></dt><dd>调用读取函数，当前异步函数等到结果才往下走。等待期间其他工作可以继续。</dd>
+    </dl></details>`;
+}
 function lesson(n,plain=false){
-  const topic=topics[n-1],c=lessons[n-1],s=state.get(n)||[0,0];
+  const topic=topics[n-1],g=teaching[n-1],c=lessons[n-1],s=state.get(n)||[0,0];
   const prev=n>1?topicLink(n-1,'← 上一篇　'+topics[n-2].cn):'';
   const next=n<20?topicLink(n+1,'下一篇　'+topics[n].cn+' →'):'';
   return `<article class="lesson"><div class="crumb"><a href="#path">学习路径</a>　/　<a href="#group-${Math.ceil(n/4)}">${groups[Math.floor((n-1)/4)]}</a>　/　${id(n)}</div>
-    <h1>${topic.name} <span>${topic.cn}</span></h1><p class="lead">${traces[n-1][0]}</p>
+    <h1>${topic.name} <span>${topic.cn}</span></h1><div class="opening"><h2>${esc(g.question)}</h2><p>${esc(g.hook)}</p></div>
     ${traceView(n,...s)}
-    <p class="hint">点击箭头查看源码，点行号跳到上下文。折线表示内部处理，同一请求的字段分行标示。图示按源码推演，省略未选分支。</p>
+    <p class="hint">${plain?'默认分支按照源码推演。':'点箭头读解释，点文件行号查看原文。切换标注可对照源码名称。'} 图中只画所选路径，示例用于说明逻辑。</p>
+    ${design(g)}
     ${inset(n)}
-    <h2>对照源码</h2>
-    ${c.parts.map((p,j)=>`<section class="part"><h3><small>${String(j+1).padStart(2,'0')}</small>${p.h}</h3><p>${esc(p.desc)}</p>${code(p,j)}</section>`).join('')}
+    <h2>读懂关键代码</h2>
+    ${basics()}
+    ${c.parts.map((p,j)=>annotatedPart(p,j,g)).join('')}
     <section class="quiz"><h2>检查理解</h2><p>${esc(c.q)}</p>${plain?`<details><summary>查看答案</summary>${c.options[c.correct]}。${c.why}</details>`:
     c.options.map((op,i)=>`<button data-answer="${i}">${esc(op)}</button>`).join('')+'<p role="status"></p>'}</section>
     <div class="pager">${prev}${next?'<span>'+next+'</span>':''}</div></article>${footer()}`;
@@ -76,6 +108,7 @@ if(typeof document!=='undefined'){
     state.set(n,[v,i]);
     if(+el.dataset.mode!==v){
       el.dataset.mode=v;
+      $('.example').innerHTML=example(n,v);
       $('.sequence').innerHTML=sequence(n,v,i);
       $$('[data-mode-button]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.modeButton===v)));
     }
@@ -182,6 +215,12 @@ if(typeof document!=='undefined'){
       timer=setInterval(()=>move(1),1450);return;
     }
     stop();
+    if('symbols' in d){
+      useSymbols=d.symbols==='1';
+      $$('[data-symbols]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+      $('.sequence').innerHTML=sequence(current,v,i);
+      $('.detail').innerHTML=detail(current,v,i);
+    }
     if('row' in d){controls(current,v,+d.row);scrollRow()}
     if('modeButton' in d){
       const next=+d.modeButton;
@@ -196,8 +235,11 @@ if(typeof document!=='undefined'){
     }
     if('source' in d){
       const f=$('figure[data-part="'+d.source+'"]');
+      f.closest('details').open=true;
       f.querySelectorAll('.line').forEach(row=>row.classList.toggle('hit',row.dataset.line===d.line));
-      f.querySelector('.hit').scrollIntoView({block:'center'});
+      const row=f.querySelector('.hit');
+      row.tabIndex=-1;row.focus({preventScroll:true});
+      row.scrollIntoView({block:'center'});
     }
     if('answer' in d){
       const c=lessons[current-1];

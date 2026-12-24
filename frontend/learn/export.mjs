@@ -12,7 +12,7 @@ topics.map((_,i)=>'<section class="plain" id="read/'+id(i+1)+'"><a href="#home">
 const css=`
 .plain{display:none}.plain:target,#path:has(:target){display:block}
 .plain:target~#home,#path:has(:target)~#home{display:none}
-.plain .stepping,.plain .scale,.plain [aria-pressed="false"]:not(g){display:none}
+.plain .stepping,.plain .readingTools,.plain .scale,.plain [aria-pressed="false"]:not(g){display:none}
 .plain .trace button,.plain [data-row]{pointer-events:none}
 .plain .jump,.plain [data-row]{cursor:default}
 .plain .lesson{padding-top:10px}
