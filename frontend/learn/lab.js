@@ -27,3 +27,21 @@ function changeLab(b){
   b.closest('.lab').outerHTML=labView();
   document.querySelector('[data-lab="'+key+'"]'+(key==='known'?'':'[aria-pressed=true]')).focus({preventScroll:true});
 }
+
+// The learner controls the handoff. Omitting the result is a counterexample.
+function handoff(stage='ask'){
+  const frames=walkthrough('lookup');
+  const at=k=>frames.find(f=>f.key===k);
+  const done=stage==='sent', read=stage!=='ask';
+  const messages=done?at('second').requestsData[1]:at('first').requestsData[0];
+  const button=(value,label)=>`<button type="button" data-handoff="${value}">${label}</button>`;
+  return `<section class="handoff" aria-label="尝试传递查询结果">
+    <div class="handoffTop"><b>${done?'第二次请求':'第一次请求'}</b><small>离线推演</small></div>
+    <div class="exchange">
+      <div><strong>模型收到的消息</strong>${messages.map(([who,msg])=>`<p><small>${who}</small>${esc(msg.replace('A · published_version(甲)','查询甲文档的版本'))}</p>`).join('')}</div>
+      <div><strong>文档系统</strong><p>${read?at('ordered').data[0][1]:'尚未查询'}</p></div>
+    </div>
+    <div role="status">${done?'模型有了依据，答复“甲文档已发布到第 3 版”。':stage==='direct'?'页面直接显示“第 3 版”。只需要这个字段，就可以省去第二次请求。':stage==='skip'?'用户还没收到版本号。框架已经拿到结果，但没有交给模型，也没有展示给用户。':read?'你拿到了第 3 版。要怎么答复用户？':'模型请求查询甲文档。试着替框架执行这一步。'}</div>
+    <div class="actions">${!read?button('read','执行查询 →'):done||stage==='direct'?button('ask','从头再试'):button('sent','把结果发给模型 →')+button('direct','直接显示版本号')+(stage==='read'?button('skip','到此结束'):'')}</div>
+  </section>`;
+}

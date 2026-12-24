@@ -21,7 +21,10 @@ function lesson(n,plain=false,mode='learn'){
 }
 function learnView(n,g,plain){
   const go=[20,1,2,4,9,10].includes(n)&&!plain?`<a class="trailBack" href="${routePick(n)}">在 SDK 主线中看这一步 →</a>`:'';
-  return '<div class="articleCopy">'+articleText(n,g.learn)+'</div>'+go+
+  const body=n===1&&!plain
+    ?g.learn.split('<!-- graphic -->').map(part=>articleText(n,part)).join(handoff()+chapterPicture(n))
+    :articleText(n,g.learn);
+  return '<div class="articleCopy">'+body+'</div>'+go+
     (plain?'':nextMode(n,'simulate',n===1?'再试一组条件，比较三种策略':'换个条件，看看路径如何改变'));
 }
 function simulationView(n,plain){

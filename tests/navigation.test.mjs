@@ -239,3 +239,32 @@ test('An added explanation and section survive import without displacing the qui
   assert.ok(result.includes('<p>新增一段</p>')&&result.includes('<h2>额外条件</h2>')&&result.includes('增加的边界情况。'));
   assert.equal(ctx.lessons[1].q,before);
 });
+
+test('The directory stays available from the path, the SDK tour, and every lesson',()=>{
+  const {showContents,sidebar}=vm.runInNewContext(source+'\n;({showContents,sidebar})');
+  assert.equal(showContents('#home'),false);
+  for(const hash of ['#path','#group-1','#compare','#layers','#route','#read'])assert.ok(showContents(hash));
+  const menu=sidebar(0);
+  for(const [i,topic] of topics.entries()){
+    assert.ok(menu.includes('href="#read/'+id(i+1)+'"'));
+    assert.ok(menu.includes('</small>'+topic.cn+'</a>'));
+  }
+  assert.equal((menu.match(/class="item"/g)||[]).length,20);
+  assert.match(page,/aria-controls="contents"/);
+  assert.match(page,/aside id="contents"/);
+  assert.match(path(),/aria-label="初次阅读"/);
+});
+test('The introduction keeps tool output separate until the learner sends it',()=>{
+  const handoff=vm.runInNewContext(source+'\n;handoff');
+  const model=stage=>handoff(stage).split('<strong>文档系统')[0];
+  assert.ok(lesson(1).includes(handoff()));
+  assert.doesNotMatch(handoff(),/第 3 版/);
+  for(const stage of ['read','skip','direct']){
+    assert.match(handoff(stage),/第 3 版/);
+    assert.doesNotMatch(model(stage),/第 3 版/);
+  }
+  assert.match(model('sent'),/第 3 版/);
+  assert.match(handoff('sent'),/第二次请求/);
+  assert.match(handoff('direct'),/省去第二次请求/);
+  assert.match(handoff('skip'),/data-handoff="sent"/);
+});

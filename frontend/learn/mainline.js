@@ -7,9 +7,6 @@ function routePick(n){
   const i=frames.findIndex(f=>f.chapter===n);
   return i>=0?trailUrl(key,i):trailUrl('lookup',walkthrough('lookup').findIndex(f=>f.chapter===n));
 }
-function routeCard(){
-  return `<a class="trailCard" href="${trailUrl()}"><div><b>一次提问，两次模型请求</b><p>第二次请求里多了什么？</p></div><span>开始推演 →</span></a>`;
-}
 function routeDiagram(frames,selected,scenario,plain){
   const labels=['应用与 SDK','框架','模型','工具','会话'];
   const x=i=>55+i*90, y=i=>75+i*41, h=y(frames.length)-9;

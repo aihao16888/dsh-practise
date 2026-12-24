@@ -28,7 +28,17 @@ function path(){
     [15,'deadline','到期时发出取消信号。','await next()','等待下游返回，之后才能处理结果。'],
     [18,'listTools','发现当前连接提供的工具。','callTool','携带原始工具名和参数发起调用。']
   ];
-  return `<div class="pathPage"><h1>学习路径</h1><p class="lead">先跟一次调用读懂六个机制，或按问题选课。</p>${routeCard()}
+  return `<div class="pathPage"><h1>学习路径</h1><p class="lead">先看模型卡在哪里，再跟着一条消息读源码。</p>
+    <section class="firstTrail" aria-label="初次阅读">
+      <h2>“这份文档发到第几版了？”</h2>
+      <p>模型只说“需要查询”。你想要的那个数字，谁去拿？</p>
+      <ol>
+        <li><a href="#read/s01"><b>把结果交回模型</b><span>试试漏掉查询结果，模型还能答对吗？</span></a></li>
+        <li><a href="#read/s02"><b>找到真正读文档的地方</b><span>加一份无权读取的文档，看看哪条指令会停下。</span></a></li>
+        <li><a href="#route"><b>追踪一次完整的 SDK 调用</b><span>对照两次请求，找出版本号第一次出现的位置。</span></a></li>
+      </ol>
+    </section>
+    <h2 class="catalogTitle">按主题选读</h2>
     ${groups.map((g,i)=>`<section class="band g${i}" id="group-${i+1}"><a href="#read/${id(i*4+1)}"><h2><i></i>${g} <span>→</span></h2><p>${goals[i]}</p></a>
     <div class="rail">${topics.slice(i*4,i*4+4).map((t,j)=>topicLink(4*i+j+1,`<small>${id(4*i+j+1)}</small> ${t.cn}`)).join('')}</div></section>`).join('')}
     <section class="module" id="compare"><h2>机制对照</h2><p>同一条链路上，两个相似的接口往往承担不同职责。</p>
@@ -37,10 +47,13 @@ function path(){
     ${layers.map(([name,ks],i)=>`<div class="layer g${i}"><strong>${name}</strong><div>${ks.map(k=>topicLink(k,topics[k-1].cn)).join('')}</div></div>`).join('')}</section>
     ${footer()}</div>`;
 }
+function showContents(dest){
+  return dest!=='#home';
+}
 function sidebar(n){
-  return (trailReturn?`<a class="resumeTrail" href="${trailUrl(trailReturn.scenario,trailReturn.step)}">← 回到主线 · 第 ${trailReturn.step+1} 步</a>`:'')+groups.map((name,i)=>`<section class="g${i}"><a class="group" href="#group-${i+1}"><i></i>${name}</a>${topics.slice(i*4,i*4+4).map((t,j)=>{
+  return '<a class="catalogHome" href="#path">学习路径</a>'+(trailReturn&&n?`<a class="resumeTrail" href="${trailUrl(trailReturn.scenario,trailReturn.step)}">← 回到主线 · 第 ${trailReturn.step+1} 步</a>`:'')+groups.map((name,i)=>`<section class="g${i}"><a class="group" href="#group-${i+1}"><i></i>${name}</a>${topics.slice(i*4,i*4+4).map((t,j)=>{
     const k=i*4+j+1;
-    return `<a class="item" href="#read/${id(k)}" ${k===n?'aria-current="page"':''}><small>${id(k)}</small>${t.name}</a>`;
+    return `<a class="item" href="#read/${id(k)}" ${k===n?'aria-current="page"':''} title="${t.name}"><small>${id(k)}</small>${t.cn}</a>`;
   }).join('')}</section>`).join('');
 }
 const state=new Map();
@@ -135,14 +148,12 @@ if(typeof document!=='undefined'){
       html='<h1>暂时无法读取本课</h1><p>'+esc(err.message)+'</p>'+picker+'<p><a href="#path">返回学习路径</a></p>';
     }
     main.innerHTML=html;
-    document.body.classList.toggle('reading',!!current);
-    side.innerHTML=current?sidebar(current):'';
-    if(current){
-      side.scrollTop=saved;
-      const a=$('aside [aria-current]');
-      if(a.offsetTop<saved||a.offsetTop+a.offsetHeight>saved+side.clientHeight)side.scrollTop=Math.max(0,a.offsetTop-95);
-      if($('.trace'))controls(current,...(state.get(current)||[0,0]));
-    }
+    const contents=showContents(dest);
+    document.body.classList.toggle('reading',contents);
+    side.innerHTML=contents?sidebar(current):'';
+    side.scrollTop=dest==='#path'?0:saved;
+    revealActive();
+    if(current&&$('.trace'))controls(current,...(state.get(current)||[0,0]));
     document.title=(title?title+' | ':'')+'Learn DeepSeek Harness';
     if(sameTrail)$('.trailStep a:last-child')?.focus({preventScroll:true});
     else main.focus({preventScroll:true});
@@ -178,9 +189,23 @@ if(typeof document!=='undefined'){
   };
   try{if(localStorage.getItem('learn-theme')==='dark')document.documentElement.classList.add('dark')}catch{}
   $('#theme').onclick=toggleTheme;
-  menu.onclick=()=>menu.setAttribute('aria-expanded',String(side.classList.toggle('open')));
+  function revealActive(){
+    const a=side.querySelector('[aria-current]');
+    if(!a||!side.clientHeight)return;
+    if(a.offsetTop<side.scrollTop||a.offsetTop+a.offsetHeight>side.scrollTop+side.clientHeight)
+      side.scrollTop=Math.max(0,a.offsetTop-95);
+  }
+  window.addEventListener('resize',revealActive);
+  menu.onclick=()=>{
+    const open=side.classList.toggle('open');
+    menu.setAttribute('aria-expanded',String(open));
+    if(open){
+      revealActive();
+      (side.querySelector('[aria-current]')||side.querySelector('a'))?.focus({preventScroll:true});
+    }
+  };
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){close();stop()}
+    if(e.key==='Escape'){if(side.classList.contains('open'))menu.focus();close();stop()}
     if(e.target.closest('[data-row]')&&['Enter',' '].includes(e.key)){
       e.preventDefault();e.target.closest('[data-row]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
     }
@@ -193,6 +218,12 @@ if(typeof document!=='undefined'){
     }
     const b=e.target.closest('button,[data-row]');
     if(!b||!current)return;
+    if(b.dataset.handoff){
+      const panel=b.closest('.handoff');
+      panel.outerHTML=handoff(b.dataset.handoff);
+      $('.handoff button').focus({preventScroll:true});
+      return;
+    }
     const d=b.dataset,[v,i]=state.get(current)||[0,0];
     if(d.go==='play'){
       if(timer){stop();return}

@@ -56,7 +56,7 @@ main{min-width:0;overflow-wrap:anywhere}
 .domain span,small,.crumb,footer{color:var(--muted)}
 .g0{--tone:var(--blue)}.g1{--tone:var(--teal)}.g2{--tone:var(--purple)}.g3{--tone:var(--amber)}.g4{--tone:#df5862}
 i{display:inline-block;background:var(--tone);width:8px;height:8px;border-radius:50%}
-.pathPage{padding-top:48px}
+.pathPage{padding-top:32px}
 .lead{font-size:18px;margin:10px 0 22px}
 .band{margin:30px 0 36px;padding-left:21px;border-left:1px solid var(--edge)}
 .band h2{font-size:20px;position:relative}
@@ -76,7 +76,7 @@ footer pre{white-space:pre-wrap}summary{cursor:pointer}
 .reading .layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px}
 .reading aside{display:block;position:sticky;top:calc(var(--bar) + 20px);max-height:calc(100dvh - var(--bar) - 28px);align-self:start;overflow-y:auto;scrollbar-width:thin;scrollbar-color:transparent transparent;padding:5px 7px 28px 0}
 .reading aside:hover{scrollbar-color:var(--edge) transparent}
-aside section{margin-bottom:26px}
+aside section{margin-bottom:19px}
 .group,.item{gap:10px;color:var(--muted)}
 .group{font-size:13px;font-weight:550;margin:6px 0}
 .item{padding:6px 10px;font-size:15px;border-radius:6px}
@@ -304,10 +304,7 @@ header #theme svg,header [aria-label="GitHub 仓库"] svg{width:20px;height:20px
 .routeStart,.resumeTrail,.trailBack,.frame>a{display:inline-block;font-size:15px;margin-top:17px}
 .resumeTrail{display:block;margin:0 0 18px}
 .trailPage a:not(.rail a):hover,.routeStart:hover,.articleCopy a:hover,.resumeTrail:hover,.trailBack:hover{text-decoration:underline;text-underline-offset:4px}
-.trailCard,.trailStep,.numbers{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.trailCard{margin:24px 0 30px;border:1px solid var(--edge);border-radius:12px;padding:18px 22px;background:var(--paper)}
-.trailCard:hover{border-color:var(--blue)}.trailCard span{color:var(--blue);white-space:nowrap}
-.trailCard p{font-size:15px;margin:4px 0 0}
+.trailStep,.numbers{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .trailPage{max-width:1080px;margin:auto;padding-top:26px}
 .trailPage .crumb{margin-bottom:9px}
 .trailPage>p{margin:9px 0 16px}
@@ -362,8 +359,6 @@ header #theme svg,header [aria-label="GitHub 仓库"] svg{width:20px;height:20px
  .snapshots,.decisions{grid-template-columns:1fr}
  .trailChoices{font-size:13px;justify-content:flex-start}
  .trailChoices a{padding:7px 6px}.trailPage>p{font-size:15px}
- .trailCard{display:block;padding:14px}
- .trailCard span{display:inline-block;margin-top:8px;font-size:14px}
  .rail.trailChapters{grid-template-columns:1fr 1fr}
  .trailSVG text{font-size:15px}.trailSVG .laneHead{font-size:14px}
  .numbers{font-size:13px}.frame h2{font-size:21px}
@@ -372,3 +367,53 @@ header #theme svg,header [aria-label="GitHub 仓库"] svg{width:20px;height:20px
  header nav{font-size:13px;gap:3px}.trailChoices{font-size:12px}
  .trailChoices a{padding-inline:4px}
 }
+
+.reading aside{overscroll-behavior:contain;scrollbar-color:var(--edge) transparent}
+.catalogHome{display:block;font-weight:650;padding:3px 0 12px;font-size:16px}
+.catalogHome+.resumeTrail{margin:0 0 10px}
+.item[aria-current]{color:var(--tone);box-shadow:inset 3px 0 var(--tone)}
+.item[aria-current] small{color:inherit}
+#menu{font-size:14px;white-space:nowrap}
+.firstTrail{border-block:1px solid var(--edge);padding:24px 0;margin:22px 0 34px}
+.firstTrail h2{font-size:23px}
+.firstTrail p{margin:7px 0 22px}
+.firstTrail ol{list-style:none;counter-reset:parts;padding:0;margin:0}
+.firstTrail li{counter-increment:parts;position:relative}
+.firstTrail li:not(:last-child):before{content:'';position:absolute;left:16px;top:28px;bottom:-15px;border-left:1px solid var(--edge)}
+.firstTrail li a{display:grid;position:relative;grid-template-columns:34px 1fr auto;column-gap:16px;align-items:center;padding:10px 10px 10px 0}
+.firstTrail li a:before{content:counter(parts);display:grid;place-items:center;grid-row:1/3;height:32px;border-radius:50%;background:var(--soft);color:var(--blue);font:600 14px var(--mono)}
+.firstTrail li a:after{content:'→';grid-column:3;grid-row:1/3;color:var(--blue)}
+.firstTrail span{color:var(--muted);grid-column:2;font-size:15px}
+.firstTrail a:hover b{text-decoration:underline;text-underline-offset:4px}
+.firstTrail a:hover:before{background:var(--blue);color:var(--bg)}
+.handoff{border:1px solid var(--edge);border-radius:13px;margin:20px 0;overflow:hidden}
+.handoffTop,.handoff .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.handoffTop{padding:12px 18px;justify-content:space-between;border-bottom:1px solid var(--edge)}
+.exchange{display:grid;grid-template-columns:2fr 1fr;background:var(--paper)}
+.exchange>div{padding:16px 18px}
+.exchange>div+div{border-left:1px solid var(--edge)}
+.exchange strong{font-size:14px;color:var(--blue)}
+.exchange>div+div strong{color:var(--teal)}
+.exchange p{font-size:15px;line-height:1.65;margin:7px 0 0}
+.exchange small{margin-right:10px}
+.handoff [role=status]{padding:14px 18px;font-size:15px;border-top:1px solid var(--edge)}
+.handoff .actions{padding:0 18px 17px}
+.handoff button{font-size:15px;border-radius:7px;padding:7px 15px;background:var(--soft)}
+.handoff button:first-child{background:var(--ink);color:var(--bg)}
+.handoff button:hover{color:var(--bg);background:var(--blue)}
+@media(min-width:891px) and (max-width:1130px){
+ .reading .trailGrid{grid-template-columns:1fr}
+ .reading .trailLeft{max-width:480px;margin:auto;width:100%}
+}
+@media(max-width:890px){
+ .reading aside.open{max-width:85vw}
+ #menu{padding:5px 0;color:var(--blue)}
+}
+@media(max-width:540px){
+ .exchange{grid-template-columns:1fr}
+ .exchange>div+div{border:0;border-top:1px solid var(--edge)}
+ .firstTrail li a{column-gap:10px}
+ .firstTrail h2{font-size:20px}
+ .handoff button{padding:7px 9px;font-size:14px}
+}
+@media(max-width:380px){#menu span{display:none}header .wrap{column-gap:7px}}
