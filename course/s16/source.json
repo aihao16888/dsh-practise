@@ -1,0 +1,70 @@
+[
+  {
+    "path": "packages/schedule/tool-schedule/src/index.ts",
+    "start": 336,
+    "end": 345,
+    "focus": 337,
+    "h": "先决定工作送到哪",
+    "desc": "this_session 分支直接记录现有会话编号。另一条路径准备创建参数，例如当前工作目录和角色预设。这些配置不等于复制旧对话。",
+    "code": [
+      "function targetFor(agent: Agent, target: typeof TARGET_CHOICES[number]): ScheduleTargetRequest {",
+      "  if (target === 'this_session') return { kind: 'session', sessionId: agent.session.id }",
+      "  const cwd = agent.session.header.cwd",
+      "  const agentPreset = agent.ctx.get('agentPresets')?.composedPreset(agent.ctx)",
+      "  return {",
+      "    kind: target,",
+      "    create: {",
+      "      ...(cwd === undefined ? {} : { cwd }),",
+      "      ...(agentPreset === undefined ? {} : { agentPreset }),",
+      "    },"
+    ],
+    "notes": {
+      "337": [
+        "return",
+        "一旦选择原会话，就立即返回带编号的目标对象。下面读取工作目录和预设的语句只留给另一条路。"
+      ]
+    }
+  },
+  {
+    "path": "packages/schedule/tool-schedule/src/index.ts",
+    "start": 388,
+    "end": 392,
+    "focus": 389,
+    "h": "登记时间规则和任务内容",
+    "desc": "title 供人识别，prompt 提供任务内容，rrule 描述时间规则，target 给出目的地。这一处只向调度服务提交定义。",
+    "code": [
+      "    execute(args, exec) {",
+      "      return runForCaller(exec, CREATE_ERRORS, agent => ctx.schedule.create({",
+      "        title: args.title, prompt: args.prompt, timing: { kind: 'rrule', rrule: args.rrule }, target: targetFor(agent, args.target),",
+      "      }, agent.session.id, exec.signal).then(modelTask))",
+      "    },"
+    ],
+    "notes": {
+      "390": [
+        "target: targetFor",
+        "左边是请求字段，右边是函数调用。先算出目标，再把它连同标题、提示和时间规则交给创建服务。"
+      ]
+    }
+  },
+  {
+    "path": "packages/schedule/tool-schedule/src/index.ts",
+    "start": 413,
+    "end": 417,
+    "focus": 413,
+    "h": "查到的是预约列表",
+    "desc": "查询可按激活状态筛选，限制页大小和偏移。列表记录描述已登记的任务，执行情况需要另外核对。",
+    "code": [
+      "      return runForCaller(exec, LIST_ERRORS, () => ctx.schedule.list({",
+      "        ...(active === undefined ? {} : { active }),",
+      "        ...(limit === undefined ? {} : { limit }),",
+      "        ...(offset === undefined ? {} : { offset }),",
+      "      }).then(page => ({ ...page, items: page.items.map(modelTask) })))"
+    ],
+    "notes": {
+      "417": [
+        ".then",
+        "等列表成功返回才处理这一页。先复制页信息，再用 map 逐个转换条目，覆盖原来的 items 字段。"
+      ]
+    }
+  }
+]

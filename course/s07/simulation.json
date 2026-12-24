@@ -1,0 +1,139 @@
+{
+  "title": "技能已经出现在目录里，为什么还会加载失败？",
+  "overview": {
+    "title": "目录和正文为什么分开？",
+    "labels": [
+      "按名找摘要",
+      "资格检查",
+      "详情仍可用",
+      "交回正文",
+      "详情被撤下",
+      "停止加载"
+    ]
+  },
+  "actors": [
+    {
+      "name": "技能工具",
+      "symbol": "tool-skill"
+    },
+    {
+      "name": "技能服务",
+      "symbol": "skills"
+    },
+    {
+      "name": "资格检查",
+      "symbol": "isModelInvocable"
+    }
+  ],
+  "operations": {
+    "列出可见技能": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/skill/tool-skill/src/index.ts",
+      "line": 175,
+      "symbol": "skills.list",
+      "explanation": "限定查找范围，获取候选摘要。"
+    },
+    "核对摘要资格": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "check",
+      "file": "packages/skill/tool-skill/src/index.ts",
+      "line": 179,
+      "symbol": "summary",
+      "explanation": "先验证摘要是否允许模型调用。"
+    },
+    "按名读取正文": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/skill/tool-skill/src/index.ts",
+      "line": 182,
+      "symbol": "skills.get",
+      "explanation": "按名称重新读取完整定义。目录和详情可能来自不同时间。"
+    },
+    "详情仍可用吗": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "check",
+      "file": "packages/skill/tool-skill/src/index.ts",
+      "line": 183,
+      "symbol": "usable",
+      "explanation": "详情可能已经消失，或当前范围已无权看到它。"
+    },
+    "再核对调用资格": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "check",
+      "file": "packages/skill/tool-skill/src/index.ts",
+      "line": 186,
+      "symbol": "skill",
+      "explanation": "再次核实详情的调用资格，防止沿用过时的结论。"
+    },
+    "交回技能正文": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/skill/tool-skill/src/index.ts",
+      "line": 193,
+      "symbol": "skill.content",
+      "explanation": "返回技能正文。读取说明与实际执行其中的操作有不同入口。"
+    },
+    "拒绝读取详情": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/skill/tool-skill/src/index.ts",
+      "line": 180,
+      "symbol": "SkillError",
+      "explanation": "在取详情前抛错，后续读取被跳过。"
+    },
+    "报告详情不可用": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/skill/tool-skill/src/index.ts",
+      "line": 184,
+      "symbol": "SkillError",
+      "explanation": "目录仍有名字，详情已经不可用。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "两次均通过",
+      "input": "摘要和详情都允许模型调用",
+      "result": "返回正文及来源信息",
+      "steps": [
+        "列出可见技能",
+        "核对摘要资格",
+        "按名读取正文",
+        "详情仍可用吗",
+        "再核对调用资格",
+        "交回技能正文"
+      ]
+    },
+    {
+      "name": "仅目录可见",
+      "input": "摘要可见，却不允许模型调用",
+      "result": "读取正文前就停止",
+      "steps": [
+        "列出可见技能",
+        "核对摘要资格",
+        "拒绝读取详情"
+      ]
+    },
+    {
+      "name": "详情消失",
+      "input": "摘要通过，取详情前资源被移除",
+      "result": "第二次检查失败，不交回正文",
+      "steps": [
+        "列出可见技能",
+        "核对摘要资格",
+        "按名读取正文",
+        "详情仍可用吗",
+        "报告详情不可用"
+      ]
+    }
+  ]
+}

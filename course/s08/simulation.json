@@ -1,0 +1,107 @@
+{
+  "title": "子任务的启动凭据能证明什么？",
+  "overview": {
+    "title": "启动和完成如何区分？",
+    "labels": [
+      "父级委派",
+      "核对提供方",
+      "对象未变",
+      "返回启动凭据",
+      "对象已换",
+      "放弃本次启动"
+    ]
+  },
+  "actors": [
+    {
+      "name": "委派工具",
+      "symbol": "tool-subagent"
+    },
+    {
+      "name": "子任务服务",
+      "symbol": "subagents"
+    },
+    {
+      "name": "请求对象",
+      "symbol": "request"
+    }
+  ],
+  "operations": {
+    "复核执行提供方": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/subagent/tool-subagent/src/index.ts",
+      "line": 333,
+      "symbol": "getProvider",
+      "explanation": "等待模型路线解析后，重新确认提供方仍是同一对象。"
+    },
+    "确定嵌套深度": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/subagent/tool-subagent/src/index.ts",
+      "line": 341,
+      "symbol": "resolveMaxDepth",
+      "explanation": "根据配置解析最大嵌套深度。"
+    },
+    "装入任务与父级": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/subagent/tool-subagent/src/index.ts",
+      "line": 343,
+      "symbol": "prompt · parent",
+      "explanation": "装入任务内容和父级关联。仅凭父级关联无法推断复制了全部消息。"
+    },
+    "请求启动子任务": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/subagent/tool-subagent/src/index.ts",
+      "line": 350,
+      "symbol": "startActivation",
+      "explanation": "提交请求。delivery 指定未来的交付方向。"
+    },
+    "交回启动名称": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/subagent/tool-subagent/src/index.ts",
+      "line": 358,
+      "symbol": "activation · name",
+      "explanation": "工具把启动结果缩减为类型和名称。这里还没有子任务的最终输出。"
+    },
+    "中止本次委派": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/subagent/tool-subagent/src/index.ts",
+      "line": 334,
+      "symbol": "SubagentError",
+      "explanation": "提供方发生变化，当前委派中断。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "启动成功",
+      "input": "提供方未变，启动服务返回名称甲",
+      "result": "父级拿到甲的启动凭据，成果还需单独交付",
+      "steps": [
+        "复核执行提供方",
+        "确定嵌套深度",
+        "装入任务与父级",
+        "请求启动子任务",
+        "交回启动名称"
+      ]
+    },
+    {
+      "name": "提供方改变",
+      "input": "准备时提供方对象被替换",
+      "result": "在启动前抛错，即使名称相同",
+      "steps": [
+        "复核执行提供方",
+        "中止本次委派"
+      ]
+    }
+  ]
+}

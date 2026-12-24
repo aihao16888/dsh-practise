@@ -5,7 +5,8 @@ import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const template=read('index.html');
-const scripts=[...template.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>read(m[1]));
+import {assemble} from './assemble.mjs';
+const scripts=assemble(template);
 const body=runInNewContext(scripts.join('\n')+`
 topics.map((_,i)=>'<section class="plain" id="read/'+id(i+1)+'"><a href="#home">← 首页</a>'+lesson(i+1,true)+'</section>').join('')+
 '<section class="plain" id="path">'+path()+'</section><div id="home">'+home()+'</div>'`);

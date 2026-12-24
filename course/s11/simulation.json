@@ -1,0 +1,132 @@
+{
+  "title": "提示段落如何排序、替换并拼成字符串？",
+  "overview": {
+    "title": "多个提示段落怎么拼接？",
+    "labels": [
+      "按顺序与名称排列",
+      "检查段落",
+      "允许替换",
+      "展开变量后拼接",
+      "关闭替换",
+      "保留原文后拼接"
+    ]
+  },
+  "actors": [
+    {
+      "name": "段落集合",
+      "symbol": "sections"
+    },
+    {
+      "name": "排序器",
+      "symbol": "comparePromptSections"
+    },
+    {
+      "name": "文本渲染",
+      "symbol": "renderPrompt"
+    }
+  ],
+  "operations": {
+    "复制后排序": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/core/system-prompt/src/index.ts",
+      "line": 809,
+      "symbol": "sort",
+      "explanation": "复制变换后的段落数组再排序，保留原数组的排列。"
+    },
+    "同序时比名称": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/system-prompt/src/index.ts",
+      "line": 308,
+      "symbol": "order · name",
+      "explanation": "先比较顺序值，值相等时才用名字决定次序。"
+    },
+    "去掉停用段落": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/core/system-prompt/src/index.ts",
+      "line": 355,
+      "symbol": "!section.retire",
+      "explanation": "渲染时先去掉停用段落。排序和渲染属于两个阶段。"
+    },
+    "替换变量": {
+      "sender": 2,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/core/system-prompt/src/index.ts",
+      "line": 356,
+      "symbol": "interpolate",
+      "explanation": "允许插值时把变量替换为实际文本。"
+    },
+    "过滤空段": {
+      "sender": 2,
+      "receiver": 2,
+      "kind": "check",
+      "file": "packages/core/system-prompt/src/index.ts",
+      "line": 358,
+      "symbol": "text.length > 0",
+      "explanation": "去除首尾空白后再过滤空段。"
+    },
+    "用空行连接": {
+      "sender": 2,
+      "receiver": 2,
+      "kind": "return",
+      "file": "packages/core/system-prompt/src/index.ts",
+      "line": 359,
+      "symbol": "join",
+      "explanation": "剩下的文本用两个换行符连接，形成一段连续提示。"
+    },
+    "沿用原文字": {
+      "sender": 2,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/core/system-prompt/src/index.ts",
+      "line": 356,
+      "symbol": "section.text",
+      "explanation": "关闭插值的段落直接保留原文，后续仍会裁剪空白。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "展开变量",
+      "input": "启用的段落允许替换变量",
+      "result": "先替换，再清理首尾空白",
+      "steps": [
+        "复制后排序",
+        "同序时比名称",
+        "去掉停用段落",
+        "替换变量",
+        "过滤空段",
+        "用空行连接"
+      ]
+    },
+    {
+      "name": "保留原文",
+      "input": "启用的段落关闭变量替换",
+      "result": "保留字面写法，仍要清理空白",
+      "steps": [
+        "复制后排序",
+        "同序时比名称",
+        "去掉停用段落",
+        "沿用原文字",
+        "过滤空段",
+        "用空行连接"
+      ]
+    },
+    {
+      "name": "段落停用",
+      "input": "这一段已停用",
+      "result": "在替换前移除，剩余段落照常拼接",
+      "steps": [
+        "复制后排序",
+        "同序时比名称",
+        "去掉停用段落",
+        "用空行连接"
+      ]
+    }
+  ]
+}

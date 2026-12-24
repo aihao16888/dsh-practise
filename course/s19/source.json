@@ -1,0 +1,74 @@
+[
+  {
+    "path": "packages/team/tool-agent-team/src/index.ts",
+    "start": 152,
+    "end": 158,
+    "focus": 156,
+    "h": "把依赖写进创建请求",
+    "desc": "blocked_by 包含前置任务编号，提交给服务时转成 blockedBy。write_scopes 传递写入范围。这里能看到约束被传入，要进一步确认约束如何执行，还要读团队服务。",
+    "code": [
+      "      const caller = callingAgent(exec.agent, 'team_task_create')",
+      "      const task = await ctx.agentTeams.createTask(caller, {",
+      "        subject: args.subject,",
+      "        description: args.description,",
+      "        ...args.blocked_by === undefined ? {} : { blockedBy: args.blocked_by.map(brandString<TeamTaskId>) },",
+      "        ...args.write_scopes === undefined ? {} : { writeScopes: args.write_scopes },",
+      "      }, exec.signal)"
+    ],
+    "notes": {
+      "156": [
+        ".map",
+        "把列表中的每个前置编号按任务编号类型处理，得到新列表。尖括号里的类型说明是哪类编号，不能证明任务已经完成。"
+      ]
+    }
+  },
+  {
+    "path": "packages/team/tool-agent-team/src/index.ts",
+    "start": 192,
+    "end": 199,
+    "focus": 196,
+    "h": "筛选时分清归属、状态与就绪",
+    "desc": "有负责人和可开始是两件事。请求 ready 为真时，仅保留任务服务标为就绪的项目。先过滤再分页，因此不能从第一页没找到它就断定它不存在。",
+    "code": [
+      "      const filtered = ctx.agentTeams.listTasks(caller).filter(task =>",
+      "        (args.status === undefined || task.status === args.status)",
+      "        && (owner === undefined || task.ownerId === owner)",
+      "        && (args.unowned === undefined || (task.ownerId === undefined) === args.unowned)",
+      "        && (args.ready === undefined || task.ready === args.ready))",
+      "      const page = filtered.slice(cursor, cursor + limit)",
+      "      return {",
+      "        tasks: page.map(withOwnerName),"
+    ],
+    "notes": {
+      "196": [
+        "args.ready === undefined",
+        "没有提供条件就放行这一项检查。明确给 false 时仍要和任务的就绪标记比较，因此能单独筛出未就绪的任务。"
+      ]
+    }
+  },
+  {
+    "path": "packages/team/tool-agent-team/src/index.ts",
+    "start": 244,
+    "end": 252,
+    "focus": 247,
+    "h": "多人更新同一任务怎么办",
+    "desc": "更新请求除了任务编号还传递 expectedRevision，即调用方读到的版本。服务有机会发现某人在旧版本上做修改。此处还看不到版本冲突最终怎样裁决。",
+    "code": [
+      "      const taskId = brandString<TeamTaskId>(args.task_id)",
+      "      const task = await ctx.agentTeams.updateTask(caller, {",
+      "        taskId,",
+      "        expectedRevision: args.expected_revision,",
+      "        action: args.action,",
+      "        ...args.subject === undefined ? {} : { subject: args.subject },",
+      "        ...args.description === undefined ? {} : { description: args.description },",
+      "        ...args.blocked_by === undefined ? {} : { blockedBy: args.blocked_by.map(brandString<TeamTaskId>) },",
+      "        ...args.write_scopes === undefined ? {} : { writeScopes: args.write_scopes },"
+    ],
+    "notes": {
+      "247": [
+        "expectedRevision: args.expected_revision",
+        "同一个值在输入和服务请求里用两种拼法。这里仅复制调用方的版本，没有做比较，更没有把版本加一。"
+      ]
+    }
+  }
+]

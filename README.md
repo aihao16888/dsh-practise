@@ -6,9 +6,11 @@
 
 ## 打开学习路径
 
-用浏览器打开 [frontend/learn/index.html](frontend/learn/index.html) 的本地副本，保留同目录的脚本和样式即可。首页点击「进入学习路径」浏览目录，或点架构图里的模块直达对应专题。建议打开 s02「工具调用」，先看「允许执行」时谁调用了 `tool.execute`，再切到「提前拒绝」。此时管线在第 267 行返回，执行路径不再经过第 394 行。点箭头看解释，点行号对照源码。参见[全站框架与源码入口](docs/product-design.md#全站框架)。
+有离线版时，在浏览器中打开 `Learn-DeepSeek-Harness.html` 即可。仓库读者可以直接读[逐课讲义](course/README.md)，或按下文启动 `python -m jobs.web`，在 `/learn/` 按课加载。若用 `file://` 直接打开 [frontend/learn/index.html](frontend/learn/index.html)，进入专题时需选择本仓库的 `course` 目录，浏览器仅在本地读取。
 
-不熟悉 TypeScript 时，可以从 s10「消息派生」开始。先读开头的问题，再沿「中文逻辑」看哪一步跳过了空内容，为什么处理进度仍然增加。切成「源码名称」对照同一行。图下说明这个设计避免了什么问题，关键语句旁给出中文读法。展开「查看源码上下文」可核对原段落。
+从[第一课](course/s01/README.md)开始。先看「学习」里的三种选择，再进「模拟」选「间接引用」，给固定流程加上「也查网关」的规则。两种方案都能得到 45 秒，为什么模型请求次数不同？在下方切换「工具要求结束」，点击第 579 行进入「源码分析」。最后到「深入探索」解释为什么循环引用无法靠增加步数解决。
+
+不熟悉 TypeScript 可以在 s10「消息派生」的模拟里点「空助手消息」。用中文动作观察空内容被跳过、读取位置仍增加，切换「源码名称」对照同一条线，点击行号看原文和中文读法。参见[全站框架与源码入口](docs/product-design.md#全站框架)。
 
 想把全套讲义带到另一台电脑，可以在仓库根目录运行 `node frontend/learn/export.mjs Learn-DeepSeek-Harness.html`。生成的单文件包含图、讲义与源码选段，浏览器禁用脚本时仍能按目录翻阅。交互推演需要启用脚本。
 
@@ -30,7 +32,8 @@
 
 | 位置 | 职责 |
 |---|---|
-| [frontend/](frontend/) | [源码研读](frontend/source/)、[任务界面](frontend/index.html)、[提交和结果](frontend/app.js)、[岗位依据](frontend/workbench.js)、[访问信息提取](frontend/trace.js)、[源码与回放联动](frontend/mechanism.js)。[examples/](frontend/examples/) 保留五组合成教学示例 |
+| [course/](course/) | 每课的讲义、源码选段与模拟分支，第一课另有独立的策略比较程序 |
+| [frontend/](frontend/) | [理论阅读站](frontend/learn/)、 [源码研读](frontend/source/)、[任务界面](frontend/index.html)、[提交和结果](frontend/app.js)、[岗位依据](frontend/workbench.js)、[访问信息提取](frontend/trace.js)、[源码与回放联动](frontend/mechanism.js)。[examples/](frontend/examples/) 保留五组合成教学示例 |
 | [runtime/](runtime/) | 同版官方运行时的[内部观察点](runtime/probe.mjs)、源码摘要和[两组实测记录](runtime/sample.json) |
 | [jobs/](jobs/) | [HTTP 接口](jobs/web.py)和[命令行](jobs/__main__.py)共用 [SDK 执行器](jobs/runner.py)。[转发器](jobs/gateway.py)记录请求，[证据核对](jobs/evidence.py)关联返回与回填 |
 | [review/](review/) | 测试报告复盘、配置切换与会话恢复实验 |

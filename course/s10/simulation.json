@@ -1,0 +1,183 @@
+{
+  "title": "deriveMessages 怎样把会话记录变成请求消息？",
+  "overview": {
+    "title": "消息和进度为何分开？",
+    "labels": [
+      "读取可见位置",
+      "逐条转换",
+      "返回消息",
+      "保留并计进度",
+      "返回空值",
+      "仅计读取进度"
+    ]
+  },
+  "actors": [
+    {
+      "name": "请求组装",
+      "symbol": "buildRequest"
+    },
+    {
+      "name": "会话存储",
+      "symbol": "session-store"
+    },
+    {
+      "name": "事件转换",
+      "symbol": "surface"
+    },
+    {
+      "name": "消息缓存",
+      "symbol": "derived"
+    }
+  ],
+  "operations": {
+    "索取可见消息": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 710,
+      "symbol": "deriveMessages()",
+      "explanation": "组装请求时向会话索取可见消息。这里没有调用模型。"
+    },
+    "核对内容版本": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 577,
+      "symbol": "contentGeneration",
+      "explanation": "比较可见内容的版本。版本变化意味着旧消息缓存可能已经过期。"
+    },
+    "清空旧缓存": {
+      "sender": 1,
+      "receiver": 3,
+      "kind": "write",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 578,
+      "symbol": "derived = []",
+      "explanation": "丢掉旧缓存，并将已处理的位置数归零。原始事件日志仍保留。"
+    },
+    "取未处理的位置": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 582,
+      "symbol": "nodes.slice",
+      "explanation": "从上次处理到的位置继续，遍历可见记录的位置，不扫描整份事件日志。"
+    },
+    "转换一条记录": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 586,
+      "symbol": "deriveEventMessage",
+      "explanation": "用位置取出事件，尝试把它转成一条可见消息。"
+    },
+    "取出工具消息": {
+      "sender": 2,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/core/session/src/surface.ts",
+      "line": 145,
+      "symbol": "event.data.message",
+      "explanation": "工具结果事件包含已经封装的消息，转换时直接取出。"
+    },
+    "跳过空助手消息": {
+      "sender": 2,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/core/session/src/surface.ts",
+      "line": 141,
+      "symbol": "null",
+      "explanation": "助手内容为空时跳过该消息，仍然算处理过这个位置。"
+    },
+    "留下有效消息": {
+      "sender": 1,
+      "receiver": 3,
+      "kind": "write",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 590,
+      "symbol": "derived.push",
+      "explanation": "仅把非空的转换结果加入缓存。"
+    },
+    "更新读取进度": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "write",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 592,
+      "symbol": "derivedNodes",
+      "explanation": "记下处理过的位置数。它可以大于实际消息数。"
+    },
+    "交回新列表": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 593,
+      "symbol": "[...this.derived]",
+      "explanation": "拷贝外层数组交给请求组装器，内部消息对象仍可能共享。"
+    },
+    "填入请求": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "write",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 719,
+      "symbol": "messages",
+      "explanation": "把返回值放入 messages。下一行的 toolHistory 是独立字段。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "追加结果",
+      "input": "已处理两项，同一版本追加一条工具结果",
+      "result": "只转换新增位置，进度从 2 到 3",
+      "steps": [
+        "索取可见消息",
+        "核对内容版本",
+        "取未处理的位置",
+        "转换一条记录",
+        "取出工具消息",
+        "留下有效消息",
+        "更新读取进度",
+        "交回新列表",
+        "填入请求"
+      ]
+    },
+    {
+      "name": "历史被替换",
+      "input": "一段原文被摘要替换，版本变化，末尾仍有工具结果",
+      "result": "从头重建缓存，再次处理保留的工具结果",
+      "steps": [
+        "索取可见消息",
+        "核对内容版本",
+        "清空旧缓存",
+        "取未处理的位置",
+        "转换一条记录",
+        "取出工具消息",
+        "留下有效消息",
+        "更新读取进度",
+        "交回新列表",
+        "填入请求"
+      ]
+    },
+    {
+      "name": "空助手消息",
+      "input": "本次新增一条空助手消息",
+      "result": "处理位置加一，消息条数不变",
+      "steps": [
+        "索取可见消息",
+        "核对内容版本",
+        "取未处理的位置",
+        "转换一条记录",
+        "跳过空助手消息",
+        "更新读取进度",
+        "交回新列表",
+        "填入请求"
+      ]
+    }
+  ]
+}

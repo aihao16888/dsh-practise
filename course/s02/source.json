@@ -1,0 +1,89 @@
+[
+  {
+    "path": "packages/core/agent-loop/src/agent.ts",
+    "start": 572,
+    "end": 575,
+    "focus": 572,
+    "h": "先交给管工具的服务",
+    "desc": "calls 数组可以容纳多条工具指令。工具服务同时收到取消信号、并发上限和当前步骤，负责决定后续怎么调度。",
+    "code": [
+      "          const result = await this.loopCtx.tools.execute({",
+      "            calls: toolCalls, signal, agent: this, log: { turn, step },",
+      "            maxParallelToolCalls, toolStep: decision.toolStep,",
+      "          })"
+    ],
+    "notes": {
+      "573": [
+        "calls: toolCalls",
+        "对象里冒号左边是接收方认识的字段名，右边是本地的值。这里把整组指令装进 calls，后面的 signal 是同名字段的简写。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/tools/src/pipeline.ts",
+    "start": 198,
+    "end": 200,
+    "focus": 198,
+    "h": "用工具名找定义",
+    "desc": "source.get 结合当前智能体和当前步骤找定义。定义中保存具体实现。随后 source.reject 可以给出拒绝原因。这就解释了为什么列表里看得到工具，实际操作仍可能被挡住。",
+    "code": [
+      "      visible = this.lookup(call, () => this.source.get(name, agent, exec.toolStep))",
+      "      const rejection = this.lookup(call, () => this.source.reject?.(exec))",
+      "      if (rejection !== undefined) refusal = { error: rejection }"
+    ],
+    "notes": {
+      "198": [
+        "() =>",
+        "这对括号和箭头包出一个稍后可调用的函数。这里把“怎么查定义”交给 lookup，由它决定何时调用。"
+      ],
+      "199": [
+        "reject?.",
+        "问号加点用于可选调用。没有这个方法时得到 undefined，有方法才把本次执行信息传进去。没有方法也不代表其他检查都通过了。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/tools/src/pipeline.ts",
+    "start": 265,
+    "end": 268,
+    "focus": 267,
+    "code": [
+      "    if (refusal !== undefined) {",
+      "      const result = signal.aborted ? toolAbortedBeforeDispatchResult() : toolErrorResult(refusal.error)",
+      "      return { kind: 'final-result', exec: execution, result }",
+      "    }"
+    ],
+    "h": "被拒绝的调用在这里返回",
+    "desc": "如果准备阶段得到拒绝原因且未取消，先把它转换成错误结果，再提前交给批处理。对照下方的执行入口，注意第 267 行结尾已经返回，程序不会进入本次工具的函数体。",
+    "notes": {
+      "265": [
+        "refusal !== undefined",
+        "检查有没有记录拒绝原因。有就进入花括号内的处理，没有就跳过。这个条件并不直接执行工具。"
+      ],
+      "267": [
+        "return",
+        "把种类、这次执行的信息和结果打包交还。return 当场离开准备函数，外层收到的是已有结论的结果。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/tools/src/pipeline.ts",
+    "start": 392,
+    "end": 395,
+    "focus": 394,
+    "h": "最后才进入具体函数",
+    "desc": "工具定义携带具体实现。exec.arguments 是本次参数，exec 是执行上下文。await 等待实现返回，下一行才包装返回值。",
+    "code": [
+      "      const tool = this.capturedDefinition(exec)",
+      "      state.bodyInvoked = true",
+      "      const returned = await tool.execute(exec.arguments, exec)",
+      "      const result = this.createSuccessResult(exec, tool, returned)"
+    ],
+    "notes": {
+      "394": [
+        "await tool.execute",
+        "点号表示从这个具体工具上取执行方法。第一项参数是要做什么，第二项是执行环境。等调用成功返回后才会包装成功结果。"
+      ]
+    }
+  }
+]

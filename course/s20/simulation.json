@@ -1,0 +1,164 @@
+{
+  "title": "SDK 怎样决定输入交给哪个入口？",
+  "overview": {
+    "title": "斜杠开头就执行吗？",
+    "labels": [
+      "获取当前会话",
+      "解析名称和参数",
+      "符合命令规则",
+      "进入命令执行器",
+      "没有匹配",
+      "交给普通提示"
+    ]
+  },
+  "actors": [
+    {
+      "name": "会话服务",
+      "symbol": "server"
+    },
+    {
+      "name": "命令解析",
+      "symbol": "queryCommand"
+    },
+    {
+      "name": "命令执行",
+      "symbol": "commands"
+    },
+    {
+      "name": "提示入口",
+      "symbol": "prompt"
+    }
+  ],
+  "operations": {
+    "取得当前会话": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "call",
+      "file": "packages/sdk/server/src/server.ts",
+      "line": 401,
+      "symbol": "getOrCreateSession",
+      "explanation": "先取得会话，命令清单取决于当前智能体。"
+    },
+    "尝试识别命令": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/sdk/server/src/server.ts",
+      "line": 404,
+      "symbol": "queryCommand",
+      "explanation": "把文本和可用命令交给解析函数。"
+    },
+    "按名查找命令": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/sdk/server/src/query-input.ts",
+      "line": 19,
+      "symbol": "resolveCommand",
+      "explanation": "提取命令名，按名字找当前配置的描述。"
+    },
+    "确认无额外参数": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/sdk/server/src/query-input.ts",
+      "line": 23,
+      "symbol": "/compact",
+      "explanation": "在这个分支中，内置 compact 只有不带额外参数时才返回命令行。"
+    },
+    "交给命令执行器": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/sdk/server/src/server.ts",
+      "line": 412,
+      "symbol": "commands.execute",
+      "explanation": "可识别的命令交给命令执行器。"
+    },
+    "返回命令结果": {
+      "sender": 2,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/sdk/server/src/server.ts",
+      "line": 421,
+      "symbol": "execution",
+      "explanation": "等待执行对象，返回命令类型的结果。"
+    },
+    "不接受这组参数": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/sdk/server/src/query-input.ts",
+      "line": 26,
+      "symbol": "undefined",
+      "explanation": "未命中内置命令的参数形式，放回普通输入分支。"
+    },
+    "提交普通消息": {
+      "sender": 0,
+      "receiver": 3,
+      "kind": "call",
+      "file": "packages/sdk/server/src/server.ts",
+      "line": 432,
+      "symbol": "prompt",
+      "explanation": "提交会话编号和内容块。"
+    },
+    "返回提交回执": {
+      "sender": 3,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/sdk/server/src/server.ts",
+      "line": 437,
+      "symbol": "receipt",
+      "explanation": "拿到提示提交回执，后续回复仍由独立事件产生。"
+    },
+    "没有命令前缀": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/sdk/server/src/query-input.ts",
+      "line": 16,
+      "symbol": "undefined",
+      "explanation": "没有斜杠前缀，命令识别在这里结束。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "命令命中",
+      "input": "会话支持内置压缩，输入 /compact",
+      "result": "符合无参数规则，交给命令执行器",
+      "steps": [
+        "取得当前会话",
+        "尝试识别命令",
+        "按名查找命令",
+        "确认无额外参数",
+        "交给命令执行器",
+        "返回命令结果"
+      ]
+    },
+    {
+      "name": "参数不符",
+      "input": "同一会话输入 /compact 额外文字",
+      "result": "参数形式不匹配，原内容进入普通提示入口",
+      "steps": [
+        "取得当前会话",
+        "尝试识别命令",
+        "按名查找命令",
+        "不接受这组参数",
+        "提交普通消息",
+        "返回提交回执"
+      ]
+    },
+    {
+      "name": "普通输入",
+      "input": "输入一句普通文字",
+      "result": "跳过命令执行，得到提示提交回执",
+      "steps": [
+        "取得当前会话",
+        "尝试识别命令",
+        "没有命令前缀",
+        "提交普通消息",
+        "返回提交回执"
+      ]
+    }
+  ]
+}

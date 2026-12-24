@@ -1,0 +1,121 @@
+{
+  "title": "两个同名调用，返回值如何找到原请求？",
+  "overview": {
+    "title": "结果怎样认领原请求？",
+    "labels": [
+      "同名调用甲和乙",
+      "等待返回",
+      "乙先完成",
+      "编号仍指向乙",
+      "甲后完成",
+      "编号仍指向甲"
+    ]
+  },
+  "actors": [
+    {
+      "name": "调用块",
+      "symbol": "block"
+    },
+    {
+      "name": "批次记录",
+      "symbol": "batch"
+    },
+    {
+      "name": "事件日志",
+      "symbol": "session"
+    },
+    {
+      "name": "消息投影",
+      "symbol": "surface"
+    }
+  ],
+  "operations": {
+    "开始登记": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 243,
+      "symbol": "start(block)",
+      "explanation": "记录一项调用尝试，调用块自带唯一编号。"
+    },
+    "写入调用事件": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 247,
+      "symbol": "tool/call",
+      "explanation": "先写调用事件，其中 callId 取自 block.id。"
+    },
+    "返回记录位置": {
+      "sender": 2,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 249,
+      "symbol": "seq",
+      "explanation": "会话返回事件位置。位置负责回溯，调用编号负责配对。"
+    },
+    "沿用调用编号": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 258,
+      "symbol": "callId = block.id",
+      "explanation": "写结果时再次使用同一编号。即使工具重名也能准确配对。"
+    },
+    "关联原记录位置": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 264,
+      "symbol": "sourceEventSeqs",
+      "explanation": "这个字段和结果消息同时提交，用于反查最初的调用记录。"
+    },
+    "提取结果消息": {
+      "sender": 2,
+      "receiver": 3,
+      "kind": "call",
+      "file": "packages/core/session/src/surface.ts",
+      "line": 145,
+      "symbol": "event.data.message",
+      "explanation": "后续整理消息时，转换器从结果事件取出消息。"
+    },
+    "不登记本次调用": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 244,
+      "symbol": "undefined",
+      "explanation": "没有启用本批日志时，start 直接返回，不会产生这条调用记录。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "启用批次日志",
+      "input": "甲的调用编号为 A，登记在第 7 个位置",
+      "result": "结果仍带 A，来源指向位置 7",
+      "steps": [
+        "开始登记",
+        "写入调用事件",
+        "返回记录位置",
+        "沿用调用编号",
+        "关联原记录位置",
+        "提取结果消息"
+      ]
+    },
+    {
+      "name": "跳过登记",
+      "input": "本批没有日志配置",
+      "result": "登记函数直接返回，无法由此推出工具没有运行",
+      "steps": [
+        "开始登记",
+        "不登记本次调用"
+      ]
+    }
+  ]
+}

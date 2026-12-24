@@ -1,0 +1,68 @@
+[
+  {
+    "path": "packages/core/system-prompt/src/index.ts",
+    "start": 307,
+    "end": 309,
+    "focus": 308,
+    "h": "多个插件都提供文字，先放谁",
+    "desc": "先按 order 相减得到先后顺序。两个数相同，才按名字比较。这样两个来源即使给出一样的顺序，也有稳定的比较依据。",
+    "code": [
+      "function comparePromptSections(a: PromptSection, b: PromptSection): number {",
+      "  return a.order - b.order || compareNames(a.name, b.name)",
+      "}"
+    ],
+    "notes": {
+      "308": [
+        "a.order - b.order",
+        "两个顺序值相减。负数让前者排前面，正数让它排后面。差为零时，双竖线才让右侧的名称比较接手。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/system-prompt/src/index.ts",
+    "start": 807,
+    "end": 810,
+    "focus": 809,
+    "h": "在变换之后再排序",
+    "desc": "这里先复制经过处理的段落列表，再调用刚才的比较函数。调试时应该看处理之后的列表，而不能只照着配置文件里的书写顺序猜。",
+    "code": [
+      "    const presentation: PromptPresentation = {",
+      "      ...transformed,",
+      "      sections: [...transformed.sections].sort(comparePromptSections),",
+      "    }"
+    ],
+    "notes": {
+      "809": [
+        "[...transformed.sections]",
+        "方括号加三个点先复制列表，sort 会就地改变这份副本的顺序。原列表的排列不受影响。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/system-prompt/src/index.ts",
+    "start": 354,
+    "end": 360,
+    "focus": 356,
+    "h": "得到模型能读的连续文本",
+    "desc": "先去掉带 retire 标记的段落。interpolate 为 false 时保留字面文本，其他段落按变量展开。再修剪两端空白、跳过空段、用两个换行连接。",
+    "code": [
+      "export function renderPrompt(assembly: PromptAssembly): string {",
+      "  return assembly.sections.filter(section => !section.retire)",
+      "    .map(section => section.interpolate === false ? section.text : interpolate(section, assembly.variables, 'section'))",
+      "    .map(text => text.trim())",
+      "    .filter(text => text.length > 0)",
+      "    .join('\\n\\n')",
+      "}"
+    ],
+    "notes": {
+      "356": [
+        ".map",
+        "map 把每一段变成一段文字。只有明确写了 false 才保留原文，其余交给变量替换函数。后面的 filter 再丢掉空文本。"
+      ],
+      "359": [
+        ".join",
+        "把保留下来的文字合成一个字符串。分隔符里的两个换行在相邻段落之间留出一个空行。"
+      ]
+    }
+  }
+]

@@ -1,0 +1,124 @@
+{
+  "title": "tools.execute 和 tool.execute 之间隔了什么？",
+  "overview": {
+    "title": "工具入口为什么有两层？",
+    "labels": [
+      "收到读取指令",
+      "检查定义与资格",
+      "交给实现",
+      "返回结果",
+      "提前拒绝",
+      "不进入实现"
+    ]
+  },
+  "actors": [
+    {
+      "name": "单步处理",
+      "symbol": "step"
+    },
+    {
+      "name": "调度管线",
+      "symbol": "pipeline"
+    },
+    {
+      "name": "定义来源",
+      "symbol": "source"
+    },
+    {
+      "name": "工具实现",
+      "symbol": "tool"
+    }
+  ],
+  "operations": {
+    "接收整批指令": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 572,
+      "symbol": "tools.execute",
+      "explanation": "复数 tools 是批量调度入口，一次可以收到多条指令。"
+    },
+    "查找具体工具": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 198,
+      "symbol": "source.get",
+      "explanation": "用名字、智能体和当前工具步骤查找定义。"
+    },
+    "询问能否调用": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "check",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 199,
+      "symbol": "source.reject?.",
+      "explanation": "来源可以给出拒绝原因。定义存在和本次获准是两件事。"
+    },
+    "检查拒绝记录": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 265,
+      "symbol": "refusal",
+      "explanation": "检查准备阶段是否已有拒绝记录。"
+    },
+    "运行工具函数": {
+      "sender": 1,
+      "receiver": 3,
+      "kind": "call",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 394,
+      "symbol": "tool.execute",
+      "explanation": "单数 tool 是已经选定的实现。这里才把参数和执行上下文传进去。"
+    },
+    "交回执行结果": {
+      "sender": 3,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 395,
+      "symbol": "returned",
+      "explanation": "实现返回后，管线把返回值包装为成功结果。"
+    },
+    "提前返回错误": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 267,
+      "symbol": "final-result",
+      "explanation": "提前返回结束本次准备，右侧具体工具不会被调用。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "允许执行",
+      "input": "定义存在，各项检查通过",
+      "result": "到达第 394 行，调用一次具体函数",
+      "steps": [
+        "接收整批指令",
+        "查找具体工具",
+        "询问能否调用",
+        "检查拒绝记录",
+        "运行工具函数",
+        "交回执行结果"
+      ]
+    },
+    {
+      "name": "提前拒绝",
+      "input": "准备时已有拒绝原因，未取消",
+      "result": "第 267 行返回，具体函数执行零次",
+      "steps": [
+        "接收整批指令",
+        "查找具体工具",
+        "询问能否调用",
+        "检查拒绝记录",
+        "提前返回错误"
+      ]
+    }
+  ]
+}

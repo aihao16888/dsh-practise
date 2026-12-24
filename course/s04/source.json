@@ -1,0 +1,81 @@
+[
+  {
+    "path": "packages/core/tools/src/batch.ts",
+    "start": 243,
+    "end": 249,
+    "focus": 247,
+    "h": "登记一次尝试",
+    "desc": "start 在启用日志时追加 tool/call，记下工具名称、参数和 block.id。末尾的 seq 是这条会话事件的位置。调用编号用来配对，位置用来回查记录。",
+    "code": [
+      "  start(block: ToolCallBlock): SessionSeq | undefined {",
+      "    if (this.input.log === undefined) return undefined",
+      "    const { agent, log: { turn, step } } = this.input",
+      "    // oxlint-disable-next-line typescript/no-non-null-assertion -- ToolBatchInput requires agent whenever log is provided",
+      "    return agent!.session.append('tool/call', {",
+      "      turn, step, callId: block.id, name: block.name, arguments: block.arguments,",
+      "    }).seq"
+    ],
+    "notes": {
+      "243": [
+        "SessionSeq | undefined",
+        "冒号后写的是允许返回的两种值，竖线读作“或”。有日志就返回记录位置，没日志就返回 undefined。类型本身不会写入日志。"
+      ],
+      "249": [
+        ".seq",
+        "先等左边的追加操作得到一条记录，再取记录上的位置字段。这个数字由会话给出，调用编号来自原指令。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/tools/src/batch.ts",
+    "start": 253,
+    "end": 265,
+    "focus": 258,
+    "h": "封装结果消息",
+    "desc": "提交结果时再次使用同一个 block.id，并把最初那条记录的位置写进 sourceEventSeqs。这样既能回答「这是给谁的答复」，又能回到「当时请求了什么」。",
+    "code": [
+      "    if (this.input.log !== undefined) {",
+      "      const { agent, log: { turn, step } } = this.input",
+      "      // oxlint-disable-next-line typescript/no-non-null-assertion -- ToolBatchInput requires agent whenever log is provided",
+      "      agent!.session.append('tool/result', {",
+      "        turn, step,",
+      "        message: createToolResultMessage({ callId: block.id, content: result.content, isError: result.isError }),",
+      "        ...result.error?.info ? { error: result.error.info } : {},",
+      "        ...result.meta !== undefined ? { meta: result.meta } : {},",
+      "      }, {",
+      "        surfaceOp: 'append',",
+      "        // oxlint-disable-next-line typescript/no-non-null-assertion -- start records a call seq whenever this batch logs results",
+      "        sourceEventSeqs: [callSeq!],",
+      "      })"
+    ],
+    "notes": {
+      "264": [
+        "[callSeq!]",
+        "方括号包出只有一项的列表。后缀感叹号向类型检查器保证位置存在，不会在运行时补出缺失的编号。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/session/src/surface.ts",
+    "start": 140,
+    "end": 146,
+    "focus": 145,
+    "h": "提取要给模型看的内容",
+    "desc": "整理历史时，tool/result 取出的是已经构造好的消息。助手回复里本来就有调用指令，所以过程日志不必作为一条额外对话再发一次。",
+    "code": [
+      "    case 'assistant/message': {",
+      "      if (event.data.message.content.length === 0) return null",
+      "      return event.data.message",
+      "    }",
+      "    case 'tool/result': {",
+      "      return event.data.message",
+      "    }"
+    ],
+    "notes": {
+      "145": [
+        "event.data.message",
+        "从事件进入它的数据，再取消息。此处分支由上面的 case 选中，交出去的只有消息，其他登记信息留在事件里。"
+      ]
+    }
+  }
+]

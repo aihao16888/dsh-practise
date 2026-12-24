@@ -1,0 +1,105 @@
+[
+  {
+    "path": "packages/sdk/server/src/server.ts",
+    "start": 401,
+    "end": 405,
+    "focus": 404,
+    "h": "先拿到当前会话支持的命令",
+    "desc": "查询处理取到会话后，用当前智能体的命令清单识别文本。这说明同一串字符放到不同配置下，结果未必完全一样。",
+    "code": [
+      "        const rec = await this.getOrCreateSession(params.sessionId)",
+      "        this.lifetime.signal.throwIfAborted()",
+      "        this.assertLiveAgent(rec, params.sessionId)",
+      "        const line = queryCommand(text.text, commands.list(rec.handle.agent))",
+      "        if (line !== undefined) {"
+    ],
+    "notes": {
+      "404": [
+        "commands.list",
+        "先求出括号内当前智能体的命令清单，再把清单和输入文字交给外层识别函数。同样的文本换个会话可能得到不同结果。"
+      ]
+    }
+  },
+  {
+    "path": "packages/sdk/server/src/query-input.ts",
+    "start": 14,
+    "end": 26,
+    "focus": 19,
+    "h": "剥出命令名，再核对是否可用",
+    "desc": "去掉两端空格后检查斜杠，再按空白分出名称和参数。名称要能在清单里解析，还得符合下方对内置命令的条件。拼错命令不会仅凭一个斜杠就获得命令执行权。",
+    "code": [
+      "export function queryCommand(text: string, commands: readonly CommandDescriptor[]): string | undefined {",
+      "  const trimmed = text.trim()",
+      "  if (!trimmed.startsWith('/')) return undefined",
+      "  const separator = trimmed.search(/\\s/u)",
+      "  const name = separator === -1 ? trimmed.slice(1) : trimmed.slice(1, separator)",
+      "  const descriptor = resolveCommand(name, commands)",
+      "  if (descriptor === undefined) return undefined",
+      "  const builtin = builtinCommandName(descriptor)",
+      "  const rawInput = separator === -1 ? '' : trimmed.slice(separator).replace(/^[^\\S \\t\\r\\n]/u, ' ')",
+      "  if (builtin === 'compact' && separator === -1) return `/${descriptor.name}`",
+      "  if (builtin === 'permission' && separator !== -1) return `/${descriptor.name}${rawInput}`",
+      "  if (builtin === 'plan' || builtin === 'goal') return `/${descriptor.name}${rawInput}`",
+      "  return undefined"
+    ],
+    "notes": {
+      "17": [
+        "search",
+        "在修剪过的文本中寻找第一个空白字符。找到就得到它的位置，找不到就得到 -1。这里用这个数字区分命令后面还有没有内容。"
+      ],
+      "23": [
+        "separator === -1",
+        "还必须满足左边是内置压缩命令。两个条件都成立才直接返回命令行。带额外文字的压缩指令会继续向下判断。"
+      ]
+    }
+  },
+  {
+    "path": "packages/sdk/server/src/server.ts",
+    "start": 411,
+    "end": 421,
+    "focus": 412,
+    "h": "命中后交给命令执行器",
+    "desc": "命令执行器收到智能体、命令行和相关图片。这里等待的是命令执行结果。如果该配置无法提供对应执行对象，会明确报错。",
+    "code": [
+      "          try {",
+      "            const task = this.queryInvocation.run(activity, () => commands.execute(rec.handle.agent, line, images.map(image => ({",
+      "              type: 'image', data: image.data, mediaType: image.mimeType,",
+      "              ...image.name === undefined ? {} : { name: image.name },",
+      "            })), this.lifetime.signal))",
+      "            this.commandTasks.add(task)",
+      "            try {",
+      "              const execution = await task",
+      "              if (execution === undefined) throw new Error('The selected command is unavailable in this SDK profile')",
+      "              activity.accept(execution)",
+      "              return { kind: 'command', execution }"
+    ],
+    "notes": {
+      "418": [
+        "await task",
+        "等命令执行对象返回后再检查它是否存在。若没有执行对象，下一行直接抛错。已选中命令后执行失败，不会自动当成普通文字再发一遍。"
+      ]
+    }
+  },
+  {
+    "path": "packages/sdk/server/src/server.ts",
+    "start": 432,
+    "end": 437,
+    "focus": 432,
+    "h": "普通问题走提示入口",
+    "desc": "命令分支没有接管时，调用 prompt，继续携带会话编号与内容块。返回的 receipt 是这次提交的回执，后续模型回复和工具结果需要跟踪运行事件。",
+    "code": [
+      "    const receipt = await this.prompt({",
+      "      sessionId: params.sessionId,",
+      "      contentBlocks: params.contentBlocks,",
+      "      ...params.timeZone === undefined ? {} : { timeZone: params.timeZone },",
+      "    })",
+      "    return { kind: 'prompt', ...receipt }"
+    ],
+    "notes": {
+      "437": [
+        "...receipt",
+        "把提交回执的字段铺到返回对象中，连同提示类型交给调用方。这里没有等模型写完回复。"
+      ]
+    }
+  }
+]

@@ -1,0 +1,155 @@
+{
+  "title": "待办列表在哪些条件下会整批失败？",
+  "overview": {
+    "title": "什么时候提交清单？",
+    "labels": [
+      "接收完整列表",
+      "统一校验",
+      "全部合法",
+      "追加清单",
+      "最后一项重复",
+      "整份退回"
+    ]
+  },
+  "actors": [
+    {
+      "name": "写入工具",
+      "symbol": "todo_write"
+    },
+    {
+      "name": "列表转换",
+      "symbol": "toTodoList"
+    },
+    {
+      "name": "去重集合",
+      "symbol": "seen"
+    },
+    {
+      "name": "会话",
+      "symbol": "session"
+    }
+  ],
+  "operations": {
+    "转换整份清单": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 232,
+      "symbol": "toTodoList",
+      "explanation": "先把参数转换并校验为完整清单，之后才有写入。"
+    },
+    "去掉首尾空白": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "write",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 125,
+      "symbol": "trim()",
+      "explanation": "移除首尾空白，让比较使用整理后的内容。"
+    },
+    "标题是否出现过": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "check",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 129,
+      "symbol": "seen.has",
+      "explanation": "按字符串检查重复，不计算语义相似度。"
+    },
+    "记下这个标题": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 132,
+      "symbol": "seen.add",
+      "explanation": "第一次见到的内容登记进集合。"
+    },
+    "检查进行中数量": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 136,
+      "symbol": "active > 1",
+      "explanation": "禁止并行时，进行中的项目最多一项。"
+    },
+    "交回完整清单": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 139,
+      "symbol": "todos",
+      "explanation": "整份清单通过校验，返回已经整理过的数组。"
+    },
+    "追加一次清单": {
+      "sender": 0,
+      "receiver": 3,
+      "kind": "write",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 238,
+      "symbol": "todo/write",
+      "explanation": "确认存在所属智能体后，一次性追加清单事件。"
+    },
+    "拒绝重复标题": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 130,
+      "symbol": "ToolArgsError",
+      "explanation": "检测到重复即抛错，先前通过的项目也不会单独写入。"
+    },
+    "拒绝进度冲突": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/todo/tool-todo/src/index.ts",
+      "line": 137,
+      "symbol": "ToolArgsError",
+      "explanation": "并行约束失败，转换函数不会返回清单。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "校验通过",
+      "input": "两个标题不同，只有一项进行中，有所属会话",
+      "result": "整份清单写入一次",
+      "steps": [
+        "转换整份清单",
+        "去掉首尾空白",
+        "标题是否出现过",
+        "记下这个标题",
+        "检查进行中数量",
+        "交回完整清单",
+        "追加一次清单"
+      ]
+    },
+    {
+      "name": "标题重复",
+      "input": "“核对”和“ 核对 ”同时出现",
+      "result": "整理后相同，在写入前停止",
+      "steps": [
+        "转换整份清单",
+        "去掉首尾空白",
+        "标题是否出现过",
+        "拒绝重复标题"
+      ]
+    },
+    {
+      "name": "进度冲突",
+      "input": "两项进行中，且不允许并行",
+      "result": "整份未通过，即使每个标题都合法",
+      "steps": [
+        "转换整份清单",
+        "去掉首尾空白",
+        "标题是否出现过",
+        "记下这个标题",
+        "检查进行中数量",
+        "拒绝进度冲突"
+      ]
+    }
+  ]
+}

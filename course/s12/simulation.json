@@ -1,0 +1,146 @@
+{
+  "title": "摘要被接受前要经过哪些检查？",
+  "overview": {
+    "title": "有文字就能接受吗？",
+    "labels": [
+      "收集输出片段",
+      "检查结束状态",
+      "正常且有文字",
+      "封装摘要",
+      "已有文字但异常",
+      "拒绝本次结果"
+    ]
+  },
+  "actors": [
+    {
+      "name": "摘要器",
+      "symbol": "summarizer"
+    },
+    {
+      "name": "模型流",
+      "symbol": "llm.stream"
+    },
+    {
+      "name": "组装器",
+      "symbol": "assembler"
+    },
+    {
+      "name": "交接内容",
+      "symbol": "frameSummary"
+    }
+  ],
+  "operations": {
+    "加入摘要指令": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "write",
+      "file": "packages/compaction/compaction-basic/src/summarizer.ts",
+      "line": 126,
+      "symbol": "COMPACTION_INSTRUCTION",
+      "explanation": "复制输入消息，再加入一条专门的摘要指令。"
+    },
+    "请求生成摘要": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/compaction/compaction-basic/src/summarizer.ts",
+      "line": 140,
+      "symbol": "llm.stream",
+      "explanation": "摘要本身也需要模型请求。输出以片段形式返回。"
+    },
+    "逐块收集": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/compaction/compaction-basic/src/summarizer.ts",
+      "line": 140,
+      "symbol": "push(chunk)",
+      "explanation": "摘要器逐块把模型输出交给组装器。箭头表示数据去向。"
+    },
+    "核对结束状态": {
+      "sender": 2,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/compaction/compaction-basic/src/summarizer.ts",
+      "line": 141,
+      "symbol": "finish",
+      "explanation": "先看结束原因。即使已经收到文本，异常结束也可能令摘要失败。"
+    },
+    "检查非空文字": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "check",
+      "file": "packages/compaction/compaction-basic/src/summarizer.ts",
+      "line": 146,
+      "symbol": "summary.some",
+      "explanation": "至少有一段去掉空白后仍有文字。这个判断不检查事实是否遗漏。"
+    },
+    "加上起止标记": {
+      "sender": 0,
+      "receiver": 3,
+      "kind": "write",
+      "file": "packages/compaction/compaction-basic/src/summarizer.ts",
+      "line": 168,
+      "symbol": "...summary",
+      "explanation": "封装时用开始和结束标记围住摘要。这里还看不到会话替换操作。"
+    },
+    "拒绝空摘要": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/compaction/compaction-basic/src/summarizer.ts",
+      "line": 147,
+      "symbol": "throw Error",
+      "explanation": "所有文本都为空，没有可用的交接内容。"
+    },
+    "返回生成错误": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/compaction/compaction-basic/src/summarizer.ts",
+      "line": 142,
+      "symbol": "throw error",
+      "explanation": "结束状态异常，文本检查不会执行。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "存在文本",
+      "input": "正常结束，有一段非空文字",
+      "result": "可以封装摘要，尚不能证明原历史已被替换",
+      "steps": [
+        "加入摘要指令",
+        "请求生成摘要",
+        "逐块收集",
+        "核对结束状态",
+        "检查非空文字",
+        "加上起止标记"
+      ]
+    },
+    {
+      "name": "全部空白",
+      "input": "正常结束，每段都只有空白",
+      "result": "没有可交接的文字，抛错",
+      "steps": [
+        "加入摘要指令",
+        "请求生成摘要",
+        "逐块收集",
+        "核对结束状态",
+        "检查非空文字",
+        "拒绝空摘要"
+      ]
+    },
+    {
+      "name": "异常结束",
+      "input": "已有部分文字，但结束状态异常",
+      "result": "先抛出生成错误，跳过文字检查",
+      "steps": [
+        "加入摘要指令",
+        "请求生成摘要",
+        "逐块收集",
+        "核对结束状态",
+        "返回生成错误"
+      ]
+    }
+  ]
+}

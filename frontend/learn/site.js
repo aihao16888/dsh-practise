@@ -4,7 +4,7 @@ const layers=[['入口与路由',[20,16]],['控制与协调',[1,5,6,8,19]],['消
 const sha='694d792285df923a7c11ae86cd107c66d8e082e8';
 const root='https://github.com/deepseek-ai/deepseek-harness/';
 const id=n=>'s'+String(n).padStart(2,'0');
-const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const highlight=s=>esc(s).replace(/(\/\/.*)|('[^']*')|\b(await|const|return|let|if|else|function|throw|true|false|undefined|new|try|catch|export|break|null)\b/g,(a,b,c)=>'<span class="'+(b?'cm':c?'str':'kw')+'">'+a+'</span>');
 const link=(url,t)=>`<a href="${url}" target="_blank" rel="noopener">${t} ↗</a>`;
 const topicLink=(n,t)=>`<a href="#read/${id(n)}">${t}</a>`;
@@ -12,7 +12,7 @@ const footer=()=>`<footer>${link(root+'tree/'+sha,'DeepSeek Harness · '+sha.sli
 function home(){
   return `<div class="landing">
     <section class="hero"><h1>Learn DeepSeek Harness</h1>
-      <p>从模块关系到一行源码，读懂智能体框架的运行机制。</p>
+      <p>从一个具体问题出发，比较做法，推演结果，再回到源码验证。</p>
       <a class="primary" href="#path">进入学习路径 <span>→</span></a>
     </section>
     <section class="overview"><h2>框架里的数据怎样流动？</h2><p>实线跟踪调用与写入，虚线跟踪返回值。选择模块，打开对应源码专题。</p>
@@ -42,56 +42,6 @@ function sidebar(n){
     const k=i*4+j+1;
     return `<a class="item" href="#read/${id(k)}" ${k===n?'aria-current="page"':''}><small>${id(k)}</small>${t.name}</a>`;
   }).join('')}</section>`).join('');
-}
-function code(p,idx){
-  return `<figure data-part="${idx}"><figcaption>${link(root+'blob/'+sha+'/'+p.path+'#L'+p.start+'-L'+p.end,p.path+'　L'+p.start+'–'+p.end)}</figcaption><div class="listing">${p.code.map((s,i)=>`<div class="line ${i+p.start===p.focus?'hit':''}" data-line="${i+p.start}"><b>${i+p.start}</b><code>${highlight(s)}</code></div>`).join('')}</div></figure>`;
-}
-function design(g){
-  return `<section class="design"><h2>${esc(g.title)}</h2>
-    <div class="choices"><div><h3>如果省掉这一步</h3><p>${esc(g.risk)}</p></div>
-    <div><h3>框架的做法与取舍</h3><p>${esc(g.choice)}</p></div></div></section>`;
-}
-// Keep the source intact. Explanations reference line numbers in the pinned excerpt.
-function annotatedPart(p,j,g){
-  const entries=Object.entries(g.gloss).filter(([line])=>line>=p.start && line<=p.end);
-  const annotations=entries.map(([line,[token,meaning]])=>{
-    const raw=p.code[line-p.start].trim();
-    const at=raw.indexOf(token);
-    const sample=esc(raw.slice(0,at))+'<mark>'+esc(token)+'</mark>'+esc(raw.slice(at+token.length));
-    return `<div class="translation" data-gloss="${line}"><div class="sample"><small>L${line}</small><code>${sample}</code></div><p>${esc(meaning)}</p></div>`;
-  }).join('');
-  return `<section class="part"><h3><small>${String(j+1).padStart(2,'0')}</small>${esc(p.h)}</h3>
-    <p>${esc(p.desc)}</p><div class="translations">${annotations}</div>
-    <details class="excerpt"><summary>查看源码上下文　<code>${esc(p.path.split('/').pop())} · L${p.start}–${p.end}</code></summary>${code(p,j)}</details>
-  </section>`;
-}
-function basics(){
-  return `<details class="basics"><summary>第一次读 TypeScript？先认这几个记号</summary>
-    <dl>
-      <dt><code>const n = list.length</code></dt><dd>把列表当前的长度记作 n。单个等号用来赋值，点号用来取属性。</dd>
-      <dt><code>if (n === 0) return</code></dt><dd>如果长度严格等于零，就离开当前函数。调用它的外层仍然能继续。</dd>
-      <dt><code>items.filter(x =&gt; x.ok)</code></dt><dd>依次把每一项叫作 x，箭头右边给出筛选条件。新列表只留下满足条件的项。</dd>
-      <dt><code>const n: number = 3</code></dt><dd>变量名后的冒号声明类型，供开发时检查。这里真正保存的是 3。</dd>
-      <dt><code>{ count: n }</code></dt><dd>对象中的冒号把字段名和值配在一起。若 n 为 3，这个对象的 count 字段就是 3。</dd>
-      <dt><code>await read()</code></dt><dd>调用读取函数，当前异步函数等到结果才往下走。等待期间其他工作可以继续。</dd>
-    </dl></details>`;
-}
-function lesson(n,plain=false){
-  const topic=topics[n-1],g=teaching[n-1],c=lessons[n-1],s=state.get(n)||[0,0];
-  const prev=n>1?topicLink(n-1,'← 上一篇　'+topics[n-2].cn):'';
-  const next=n<20?topicLink(n+1,'下一篇　'+topics[n].cn+' →'):'';
-  return `<article class="lesson"><div class="crumb"><a href="#path">学习路径</a>　/　<a href="#group-${Math.ceil(n/4)}">${groups[Math.floor((n-1)/4)]}</a>　/　${id(n)}</div>
-    <h1>${topic.name} <span>${topic.cn}</span></h1><div class="opening"><h2>${esc(g.question)}</h2><p>${esc(g.hook)}</p></div>
-    ${traceView(n,...s)}
-    <p class="hint">${plain?'默认分支按照源码推演。':'点箭头读解释，点文件行号查看原文。切换标注可对照源码名称。'} 图中只画所选路径，示例用于说明逻辑。</p>
-    ${design(g)}
-    ${inset(n)}
-    <h2>读懂关键代码</h2>
-    ${basics()}
-    ${c.parts.map((p,j)=>annotatedPart(p,j,g)).join('')}
-    <section class="quiz"><h2>检查理解</h2><p>${esc(c.q)}</p>${plain?`<details><summary>查看答案</summary>${c.options[c.correct]}。${c.why}</details>`:
-    c.options.map((op,i)=>`<button data-answer="${i}">${esc(op)}</button>`).join('')+'<p role="status"></p>'}</section>
-    <div class="pager">${prev}${next?'<span>'+next+'</span>':''}</div></article>${footer()}`;
 }
 const state=new Map();
 if(typeof document!=='undefined'){
@@ -144,24 +94,34 @@ if(typeof document!=='undefined'){
     $('progress').value=total>0?window.scrollY/total:0;
     let target=current?'#path':active==='#home'?'#home':'#path';
     for(const key of ['#compare','#layers'])if($(key)&&$(key).getBoundingClientRect().top<=145)target=key;
-    $$('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===target));
+    $$('header nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')===target));
   }
   function close(){side.classList.remove('open');menu.setAttribute('aria-expanded','false')}
-  function render(hash,top){
+  let epoch=0;
+  async function render(hash,top){
+    const ticket=++epoch;
+    const mode=hash.split('/')[2]||'learn';
     stop();close();
     const saved=side.scrollTop;
-    let dest=hash.split('/')[0],n=Number((hash.match(/^#read\/s(\d\d)$/)||[])[1]);
+    let dest=hash.split('/')[0],n=Number((hash.match(/^#read\/s(\d\d)(?:\/(?:learn|simulate|source|explore))?$/)||[])[1]);
     current=topics[n-1]?n:0;
     if(!current&&!/^#(path|layers|compare|group-[1-5])$/.test(dest))dest='#home';
     active=dest;
     const title=current?topics[current-1].name:dest==='#home'?'':'学习路径';
     let html;
-    try{html=current?lesson(current):dest==='#home'?home():path()}
+    try{
+      if(current&&!lessons[current-1]){
+        main.innerHTML='<p class="paragraph">正在读取本课…</p>';
+        await loadChapter(n);
+        if(ticket!==epoch)return;
+      }
+      html=current?lesson(current,false,mode):dest==='#home'?home():path()}
     catch(err){
+      if(ticket!==epoch)return;
       console.error(err);
-      const first=current&&lessons[current-1];
-      html=first?'<h1>'+title+'</h1>'+first.parts.map((p,j)=>'<p>'+esc(p.desc)+'</p>'+code(p,j)).join(''):
-       '<h1>学习路径</h1>'+topics.map((t,j)=>'<p>'+topicLink(j+1,t.cn)+'</p>').join('');
+      const picker=location.protocol==='file:'&&!lessons[n-1]?
+        '<label>选择本地 course 目录（仅读取课程文件）<input type="file" webkitdirectory multiple></label>':'';
+      html='<h1>暂时无法读取本课</h1><p>'+esc(err.message)+'</p>'+picker+'<p><a href="#path">返回学习路径</a></p>';
     }
     main.innerHTML=html;
     document.body.classList.toggle('reading',!!current);
@@ -180,12 +140,21 @@ if(typeof document!=='undefined'){
     else window.scrollTo(0,0);
     adjust();
   }
+  main.addEventListener('change',e=>{
+    if(!e.target.matches('input[webkitdirectory]'))return;
+    localFiles.clear();
+    for(const f of e.target.files){
+      const rel=f.webkitRelativePath.split('/').slice(1).join('/');
+      if(/^s\d\d\/(README\.md|source\.json|simulation\.json)$/.test(rel))localFiles.set(rel,f);
+    }
+    render(location.hash);
+  });
   function navigate(route){
     try{
       history.replaceState({top:window.scrollY},'',location.href);
       if(location.hash!==route)history.pushState({},'',route);
     }catch{try{location.hash=route}catch{}}
-    render(route);
+    return render(route);
   }
   const toggleTheme=()=>{
     const dark=document.documentElement.classList.toggle('dark');
@@ -200,7 +169,7 @@ if(typeof document!=='undefined'){
       e.preventDefault();e.target.closest('[data-row]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
     }
   });
-  document.addEventListener('click',e=>{
+  document.addEventListener('click',async e=>{
     if(!e.target.closest('aside,#menu'))close();
     const a=e.target.closest('a[href^="#"]');
     if(a&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
@@ -215,6 +184,7 @@ if(typeof document!=='undefined'){
       timer=setInterval(()=>move(1),1450);return;
     }
     stop();
+    if('lab' in d){changeLab(b);return}
     if('symbols' in d){
       useSymbols=d.symbols==='1';
       $$('[data-symbols]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
@@ -234,7 +204,9 @@ if(typeof document!=='undefined'){
       const large=$('.trace').classList.toggle('large');b.textContent=large?'还原':'放大';b.setAttribute('aria-pressed',String(large));
     }
     if('source' in d){
+      if($('.trace'))await navigate(chapterUrl(current,'source'));
       const f=$('figure[data-part="'+d.source+'"]');
+      if(!f)return;
       f.closest('details').open=true;
       f.querySelectorAll('.line').forEach(row=>row.classList.toggle('hit',row.dataset.line===d.line));
       const row=f.querySelector('.hit');

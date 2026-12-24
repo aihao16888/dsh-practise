@@ -1,0 +1,152 @@
+{
+  "title": "重试策略如何在服务端建议和本地退避之间选择？",
+  "overview": {
+    "title": "谁决定下一次等待？",
+    "labels": [
+      "普通模式次数充足",
+      "检查等待建议",
+      "未超过上限",
+      "采用有效建议",
+      "建议超过上限",
+      "本层交还控制"
+    ]
+  },
+  "actors": [
+    {
+      "name": "重试策略",
+      "symbol": "policy"
+    },
+    {
+      "name": "历史记录",
+      "symbol": "retryState"
+    },
+    {
+      "name": "失败信息",
+      "symbol": "failure"
+    },
+    {
+      "name": "本地计算",
+      "symbol": "localDelay"
+    }
+  ],
+  "operations": {
+    "取出历史次数": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/llm/llm-retry/src/index.ts",
+      "line": 219,
+      "symbol": "retryStateKey",
+      "explanation": "按提供方和策略键读取同一条重试历史。"
+    },
+    "核对次数上限": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "check",
+      "file": "packages/llm/llm-retry/src/index.ts",
+      "line": 221,
+      "symbol": "maxRetries",
+      "explanation": "普通模式先核对已重试次数，不把初次请求算进重试。"
+    },
+    "检查建议时长": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "check",
+      "file": "packages/llm/llm-retry/src/index.ts",
+      "line": 225,
+      "symbol": "providerRetryAfterMs",
+      "explanation": "要求建议值是有限的正数，并检查是否超过上限。"
+    },
+    "采用建议时长": {
+      "sender": 2,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/llm/llm-retry/src/index.ts",
+      "line": 232,
+      "symbol": "delayMs",
+      "explanation": "有效且未超过上限的建议值直接成为等待时间。"
+    },
+    "计算本地间隔": {
+      "sender": 0,
+      "receiver": 3,
+      "kind": "call",
+      "file": "packages/llm/llm-retry/src/index.ts",
+      "line": 235,
+      "symbol": "localDelay",
+      "explanation": "缺少有效建议，调用本地退避算法。"
+    },
+    "逐次翻倍": {
+      "sender": 3,
+      "receiver": 3,
+      "kind": "write",
+      "file": "packages/llm/llm-retry/src/index.ts",
+      "line": 62,
+      "symbol": "exponential",
+      "explanation": "按重试序号计算指数延迟，并应用最大值。"
+    },
+    "限制最终间隔": {
+      "sender": 3,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/llm/llm-retry/src/index.ts",
+      "line": 64,
+      "symbol": "Math.min",
+      "explanation": "乘随机扰动后再次截断，返回本地延迟。"
+    },
+    "交给下一层": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/llm/llm-retry/src/index.ts",
+      "line": 229,
+      "symbol": "next()",
+      "explanation": "建议超过上限时，普通模式交还处理权，不能直接改为等到上限。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "建议有效",
+      "input": "建议 2 秒，上限 3 秒，次数充足",
+      "result": "本次采用 2 秒",
+      "steps": [
+        "取出历史次数",
+        "核对次数上限",
+        "检查建议时长",
+        "采用建议时长"
+      ]
+    },
+    {
+      "name": "本地退避",
+      "input": "没有建议，初始 1 秒，第二次重试，无抖动，上限 3 秒",
+      "result": "本地算出 2 秒",
+      "steps": [
+        "取出历史次数",
+        "核对次数上限",
+        "检查建议时长",
+        "计算本地间隔",
+        "逐次翻倍",
+        "限制最终间隔"
+      ]
+    },
+    {
+      "name": "次数用尽",
+      "input": "普通模式最多重试两次，已经重试两次",
+      "result": "本层不再安排新的重试",
+      "steps": [
+        "取出历史次数",
+        "核对次数上限"
+      ]
+    },
+    {
+      "name": "建议过长",
+      "input": "普通模式建议 10 秒，上限 3 秒",
+      "result": "交给下一层，不擅自改成等 3 秒",
+      "steps": [
+        "取出历史次数",
+        "核对次数上限",
+        "检查建议时长",
+        "交给下一层"
+      ]
+    }
+  ]
+}

@@ -20,11 +20,19 @@ ASSETS = {
     "/learn/": ("learn/index.html", "text/html"),
     "/learn/site.css": ("learn/site.css", "text/css"),
     "/learn/topics.js": ("learn/topics.js", "text/javascript"),
-    "/learn/lessons.js": ("learn/lessons.js", "text/javascript"),
-    "/learn/experiments.js": ("learn/experiments.js", "text/javascript"),
-    "/learn/teaching.js": ("learn/teaching.js", "text/javascript"),
+    "/learn/course.js": ("learn/course.js", "text/javascript"),
+    "/learn/source.js": ("learn/source.js", "text/javascript"),
+    "/learn/chapters.js": ("learn/chapters.js", "text/javascript"),
+    "/learn/lab.js": ("learn/lab.js", "text/javascript"),
     "/learn/diagrams.js": ("learn/diagrams.js", "text/javascript"),
     "/learn/site.js": ("learn/site.js", "text/javascript"),
+    "/course/s01/loop.js": ("../course/s01/loop.js", "text/javascript"),
+    **{
+        f"/course/s{n:02}/{name}": (f"../course/s{n:02}/{name}", mime)
+        for n in range(1, 21)
+        for name, mime in [("README.md", "text/plain"), ("source.json", "application/json"),
+                           ("simulation.json", "application/json")]
+    },
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
     "/source/reader.css": ("source/reader.css", "text/css"),

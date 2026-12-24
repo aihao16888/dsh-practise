@@ -1,0 +1,73 @@
+[
+  {
+    "path": "packages/subagent/tool-subagent/src/index.ts",
+    "start": 333,
+    "end": 338,
+    "focus": 333,
+    "h": "防止准备过程中换了执行者",
+    "desc": "检查子任务的模型路线需要等待。等它回来后，如果同一个名字下的提供方已经换了，之前的判断未必还适用。框架再次核对对象，不匹配就抛出错误。",
+    "code": [
+      "          if (ctx.subagents.getProvider(config.provider) !== subagentProvider) {",
+      "            throw new SubagentError(",
+      "              `subagent provider \"${config.provider}\" changed while resolving the child LLM route; retry the delegation`,",
+      "              'PROVIDER_CHANGED',",
+      "            )",
+      "          }"
+    ],
+    "notes": {
+      "333": [
+        "!==",
+        "比较两个对象时看是否指向同一个实例。新对象就算名称、配置都相同，和先前保存的对象也不相等。"
+      ]
+    }
+  },
+  {
+    "path": "packages/subagent/tool-subagent/src/index.ts",
+    "start": 341,
+    "end": 348,
+    "focus": 343,
+    "h": "组装子任务需要的材料",
+    "desc": "prompt 是交给子任务的具体工作，parent 保留父级关联。角色预设、模型选项和深度限制按条件加入。仅从这一段还推不出是否继承完整对话。",
+    "code": [
+      "        const maxDepth = ctx.subagents.resolveMaxDepth(config.maxDepth)",
+      "        const request = {",
+      "          prompt: [{ type: 'text', text: args.prompt }] as ContentBlock[],",
+      "          parent,",
+      "          ...agentPreset === undefined ? {} : { agentPreset },",
+      "          ...requestedChildAgentOptions !== undefined ? { agentOptions: requestedChildAgentOptions } : {},",
+      "          ...maxDepth !== undefined ? { maxDepth } : {},",
+      "        }"
+    ],
+    "notes": {
+      "343": [
+        "as ContentBlock[]",
+        "先把任务文字装进一个带类型标签的对象，再用方括号装成列表。as 后面说明列表的类型，运行时不会再做一次转换。"
+      ]
+    }
+  },
+  {
+    "path": "packages/subagent/tool-subagent/src/index.ts",
+    "start": 350,
+    "end": 358,
+    "focus": 358,
+    "h": "分辨启动和交付",
+    "desc": "delivery 设为 parent 描述结果应该送给谁。当前工具返回的只有 activation 和名称。若要证明子任务已完成，必须接着找子任务完成、交付并被父级使用的记录。",
+    "code": [
+      "        const started = await ctx.subagents.startActivation({",
+      "          provider: config.provider,",
+      "          label: args.description,",
+      "          ...args.name === undefined ? {} : { name: args.name },",
+      "          ...request,",
+      "          signal: exec.signal,",
+      "          delivery: 'parent',",
+      "        })",
+      "        return { kind: 'activation' as const, name: started.name }"
+    ],
+    "notes": {
+      "358": [
+        "as const",
+        "让类型检查器把 activation 当成固定标签。调用者据此辨认启动凭据。这里一共交回标签和名称两个字段，找不到工作成果。"
+      ]
+    }
+  }
+]

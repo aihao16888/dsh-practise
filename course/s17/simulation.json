@@ -1,0 +1,132 @@
+{
+  "title": "新增依赖在什么条件下写进扩展配置？",
+  "overview": {
+    "title": "安装和启用差在哪？",
+    "labels": [
+      "读取新增依赖",
+      "核对扩展声明",
+      "合规且有变化",
+      "保存扩展名单",
+      "没有声明",
+      "保留普通依赖"
+    ]
+  },
+  "actors": [
+    {
+      "name": "安装逻辑",
+      "symbol": "operations"
+    },
+    {
+      "name": "包声明",
+      "symbol": "bundleManifest"
+    },
+    {
+      "name": "候选列表",
+      "symbol": "bundles"
+    },
+    {
+      "name": "配置文件",
+      "symbol": "manifest"
+    }
+  ],
+  "operations": {
+    "读取新增包声明": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/boot/plugin-manager/src/operations.ts",
+      "line": 108,
+      "symbol": "bundleManifest",
+      "explanation": "只读取新增依赖的元数据。"
+    },
+    "检查扩展声明": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "check",
+      "file": "packages/boot/plugin-manager/src/operations.ts",
+      "line": 109,
+      "symbol": "dsh.bundle",
+      "explanation": "没有扩展声明时，保留为普通依赖并跳过后续步骤。"
+    },
+    "核对当前平台": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "check",
+      "file": "packages/boot/plugin-manager/src/operations.ts",
+      "line": 113,
+      "symbol": "assertBundlePlatform",
+      "explanation": "检查平台兼容性，不支持的包记入单独列表。"
+    },
+    "加入候选名单": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/boot/plugin-manager/src/operations.ts",
+      "line": 120,
+      "symbol": "bundles.push",
+      "explanation": "补丁读取完成且列表中尚无同名项，才把扩展纳入候选。"
+    },
+    "比较新旧名单": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "check",
+      "file": "packages/boot/plugin-manager/src/operations.ts",
+      "line": 124,
+      "symbol": "previous · bundles",
+      "explanation": "列表没有实际变化时避免写文件。"
+    },
+    "保存配置": {
+      "sender": 0,
+      "receiver": 3,
+      "kind": "write",
+      "file": "packages/boot/plugin-manager/src/operations.ts",
+      "line": 126,
+      "symbol": "saveManifest",
+      "explanation": "把更新后的配置保存。加载插件和注册工具还需其他入口。"
+    },
+    "交回不支持项": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/boot/plugin-manager/src/operations.ts",
+      "line": 123,
+      "symbol": "unsupported",
+      "explanation": "存在不支持的包就提前返回，整次配置写入被跳过。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "更新配置",
+      "input": "扩展合规，名单有变化且没有不支持项",
+      "result": "保存新配置，是否已运行还要另看",
+      "steps": [
+        "读取新增包声明",
+        "检查扩展声明",
+        "核对当前平台",
+        "加入候选名单",
+        "比较新旧名单",
+        "保存配置"
+      ]
+    },
+    {
+      "name": "普通依赖",
+      "input": "新增包没有扩展声明",
+      "result": "跳过这个包的扩展登记",
+      "steps": [
+        "读取新增包声明",
+        "检查扩展声明"
+      ]
+    },
+    {
+      "name": "平台不符",
+      "input": "同批有一个扩展不支持当前平台",
+      "result": "交回不支持项，跳过这次配置保存",
+      "steps": [
+        "读取新增包声明",
+        "检查扩展声明",
+        "核对当前平台",
+        "交回不支持项"
+      ]
+    }
+  ]
+}

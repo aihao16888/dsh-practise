@@ -1,0 +1,67 @@
+[
+  {
+    "path": "packages/core/session-store/src/index.ts",
+    "start": 481,
+    "end": 484,
+    "focus": 482,
+    "h": "先检查记录能否接在后面",
+    "desc": "提交入口先让 surfaceManager 验证下一条事件。若校验抛错，后面的追加和回调都不会运行。这样就能把输入不合法与观察者失败分开。",
+    "code": [
+      "  private commit(event: SessionEvent, entry: SessionEntry | undefined): void {",
+      "    this.surfaceManager.validateNext(event)",
+      "",
+      "    if (entry !== undefined) entry.appending = true"
+    ],
+    "notes": {
+      "482": [
+        "validateNext(event)",
+        "括号里的 event 是本次候选记录。这一行直接调用校验函数，若它抛出异常，正常流程不会到达后面的追加。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/session-store/src/index.ts",
+    "start": 486,
+    "end": 489,
+    "focus": 489,
+    "h": "拿到监听者名单",
+    "desc": "collectSessionCallbacks 收集这一刻要通知的函数。此时只是准备名单，这些函数要等数据追加成功后才会收到通知。",
+    "code": [
+      "      const callbackArgs: unknown[] = [this, event]",
+      "      const callbacks = entry === undefined",
+      "        ? undefined",
+      "        : collectSessionCallbacks(entry.emitCtx, [entry.carrier, 'session/event', ...callbackArgs])"
+    ],
+    "notes": {
+      "489": [
+        "...callbackArgs",
+        "把准备好的参数逐项放到列表末尾。收集函数返回待调用的名单，这一步还没有调用名单里的函数。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/session-store/src/index.ts",
+    "start": 490,
+    "end": 498,
+    "focus": 493,
+    "h": "追加后再通知",
+    "desc": "新事件先进入内存日志，再交给数据对象，之后才调用这组观察者。finally 负责恢复追加状态。若数据对象抛错，不能靠先前的内存追加推断写入完整成功。",
+    "code": [
+      "      this.log.push(event)",
+      "      this.data.append([event])",
+      "      if (entry !== undefined && callbacks !== undefined) {",
+      "        invokeContainedSessionObservers(entry.emitCtx, 'session/event', entry.id, callbackArgs, callbacks)",
+      "      }",
+      "    } finally {",
+      "      if (entry !== undefined) {",
+      "        entry.appending = false",
+      "        if (entry.detachRequested && entry.announcement !== 'dispatching') entry.detach()"
+    ],
+    "notes": {
+      "495": [
+        "finally",
+        "前面的代码即使抛错也要进入这个清理区。把追加标记恢复成 false 只改变标记，并不会撤回已经追加的记录。"
+      ]
+    }
+  }
+]

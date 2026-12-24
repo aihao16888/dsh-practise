@@ -1,0 +1,139 @@
+[
+  {
+    "path": "packages/core/agent-loop/src/agent.ts",
+    "start": 709,
+    "end": 710,
+    "focus": 710,
+    "h": "谁向会话要消息",
+    "desc": "buildRequest 在组织模型请求时调用会话的 deriveMessages。boundaryMessages 表示这一次取出的消息列表。这里没有发出网络请求，也没有调用模型总结历史。",
+    "code": [
+      "    deepFreeze(header)",
+      "    const boundaryMessages = session.deriveMessages()"
+    ],
+    "notes": {
+      "710": [
+        "session.deriveMessages()",
+        "session 是保管会话记录的对象。点号找到它的整理方法，括号表示现在调用，等号左边给返回的消息列表起了个名字。这里没有向模型提问。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/session-store/src/index.ts",
+    "start": 573,
+    "end": 582,
+    "focus": 577,
+    "h": "分清日志和可见范围",
+    "desc": "surface.nodes 存的是当前可见记录的位置。只追加内容时，从上次处理到的位置继续。如果之前的内容被替换，版本号变了，旧缓存就不再可靠，必须先清空。",
+    "code": [
+      "  deriveMessages(): Message[] {",
+      "    const surface = this.surface",
+      "    const nodes = surface.nodes",
+      "    const generation = surface.contentGeneration",
+      "    if (generation !== this.derivedGeneration) {",
+      "      this.derived = []",
+      "      this.derivedNodes = 0",
+      "      this.derivedGeneration = generation",
+      "    }",
+      "    for (const seq of nodes.slice(this.derivedNodes)) {"
+    ],
+    "notes": {
+      "573": [
+        "Message[]",
+        "冒号后说明这个方法会返回消息数组。方括号跟在类型名后面表示“多条这种东西”，并没有在这一行创建空数组。"
+      ],
+      "577": [
+        "!==",
+        "严格比较两个版本。只要不同，下面三行就会丢掉上次整理的消息、归零读取进度并记住新版本。"
+      ],
+      "582": [
+        "nodes.slice",
+        "如果已处理两项，slice(2) 就从第三项取到末尾，不修改原列表。for…of 依次取出的是记录位置，还要按位置去日志里取记录。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/session-store/src/index.ts",
+    "start": 586,
+    "end": 594,
+    "focus": 590,
+    "h": "转换单条记录，再收集有效消息",
+    "desc": "根据位置从日志取出事件，逐条交给转换函数。只有返回了消息才追加。derivedNodes 记录处理过的位置数，而非产出的消息数，因为一次转换也可能返回空值。",
+    "code": [
+      "      const msg = this.deriveEventMessage(this.log[seq]!)",
+      "      // A surface node is one of the five message-producing types, but an",
+      "      // empty-content assistant/message (a max-tokens step that hosts only",
+      "      // usage) derives to null and must not enter the transcript.",
+      "      if (msg) this.derived.push(msg)",
+      "    }",
+      "    this.derivedNodes = nodes.length",
+      "    return [...this.derived]",
+      "  }"
+    ],
+    "notes": {
+      "586": [
+        "this.log[seq]!",
+        "方括号按位置取出那条记录。末尾的感叹号告诉类型检查器这个位置有值，运行时并不会帮忙检查或补值。"
+      ],
+      "590": [
+        "if (msg)",
+        "转换交回消息对象时才用 push 加到列表末尾。遇到 null 就跳过这行，循环结束后第 592 行仍按读过的位置总数更新进度。"
+      ],
+      "592": [
+        "nodes.length",
+        "把所有可见位置的数量存为下次起点。读过三项就记 3，哪怕列表里只有两条消息。"
+      ],
+      "593": [
+        "[...this.derived]",
+        "把缓存的元素依次放入一个新数组。外面改变数组长度不影响缓存数组，里面的消息对象仍可能是同一个。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/session/src/surface.ts",
+    "start": 140,
+    "end": 146,
+    "focus": 145,
+    "h": "什么内容要跳过，什么内容要保留",
+    "desc": "空的助手消息没有正文或指令可交给模型，直接跳过。工具结果已有对应的调用编号，转换时可以把消息原样取出。",
+    "code": [
+      "    case 'assistant/message': {",
+      "      if (event.data.message.content.length === 0) return null",
+      "      return event.data.message",
+      "    }",
+      "    case 'tool/result': {",
+      "      return event.data.message",
+      "    }"
+    ],
+    "notes": {
+      "141": [
+        "return null",
+        "助手内容长度为零，当前转换就交回“没有消息”。结束的是这一次转换，外面遍历其余记录的循环还在继续。"
+      ],
+      "145": [
+        "event.data.message",
+        "沿着“事件 → 数据 → 消息”取出已经封装好的内容。这个分支不需要把整条工具日志都发给模型。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/agent-loop/src/agent.ts",
+    "start": 717,
+    "end": 721,
+    "focus": 719,
+    "h": "回到调用处，把列表放进请求",
+    "desc": "messages 让模型接着对话，toolHistory 由会话单独提供，tools 列出当前可用能力。第 719 行把刚才得到的消息列表放入框架请求对象。最终协议格式还要看模型适配器。",
+    "code": [
+      "    const request = markAgentLoopRequest(Object.freeze({",
+      "      ...header.config,",
+      "      messages: boundaryMessages,",
+      "      toolHistory: session.toolHistory(),",
+      "      ...header.tools !== undefined ? { tools: header.tools } : {},"
+    ],
+    "notes": {
+      "719": [
+        "messages: boundaryMessages",
+        "对象里的冒号给字段赋值。左侧是请求约定的名字，右侧是第 710 行拿到的列表。下一行的工具历史写在另一个字段里。"
+      ]
+    }
+  }
+]

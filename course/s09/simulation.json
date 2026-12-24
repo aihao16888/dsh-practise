@@ -1,0 +1,123 @@
+{
+  "title": "事件追加与观察者通知，哪一个先发生？",
+  "overview": {
+    "title": "谁先看到新事件？",
+    "labels": [
+      "收到候选事件",
+      "通过校验",
+      "两次追加成功",
+      "调用观察者",
+      "数据追加抛错",
+      "跳过通知"
+    ]
+  },
+  "actors": [
+    {
+      "name": "提交入口",
+      "symbol": "commit"
+    },
+    {
+      "name": "可见范围",
+      "symbol": "surfaceManager"
+    },
+    {
+      "name": "内存和数据",
+      "symbol": "log · data"
+    },
+    {
+      "name": "观察者",
+      "symbol": "observers"
+    }
+  ],
+  "operations": {
+    "验证可否追加": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 482,
+      "symbol": "validateNext",
+      "explanation": "先验证事件能否追加。校验失败时，写入还没有开始。"
+    },
+    "收集回调名单": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "write",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 489,
+      "symbol": "callbacks",
+      "explanation": "收集这一刻的回调名单，暂不执行。"
+    },
+    "写入内存日志": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 490,
+      "symbol": "log.push",
+      "explanation": "先把事件放进内存日志。"
+    },
+    "追加事件数据": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 491,
+      "symbol": "data.append",
+      "explanation": "接着追加事件数据。这行抛错时内存已经发生了变化。"
+    },
+    "通知观察者": {
+      "sender": 0,
+      "receiver": 3,
+      "kind": "call",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 493,
+      "symbol": "invokeContainedSessionObservers",
+      "explanation": "两次追加之后才通知观察者，回调可以读到新增事件。"
+    },
+    "清除追加标记": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "write",
+      "file": "packages/core/session-store/src/index.ts",
+      "line": 497,
+      "symbol": "appending = false",
+      "explanation": "进入 finally 清理追加标记，包括数据追加抛错的情况。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "正常提交",
+      "input": "校验通过，两次追加成功且有监听器",
+      "result": "通知时可读到新事件",
+      "steps": [
+        "验证可否追加",
+        "收集回调名单",
+        "写入内存日志",
+        "追加事件数据",
+        "通知观察者",
+        "清除追加标记"
+      ]
+    },
+    {
+      "name": "数据追加抛错",
+      "input": "内存已写入，随后追加抛错",
+      "result": "跳过通知，执行清理，不能认定内存已回滚",
+      "steps": [
+        "验证可否追加",
+        "收集回调名单",
+        "写入内存日志",
+        "追加事件数据",
+        "清除追加标记"
+      ]
+    },
+    {
+      "name": "校验失败",
+      "input": "新事件未通过校验",
+      "result": "尚未写入，也没有发出本次通知",
+      "steps": [
+        "验证可否追加"
+      ]
+    }
+  ]
+}

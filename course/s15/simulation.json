@@ -1,0 +1,154 @@
+{
+  "title": "取消信号发出，为什么函数还没有返回？",
+  "overview": {
+    "title": "期限到了，谁能停下工具？",
+    "labels": [
+      "下游收到局部信号",
+      "等待正常返回",
+      "期限已触发",
+      "改报超时",
+      "期限未到",
+      "保留结果"
+    ]
+  },
+  "actors": [
+    {
+      "name": "超时策略",
+      "symbol": "timeout-policy"
+    },
+    {
+      "name": "期限信号",
+      "symbol": "deadline"
+    },
+    {
+      "name": "执行上下文",
+      "symbol": "exec"
+    },
+    {
+      "name": "下游",
+      "symbol": "next"
+    }
+  ],
+  "operations": {
+    "检查有无期限": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "check",
+      "file": "packages/guard/timeout-policy/src/index.ts",
+      "line": 57,
+      "symbol": "timeoutMs",
+      "explanation": "先读工具定义。只有声明了时间预算才安装本层期限。"
+    },
+    "建立局部期限": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/guard/timeout-policy/src/index.ts",
+      "line": 61,
+      "symbol": "deadline",
+      "explanation": "以原始信号和时间预算创建局部信号。"
+    },
+    "换入局部信号": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/guard/timeout-policy/src/index.ts",
+      "line": 66,
+      "symbol": "exec.signal",
+      "explanation": "保存原信号后，将下游看到的信号换成局部信号。"
+    },
+    "等待下游": {
+      "sender": 0,
+      "receiver": 3,
+      "kind": "call",
+      "file": "packages/guard/timeout-policy/src/index.ts",
+      "line": 68,
+      "symbol": "await next()",
+      "explanation": "等待下游。信号可以被观察到，却不能强制任意操作立即结束。"
+    },
+    "检查超时来源": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/guard/timeout-policy/src/index.ts",
+      "line": 73,
+      "symbol": "timeoutOf",
+      "explanation": "在下游正常返回的这条路径上，检查本层期限是否已经触发。"
+    },
+    "改报工具超时": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/guard/timeout-policy/src/index.ts",
+      "line": 74,
+      "symbol": "toolTimeoutResult",
+      "explanation": "选择超时结果。真正离开函数前还会执行 finally。"
+    },
+    "恢复原信号": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/guard/timeout-policy/src/index.ts",
+      "line": 78,
+      "symbol": "upstream",
+      "explanation": "把执行上下文的信号恢复为原始对象。"
+    },
+    "沿用原信号执行": {
+      "sender": 0,
+      "receiver": 3,
+      "kind": "call",
+      "file": "packages/guard/timeout-policy/src/index.ts",
+      "line": 59,
+      "symbol": "next()",
+      "explanation": "未声明预算，原样交给下一层。上游取消仍有效。"
+    },
+    "保留下游结果": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/guard/timeout-policy/src/index.ts",
+      "line": 76,
+      "symbol": "result",
+      "explanation": "本层没有触发超时，保留下游的原始结果。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "期限已过",
+      "input": "期限 2 秒，下游第 5 秒才正常返回",
+      "result": "第 2 秒发信号，等下游返回后才改报超时",
+      "steps": [
+        "检查有无期限",
+        "建立局部期限",
+        "换入局部信号",
+        "等待下游",
+        "检查超时来源",
+        "改报工具超时",
+        "恢复原信号"
+      ]
+    },
+    {
+      "name": "期限内返回",
+      "input": "期限 2 秒，下游第 1 秒正常返回",
+      "result": "沿用结果，退出时恢复原信号",
+      "steps": [
+        "检查有无期限",
+        "建立局部期限",
+        "换入局部信号",
+        "等待下游",
+        "检查超时来源",
+        "保留下游结果",
+        "恢复原信号"
+      ]
+    },
+    {
+      "name": "没有预算",
+      "input": "工具没有声明时间限制",
+      "result": "本层不另设计时，原来的取消机制仍然有效",
+      "steps": [
+        "检查有无期限",
+        "沿用原信号执行"
+      ]
+    }
+  ]
+}

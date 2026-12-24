@@ -1,0 +1,74 @@
+[
+  {
+    "path": "packages/core/tools/src/pipeline.ts",
+    "start": 198,
+    "end": 202,
+    "focus": 200,
+    "h": "留下拒绝的具体原因",
+    "desc": "可选的 reject 函数若返回一个原因，框架把它记到 refusal。查找过程中抛出的异常也会在这里被接住。只凭一个失败状态，无法区分权限规则、查找异常等原因。",
+    "code": [
+      "      visible = this.lookup(call, () => this.source.get(name, agent, exec.toolStep))",
+      "      const rejection = this.lookup(call, () => this.source.reject?.(exec))",
+      "      if (rejection !== undefined) refusal = { error: rejection }",
+      "    } catch (error: unknown) {",
+      "      refusal = { error }"
+    ],
+    "notes": {
+      "200": [
+        "!== undefined",
+        "严格检查是否真的返回了一个值。只要不是 undefined 就记下原因，空字符串也不会被当成缺席。"
+      ],
+      "201": [
+        "error: unknown",
+        "catch 接住抛出的值。冒号后的 unknown 只约束写代码时能怎样使用它，运行时不会自动把它变成某种错误。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/tools/src/pipeline.ts",
+    "start": 265,
+    "end": 268,
+    "focus": 267,
+    "h": "在执行前结束准备",
+    "desc": "在没有取消的情况下，toolErrorResult 把原因变成调用结果，final-result 交给外层结算。如果调用已经取消，这里走的是执行前取消的分支。两种情况都无需进入工具体。",
+    "code": [
+      "    if (refusal !== undefined) {",
+      "      const result = signal.aborted ? toolAbortedBeforeDispatchResult() : toolErrorResult(refusal.error)",
+      "      return { kind: 'final-result', exec: execution, result }",
+      "    }"
+    ],
+    "notes": {
+      "266": [
+        "signal.aborted",
+        "先问调用是否已经取消。问号后是取消时的结果，冒号后才是普通拒绝时的结果，只执行选中的那一边。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/tools/src/batch.ts",
+    "start": 256,
+    "end": 262,
+    "focus": 258,
+    "h": "让错误进入会话",
+    "desc": "本例开启批次日志。结果消息里保留 callId、content 和 isError，模型能把拒绝和原请求对上。错误状态说明调用未顺利完成，单独看它无法确定失败发生在哪一层。",
+    "code": [
+      "      agent!.session.append('tool/result', {",
+      "        turn, step,",
+      "        message: createToolResultMessage({ callId: block.id, content: result.content, isError: result.isError }),",
+      "        ...result.error?.info ? { error: result.error.info } : {},",
+      "        ...result.meta !== undefined ? { meta: result.meta } : {},",
+      "      }, {",
+      "        surfaceOp: 'append',"
+    ],
+    "notes": {
+      "256": [
+        "agent!",
+        "这里的感叹号在名字后面，表示告诉类型检查器“这里有智能体”。运行时不会替你创建对象或检查它是否存在。"
+      ],
+      "258": [
+        "callId: block.id",
+        "把这条指令的编号复制到结果里。内容和失败标记另放两个字段，读者可以分别追问“谁失败了”和“为什么失败”。"
+      ]
+    }
+  }
+]

@@ -10,7 +10,8 @@ import vm from 'node:vm';
 const root=new URL('../frontend/learn/',import.meta.url);
 const read=file=>readFileSync(new URL(file,root),'utf8');
 const page=read('index.html');
-const source=[...page.matchAll(/<script src="([^"]+)"/g)].map(m=>read(m[1])).join('\n');
+import {assemble} from '../frontend/learn/assemble.mjs';
+const source=assemble(page).join('\n');
 const {home,path,lesson,steps,traces,topics,lessons,sidebar,id,traceView}=vm.runInNewContext(source+'\n;({home,path,lesson,steps,traces,topics,lessons,sidebar,id,traceView})');
 const banned=/岗位|深圳|搜索|求职|招聘|广州|实战|#practice|jobs\.web/;
 test('Home, directory, and lessons are separate theory views',()=>{
@@ -29,7 +30,7 @@ test('Every topic opens from the path and sidebar, with adjacent lessons only',(
     const ref='href="#read/'+id(n)+'"';
     assert.ok(path().includes(ref+'><small>'));
     assert.ok(sidebar(n).includes(ref+' aria-current="page"'));
-    const body=lesson(n),nav=body.split('class="pager"')[1].split('</div>')[0];
+    const body=lesson(n,true),nav=body.split('class="pager"')[1].split('</div>')[0];
     assert.equal(nav.includes('上一篇'),n>1);
     assert.equal(nav.includes('下一篇'),n<20);
     assert.ok(body.indexOf('<svg')>0&&body.indexOf('<svg')<body.indexOf('<figure'));
@@ -41,7 +42,7 @@ test('Every topic opens from the path and sidebar, with adjacent lessons only',(
 });
 test('Every arrow points to a nonempty source line and both endpoints exist',()=>{
   let count=0;
-  traces.forEach(([,names,rows,branches],j)=>{
+  traces.forEach(({scenarios:branches},j)=>{
     const used=new Set();
     const pictures=new Set();
     Object.keys(branches).forEach((key,v)=>{
@@ -58,10 +59,13 @@ test('Every arrow points to a nonempty source line and both endpoints exist',()=
     assert.equal(pictures.size,Object.keys(branches).length);
     assert.equal(used.size,lessons[j].parts.length,'source coverage in '+id(j+1));
   });
-  assert.equal(count,58);
+  assert.equal(count,60);
 });
 test('Control paths change the actual calls and returns',()=>{
   const lines=(n,v)=>Array.from(steps(n,v),s=>s.line);
+  assert.deepEqual(lines(1,5),[335,338]);
+  assert.equal(lines(1,0).filter(line=>line===710).length,2);
+  assert.equal(lines(1,4).filter(line=>line===710).length,1);
   assert.ok(lines(2,0).includes(394));assert.ok(!lines(2,1).includes(394));
   assert.ok(lines(2,1).includes(267));assert.ok(lines(10,1).includes(578));
   assert.ok(!lines(10,2).includes(590));assert.ok(lines(10,2).includes(592));
@@ -92,14 +96,14 @@ test('A design question, examples and trade-offs precede the TS reader in every 
   const guide=vm.runInNewContext(source+'\n;teaching');
   assert.equal(guide.length,lessons.length);
   for(const [i,g] of guide.entries()){
-    const body=lesson(i+1);
+    const body=lesson(i+1,true);
     let last=0;
-    for(const item of [g.question,g.hook,'class="trace"',g.title,g.risk,g.choice,'class="basics"','class="translation"','class="excerpt"']){
+    for(const item of [g.question,g.hook,'<svg',g.title,g.risk,g.choice,'class="trace"','class="basics"','class="translation"','class="excerpt"']){
       const at=body.indexOf(item);
       assert.ok(at>last,id(i+1)+' '+item);last=at;
     }
-    assert.equal(g.examples.length,Object.keys(traces[i][3]).length);
-    assert.equal(g.labels.length,traces[i][2].length);
+    assert.equal(g.examples.length,traces[i].scenarios.length);
+
     for(const [j,[input,effect]] of g.examples.entries()){
       const diagram=traceView(i+1,j);
       assert.ok(input&&effect&&diagram.includes(input)&&diagram.includes(effect));
@@ -112,7 +116,7 @@ test('Quoted expressions occur verbatim on the annotated line of every excerpt',
   for(const [i,g] of guide.entries()){
     const parts=lessons[i].parts;
     const covered=new Set();
-    for(const [line,[token,meaning]] of Object.entries(g.gloss)){
+    for(const [line,[token,meaning]] of parts.flatMap(p=>Object.entries(p.notes))){
       const matches=parts.filter(p=>line>=p.start&&line<=p.end);
       assert.equal(matches.length,1);
       const p=matches[0];covered.add(p);
@@ -125,9 +129,51 @@ test('Quoted expressions occur verbatim on the annotated line of every excerpt',
 test('Chinese and source labels describe the same steps and edges across all branches',()=>{
   const get=vm.runInNewContext(source+'\n; (n,v,s)=>{useSymbols=s;return sequence(n,v,0)}');
   const wires=s=>s.match(/<path class="wire[^>]+>/g);
-  for(let n=1;n<=20;n++)for(const v of Object.keys(traces[n-1][3]).keys()){
+  for(let n=1;n<=20;n++)for(const v of traces[n-1].scenarios.keys()){
     const prose=get(n,v,false),names=get(n,v,true);
     assert.notEqual(prose,names);assert.deepEqual(wires(prose),wires(names));
     assert.deepEqual(prose.match(/>L\d+</g),names.match(/>L\d+</g));
+  }
+});
+
+test('Each chapter supports four separate activities, including a new counterfactual',()=>{
+  for(let n=1;n<=20;n++){
+    const [learn,simulate,src,explore]=['learn','simulate','source','explore'].map(mode=>lesson(n,false,mode));
+    for(const body of [learn,simulate,src,explore]){
+      for(const title of ['学习','模拟','源码分析','深入探索'])assert.ok(body.includes('>'+title+'</a>'));
+    }
+    assert.ok(!learn.includes('<figure')&&!learn.includes('class="trace"')&&learn.includes('<svg'));
+    assert.ok(simulate.includes('class="trace"')&&src.includes('<figure')&&!src.includes('class="trace"'));
+    assert.ok(explore.includes('查看推导')&&explore.includes('data-answer'));
+  }
+});
+test('Fixed flow wins for a known field. A loop can follow references but needs a bound',()=>{
+  const run=vm.runInNewContext(source+'\n;loopLab.run');
+  assert.ok(run(0,0).done);
+  assert.equal(run(1,1).events.at(-1).requests,0);
+  assert.equal(run(1,2).events.at(-1).requests,2);
+  assert.equal(run(2,0).done,false);
+  assert.equal(run(2,1).done,false);
+  const extended=run(2,1,2,true);
+  assert.equal(extended.events.at(-1).text,'超时为 45 秒');
+  assert.equal(extended.events.at(-1).requests,0);
+  assert.equal(run(2,2,1).done,false);
+  assert.equal(run(2,2,2).events.at(-1).text,'超时为 45 秒');
+  for(const limit of [1,2,3]){
+    const result=run(3,2,limit);assert.ok(!result.done);
+    assert.equal(result.events.at(-1).reads,limit);
+  }
+});
+test('Web reader fetches only the requested lesson, caches it and matches the export',async()=>{
+  const seen=[];
+  const browser=[...page.matchAll(/<script src="([^"]+)"/g)].map(m=>read(m[1])).join('\n');
+  const get=vm.runInNewContext(browser+'\n;async n=>{await loadChapter(n);return lesson(n)}',{
+    location:{protocol:'http:'},fetch:async path=>{seen.push(path);return {ok:true,text:()=>read(path)}}
+  });
+  assert.equal(seen.length,0);
+  for(let n=1;n<=20;n++){
+    assert.equal(await get(n),lesson(n));
+    assert.equal(await get(n),lesson(n));
+    assert.equal(seen.length,n*3);
   }
 });

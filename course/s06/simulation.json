@@ -1,0 +1,143 @@
+{
+  "title": "计划模式在哪个边界生效？",
+  "overview": {
+    "title": "切换模式什么时候生效？",
+    "labels": [
+      "用户选择",
+      "等待步骤决定",
+      "步骤获准",
+      "按差异记录",
+      "步骤被拒",
+      "保留待处理选择"
+    ]
+  },
+  "actors": [
+    {
+      "name": "步骤检查",
+      "symbol": "next"
+    },
+    {
+      "name": "模式插件",
+      "symbol": "onBoundary"
+    },
+    {
+      "name": "意图表",
+      "symbol": "pendingIntents"
+    },
+    {
+      "name": "会话",
+      "symbol": "session"
+    }
+  ],
+  "operations": {
+    "等待步骤检查": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "call",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 240,
+      "symbol": "next()",
+      "explanation": "模式插件先等待其他步骤检查。"
+    },
+    "收到步骤决定": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 241,
+      "symbol": "decision",
+      "explanation": "拒绝或取消时直接返回，暂不消费切换意图。"
+    },
+    "读取待生效选择": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 506,
+      "symbol": "get(session)",
+      "explanation": "获准后，按当前会话取出尚未应用的意图。"
+    },
+    "比较原模式": {
+      "sender": 1,
+      "receiver": 3,
+      "kind": "check",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 509,
+      "symbol": "loggedActive",
+      "explanation": "把目标状态与会话中已经记下的状态比较。"
+    },
+    "记录新模式": {
+      "sender": 1,
+      "receiver": 3,
+      "kind": "write",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 513,
+      "symbol": "plan/mode",
+      "explanation": "仅在状态变化时写事件。写入失败会保留意图。"
+    },
+    "清除已处理选择": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 516,
+      "symbol": "delete(session)",
+      "explanation": "事件追加成功后再删除意图。"
+    },
+    "追加说明消息": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "write",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 252,
+      "symbol": "messages",
+      "explanation": "仅当存在说明消息时，才把它附到本次步骤的消息中。"
+    },
+    "清除重复选择": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/plan/plan-mode/src/index.ts",
+      "line": 510,
+      "symbol": "delete(session)",
+      "explanation": "目标与已记录状态相同，只清除重复意图。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "切换并说明",
+      "input": "原来关闭，选择开启并要求说明",
+      "result": "记一次变更，给本步追加一条说明",
+      "steps": [
+        "等待步骤检查",
+        "收到步骤决定",
+        "读取待生效选择",
+        "比较原模式",
+        "记录新模式",
+        "清除已处理选择",
+        "追加说明消息"
+      ]
+    },
+    {
+      "name": "状态相同",
+      "input": "已经开启，再次选择开启",
+      "result": "只清掉重复选择，不写新事件",
+      "steps": [
+        "等待步骤检查",
+        "收到步骤决定",
+        "读取待生效选择",
+        "比较原模式",
+        "清除重复选择"
+      ]
+    },
+    {
+      "name": "步骤拒绝",
+      "input": "本步被拒绝",
+      "result": "原决定直接返回，这里没有消费切换请求",
+      "steps": [
+        "等待步骤检查",
+        "收到步骤决定"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "path": "packages/boot/plugin-manager/src/operations.ts",
+    "start": 106,
+    "end": 112,
+    "focus": 109,
+    "h": "从新增依赖中查声明",
+    "desc": "只检查新增依赖的元数据。未声明 dsh.bundle 的包可以作为普通依赖安装，插件管理器会提示并跳过把它当作配置层。",
+    "code": [
+      "  for (const name of dependencies) {",
+      "    if (beforeDeps.has(name)) continue",
+      "    const metadata = bundleManifest(name, dir, anchor)",
+      "    if (metadata?.dsh?.bundle === undefined) {",
+      "      options.onOutput?.(`dsh: warning: ${name} declares no dsh.bundle — installed as a plain dependency, not a profile layer\\n`, 'stderr')",
+      "      continue",
+      "    }"
+    ],
+    "notes": {
+      "109": [
+        "metadata?.dsh?.bundle",
+        "沿两层可选字段查找。中途缺少对象就得到 undefined，随后 continue 跳过当前依赖，循环还会看下一个包。"
+      ]
+    }
+  },
+  {
+    "path": "packages/boot/plugin-manager/src/operations.ts",
+    "start": 113,
+    "end": 122,
+    "focus": 120,
+    "h": "通过检查后再加入候选",
+    "desc": "框架检查当前平台是否受支持，并读取补丁文件。未通过的平台会进入不支持列表。已经在候选列表里的名字无需重复添加。",
+    "code": [
+      "    try { assertBundlePlatform(metadata.dsh.bundle.platforms, process.platform) } catch (error) {",
+      "      if (!(error instanceof UnsupportedBundlePlatformError)) throw error",
+      "      unsupported.push(`${name}: ${error.message}`)",
+      "      continue",
+      "    }",
+      "    for (const file of bundlePatchPaths(resolveBundleDir('dsh', name, anchor, dir), metadata.dsh.bundle)) loadOverlayPatches('dsh', file)",
+      "    if (!bundles.includes(name)) {",
+      "      bundles.push(name)",
+      "    }",
+      "  }"
+    ],
+    "notes": {
+      "114": [
+        "instanceof",
+        "判断错误是否属于指定的异常类型。前面的感叹号把条件反过来，不属于平台不支持的异常就重新抛出。"
+      ]
+    }
+  },
+  {
+    "path": "packages/boot/plugin-manager/src/operations.ts",
+    "start": 123,
+    "end": 127,
+    "focus": 126,
+    "h": "判断是否真的要落盘",
+    "desc": "有不支持项时先返回。配置没有变化就省去写入。需要更新时，先把新的列表放进 profile，再调用 saveManifest。整个过程解决的是配置清单问题。",
+    "code": [
+      "  if (unsupported.length > 0) return unsupported",
+      "  if (JSON.stringify(previous) === JSON.stringify(bundles)) return []",
+      "  after.dsh = { ...after.dsh, profile: { ...after.dsh?.profile, bundles } }",
+      "  await saveManifest(dir, after)",
+      "  return []"
+    ],
+    "notes": {
+      "125": [
+        "...after.dsh",
+        "先保留已有设置，再在新建的 profile 对象中替换名单。后写的同名字段覆盖前面的值，直到下一行保存才涉及写文件。"
+      ]
+    }
+  }
+]

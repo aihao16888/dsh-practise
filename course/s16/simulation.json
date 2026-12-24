@@ -1,0 +1,125 @@
+{
+  "title": "任务登记时保存的是会话还是创建参数？",
+  "overview": {
+    "title": "预约记录指向哪里？",
+    "labels": [
+      "提交时间和内容",
+      "选择目的地",
+      "沿用会话",
+      "记下目标编号",
+      "独立会话",
+      "准备创建参数"
+    ]
+  },
+  "actors": [
+    {
+      "name": "定时工具",
+      "symbol": "tool-schedule"
+    },
+    {
+      "name": "目标解析",
+      "symbol": "targetFor"
+    },
+    {
+      "name": "调度服务",
+      "symbol": "schedule"
+    }
+  ],
+  "operations": {
+    "选择交付目标": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/schedule/tool-schedule/src/index.ts",
+      "line": 391,
+      "symbol": "targetFor",
+      "explanation": "在调用调度服务前，先求出目标字段。"
+    },
+    "取原会话编号": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/schedule/tool-schedule/src/index.ts",
+      "line": 337,
+      "symbol": "sessionId",
+      "explanation": "复用分支只返回当前会话的编号。"
+    },
+    "取当前工作目录": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "write",
+      "file": "packages/schedule/tool-schedule/src/index.ts",
+      "line": 338,
+      "symbol": "cwd",
+      "explanation": "新建分支收集当前工作目录和可用的预设。"
+    },
+    "组装创建参数": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/schedule/tool-schedule/src/index.ts",
+      "line": 342,
+      "symbol": "create",
+      "explanation": "构造创建参数，不能由此推断旧消息也被复制。"
+    },
+    "登记时间和内容": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/schedule/tool-schedule/src/index.ts",
+      "line": 389,
+      "symbol": "schedule.create",
+      "explanation": "将目标、提示与时间规则提交给调度服务。这一步完成的是登记。"
+    },
+    "请求预约列表": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/schedule/tool-schedule/src/index.ts",
+      "line": 413,
+      "symbol": "schedule.list",
+      "explanation": "列表操作是独立入口，可以按激活状态和页码筛选。"
+    },
+    "返回当前页": {
+      "sender": 2,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/schedule/tool-schedule/src/index.ts",
+      "line": 417,
+      "symbol": "page.items",
+      "explanation": "返回的是任务清单，清单本身无法证明某一次已执行。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "复用会话",
+      "input": "要求沿用当前会话",
+      "result": "目标保存这个会话的编号",
+      "steps": [
+        "选择交付目标",
+        "取原会话编号",
+        "登记时间和内容"
+      ]
+    },
+    {
+      "name": "新建会话",
+      "input": "要求新建会话，已有工作目录",
+      "result": "目标包含创建参数，不能推定旧消息也被复制",
+      "steps": [
+        "选择交付目标",
+        "取当前工作目录",
+        "组装创建参数",
+        "登记时间和内容"
+      ]
+    },
+    {
+      "name": "读取列表",
+      "input": "请求查看已登记的预约",
+      "result": "得到列表，本次没有发起预约中的工作",
+      "steps": [
+        "请求预约列表",
+        "返回当前页"
+      ]
+    }
+  ]
+}

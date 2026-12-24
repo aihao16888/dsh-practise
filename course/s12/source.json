@@ -1,0 +1,76 @@
+[
+  {
+    "path": "packages/compaction/compaction-basic/src/summarizer.ts",
+    "start": 122,
+    "end": 128,
+    "focus": 126,
+    "h": "把原材料和任务说明放在一起",
+    "desc": "复制输入消息后，再附上一条要求生成交接摘要的用户消息。压缩本身也有模型调用和开销，和简单删掉最旧几行的效果不同。",
+    "code": [
+      "  const messages: RequestMessage[] = [",
+      "    ...input.messages,",
+      "    deepFreeze({",
+      "      role: 'user',",
+      "      content: [{ type: 'text', text: COMPACTION_INSTRUCTION }],",
+      "    }),",
+      "  ]"
+    ],
+    "notes": {
+      "123": [
+        "...input.messages",
+        "把原消息逐条铺入新列表，后面再放一条摘要指令。如果去掉三个点，整份列表就会被当成单个元素。"
+      ]
+    }
+  },
+  {
+    "path": "packages/compaction/compaction-basic/src/summarizer.ts",
+    "start": 140,
+    "end": 148,
+    "focus": 146,
+    "h": "先看结束状态，再看内容",
+    "desc": "流式结果逐块交给组装器。结束原因异常就抛错，即便正常结束，若所有文字去掉空白后都为空，仍然不接受结果。",
+    "code": [
+      "  for await (const chunk of ctx.llm.stream(options)) assembler.push(chunk)",
+      "  const error = finishError(assembler.finish)",
+      "  if (error !== undefined) throw error",
+      "",
+      "  const rawOutput = assembler.blocks()",
+      "  const summary = summaryText(rawOutput)",
+      "  if (!summary.some(block => block.text.trim().length > 0)) {",
+      "    throw new Error('summarization produced no text summary content')",
+      "  }"
+    ],
+    "notes": {
+      "140": [
+        "for await",
+        "异步地逐块等待。每来一块就交给组装器，流结束后才移到下一行检查结束状态。拿到第一块还不代表完成。"
+      ],
+      "146": [
+        "!summary.some",
+        "some 只要找到一段去空白后仍有字的内容就为真。前置感叹号反过来，只有一段都找不到时才进入报错分支。"
+      ]
+    }
+  },
+  {
+    "path": "packages/compaction/compaction-basic/src/summarizer.ts",
+    "start": 165,
+    "end": 170,
+    "focus": 168,
+    "h": "给将来的读者标明摘要范围",
+    "desc": "包装函数把说明、开始标记、摘要正文和结束标记排在一起。下一步读者可以识别这是旧内容的压缩表示。这里看不到替换操作是否已写入会话。",
+    "code": [
+      "export function frameSummary(summary: readonly ContentBlock[]): ContentBlock[] {",
+      "  return [",
+      "    { type: 'text', text: `${CHECKPOINT_PREAMBLE}\\n\\n${SUMMARY_OPEN_TAG}` },",
+      "    ...summary,",
+      "    { type: 'text', text: SUMMARY_CLOSE_TAG },",
+      "  ]"
+    ],
+    "notes": {
+      "168": [
+        "...summary",
+        "把每个摘要块放在开始标记和结束标记之间。返回的是一组内容块，这里没有调用替换会话历史的操作。"
+      ]
+    }
+  }
+]

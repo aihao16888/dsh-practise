@@ -1,0 +1,159 @@
+{
+  "title": "候选调用为什么不能同时启动？",
+  "overview": {
+    "title": "哪些调用可以重叠？",
+    "labels": [
+      "按原顺序取队首",
+      "检查下一项",
+      "允许且有空位",
+      "可以重叠",
+      "遇到独占",
+      "留给下一组"
+    ]
+  },
+  "actors": [
+    {
+      "name": "调度器",
+      "symbol": "batch"
+    },
+    {
+      "name": "执行策略",
+      "symbol": "pipeline"
+    },
+    {
+      "name": "工具定义",
+      "symbol": "tool"
+    },
+    {
+      "name": "并发组",
+      "symbol": "runGroup"
+    }
+  ],
+  "operations": {
+    "判断首项": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 80,
+      "symbol": "executionMode",
+      "explanation": "读取首个调用的执行方式。"
+    },
+    "询问本次是否安全": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "check",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 174,
+      "symbol": "isConcurrencySafe",
+      "explanation": "以本次参数询问工具能否并行，必须明确返回 true。"
+    },
+    "允许并发": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 175,
+      "symbol": "parallel",
+      "explanation": "允许并行时，把余下项目列为候选。候选数量可以超过同时执行的上限。"
+    },
+    "交给组内调度": {
+      "sender": 0,
+      "receiver": 3,
+      "kind": "call",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 82,
+      "symbol": "runGroup",
+      "explanation": "把候选和并发上限交给组内调度。"
+    },
+    "复核下一项": {
+      "sender": 3,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 192,
+      "symbol": "executionMode",
+      "explanation": "启动后续候选前再核实模式。遇到独占项，就在这里结束本组。"
+    },
+    "启动一项": {
+      "sender": 3,
+      "receiver": 3,
+      "kind": "call",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 193,
+      "symbol": "startCall",
+      "explanation": "在容量允许时启动下一个调用。"
+    },
+    "按独占处理": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 173,
+      "symbol": "exclusive",
+      "explanation": "缺少安全判断时，默认采用独占模式。"
+    },
+    "只取队首一项": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "write",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 81,
+      "symbol": "[first]",
+      "explanation": "独占组只有首项，其他调用留给下一轮。"
+    },
+    "按实际数量前移": {
+      "sender": 3,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 85,
+      "symbol": "consumed",
+      "explanation": "根据实际消费数量移动游标，尚未启动的独占项留在队首。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "允许重叠",
+      "input": "前两项明确允许并行，容量为二",
+      "result": "两项可重叠，不保证同一时刻开始",
+      "steps": [
+        "判断首项",
+        "询问本次是否安全",
+        "允许并发",
+        "交给组内调度",
+        "启动一项",
+        "复核下一项",
+        "启动一项",
+        "按实际数量前移"
+      ]
+    },
+    {
+      "name": "遇到独占项",
+      "input": "第一项可并行，第二项必须独占",
+      "result": "第一组到此结束，后面的读取不能越过第二项",
+      "steps": [
+        "判断首项",
+        "询问本次是否安全",
+        "允许并发",
+        "交给组内调度",
+        "启动一项",
+        "复核下一项",
+        "按实际数量前移"
+      ]
+    },
+    {
+      "name": "未声明安全性",
+      "input": "首项没有提供并发判断方法",
+      "result": "保守地单独运行首项",
+      "steps": [
+        "判断首项",
+        "询问本次是否安全",
+        "按独占处理",
+        "只取队首一项",
+        "交给组内调度",
+        "按实际数量前移"
+      ]
+    }
+  ]
+}

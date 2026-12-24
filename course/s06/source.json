@@ -1,0 +1,74 @@
+[
+  {
+    "path": "packages/plan/plan-mode/src/index.ts",
+    "start": 240,
+    "end": 246,
+    "focus": 241,
+    "h": "先取得原来的步骤决定",
+    "desc": "next 让其他步骤检查先工作。返回拒绝或者已经取消时，当前处理直接返回。只有获准后，才会调用 onBoundary 读取这次会话待处理的选择。",
+    "code": [
+      "      const decision = await next()",
+      "      if (decision.kind === 'reject' || signal.aborted) return decision",
+      "      let narration: UserMessage | undefined",
+      "      try {",
+      "        narration = this.onBoundary(agent.session)",
+      "      } catch (error) {",
+      "        ctx.logger.warn('dsh-plan-mode: failed to append selected plan mode at step start: %o', error)"
+    ],
+    "notes": {
+      "241": [
+        "||",
+        "两个条件满足任意一个就返回原决定。第一项已被拒绝时，连第二项是否取消都不用再读。"
+      ]
+    }
+  },
+  {
+    "path": "packages/plan/plan-mode/src/index.ts",
+    "start": 505,
+    "end": 517,
+    "focus": 513,
+    "h": "比对待生效与已记录状态",
+    "desc": "如果目标状态和当前状态相同，删除待办意图就够了。若状态不同，先写入 plan/mode 事件，写入成功后再清掉意图。这一顺序为写入失败后的重试保留了机会。",
+    "code": [
+      "  private onBoundary(session: Session): UserMessage | undefined {",
+      "    const pending = this.pendingIntents.get(session)",
+      "    if (pending === undefined) return",
+      "    const target = pending.active",
+      "    if (target === this.loggedActive(session)) {",
+      "      this.pendingIntents.delete(session)",
+      "      return",
+      "    }",
+      "    session.append('plan/mode', { active: target })",
+      "    // Delete only after append succeeds so a later accepted in-turn pre-step",
+      "    // can retry a failed durable write.",
+      "    this.pendingIntents.delete(session)",
+      "    if (pending.narrate) return this.narration(target)"
+    ],
+    "notes": {
+      "505": [
+        "UserMessage | undefined",
+        "这个函数可能给出一条说明，也可能什么都不给。第 511 行单独写 return 时，调用者拿到的就是 undefined。"
+      ]
+    }
+  },
+  {
+    "path": "packages/plan/plan-mode/src/index.ts",
+    "start": 249,
+    "end": 252,
+    "focus": 252,
+    "h": "决定是否告诉模型",
+    "desc": "状态更新和给模型增加文字说明是两个动作。没有 narration 时沿用原决定。有说明时，才把它追加到这一步的消息列表。",
+    "code": [
+      "      this.offerExit(agent)",
+      "      return narration === undefined",
+      "        ? decision",
+      "        : { ...decision, messages: [...decision.messages, narration] }"
+    ],
+    "notes": {
+      "252": [
+        "...decision.messages",
+        "三个点把旧消息逐个放入新数组，最后再加一条说明。外面的对象也先复制原决定，再用这个新列表覆盖消息字段。"
+      ]
+    }
+  }
+]

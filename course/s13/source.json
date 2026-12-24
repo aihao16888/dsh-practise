@@ -1,0 +1,75 @@
+[
+  {
+    "path": "packages/core/tools/src/pipeline.ts",
+    "start": 170,
+    "end": 178,
+    "focus": 174,
+    "h": "单次判断看参数",
+    "desc": "一个工具可以根据具体输入决定这次调用能否并行。没有提供判断函数、函数抛错或没有严格返回 true 时，框架都采取保守的独占方式。",
+    "code": [
+      "  executionMode(exec: ToolExecutionInput): ToolExecutionMode {",
+      "    try {",
+      "      const tool = this.resolveExecution(exec)",
+      "      if (!tool?.isConcurrencySafe) return { kind: 'exclusive' }",
+      "      const concurrencySafe: unknown = tool.isConcurrencySafe(exec.arguments)",
+      "      return concurrencySafe === true ? { kind: 'parallel' } : { kind: 'exclusive' }",
+      "    } catch {",
+      "      // Preparation repeats the lookup and settles the call with its failure.",
+      "      return { kind: 'exclusive' }"
+    ],
+    "notes": {
+      "175": [
+        "concurrencySafe === true",
+        "必须返回布尔值 true 才能走并行分支。数字 1、文字“true”和缺少判断都不算承诺，判断抛错也会回到独占。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/tools/src/batch.ts",
+    "start": 79,
+    "end": 85,
+    "focus": 81,
+    "h": "首项决定候选范围",
+    "desc": "如果第一项独占，候选只有这一项。可以并行时，先把余下列表作为候选交给 runGroup。并行上限限制同一时刻能启动多少项，候选数量并不等于实际同时运行数量。",
+    "code": [
+      "      const first = planned[next]!",
+      "      const mode = pipeline.executionMode(first.exec).kind",
+      "      const group = mode === 'parallel' ? planned.slice(next) : [first]",
+      "      const outcome = await runGroup(",
+      "        pipeline, settlement, maxParallelToolCalls ?? DEFAULT_MAX_PARALLEL_TOOL_CALLS, group, mode, signal,",
+      "      )",
+      "      next += outcome.consumed"
+    ],
+    "notes": {
+      "81": [
+        "planned.slice(next)",
+        "从当前队首取出尚未处理的候选项。冒号后的 [first] 表示只含第一项的列表。两边都只是定范围，尚未启动任务。"
+      ],
+      "83": [
+        "??",
+        "只有上限为 null 或 undefined 才取默认值。这个符号本身不会把零替换为默认值，也不说明零是有效配置。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/tools/src/batch.ts",
+    "start": 190,
+    "end": 194,
+    "focus": 192,
+    "h": "启动下一项之前再检查",
+    "desc": "到后续候选真正准备启动时，框架再次判断它的模式。遇到独占项就先停住，不能让后面的并行读取绕过这次写入。下一组从尚未消费的位置继续。",
+    "code": [
+      "      const nextCall = group[nextToStart]!",
+      "      if (nextToStart > 0 && mode === 'parallel'",
+      "        && pipeline.executionMode(nextCall.exec).kind !== 'parallel') break",
+      "      await startCall(nextToStart)",
+      "      nextToStart++"
+    ],
+    "notes": {
+      "192": [
+        "break",
+        "当后续候选不再允许并发时跳出当前循环。它还没走到下一行的启动操作，外层能在下一组重新处理它。"
+      ]
+    }
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "path": "packages/guard/timeout-policy/src/index.ts",
+    "start": 57,
+    "end": 61,
+    "focus": 59,
+    "h": "先看工具定义有没有预算",
+    "desc": "没有声明 timeoutMs 时，直接交给下一层。这只表示这个插件没有另设期限，外层取消、网络库自己的超时仍可能生效。",
+    "code": [
+      "    const timeoutMs = exec.definition?.timeoutMs",
+      "    // A tool that declares no budget: no deadline, delegate unchanged.",
+      "    if (timeoutMs === undefined) return next()",
+      "",
+      "    using d = deadline(exec.signal, timeoutMs, TOOL_TIMEOUT)"
+    ],
+    "notes": {
+      "59": [
+        "=== undefined",
+        "只判断本次是否缺少预算。没提供就直接执行下一层，给出数字零和没提供并非同一条件。"
+      ]
+    }
+  },
+  {
+    "path": "packages/guard/timeout-policy/src/index.ts",
+    "start": 65,
+    "end": 68,
+    "focus": 66,
+    "h": "把带期限的信号交给工具",
+    "desc": "先保留原信号，再把带有本地期限的信号放入执行对象。await 等待下游结束，计时本身不会强行终止任意同步代码。",
+    "code": [
+      "    const upstream = exec.signal",
+      "    exec.signal = d.signal",
+      "    try {",
+      "      const result = await next()"
+    ],
+    "notes": {
+      "66": [
+        "exec.signal = d.signal",
+        "单个等号是赋值。先前保存原信号，再把局部信号放到下游会读取的同一字段。下一行的等待仍需下游结束。"
+      ],
+      "68": [
+        "await next()",
+        "调用下一层，等它交回结果才继续。第二秒期限已到，若下游第五秒才返回，接下来的判断也要等到第五秒。"
+      ]
+    }
+  },
+  {
+    "path": "packages/guard/timeout-policy/src/index.ts",
+    "start": 73,
+    "end": 79,
+    "focus": 78,
+    "h": "区分本层超时与上游取消",
+    "desc": "本层计时器触发时，把返回值转换为工具超时结果。退出时无论成功还是异常，都恢复原来的信号，避免后续监听者误把工具局部超时当成整项任务取消。",
+    "code": [
+      "      if (timeoutOf(d.signal, TOOL_TIMEOUT) !== undefined) {",
+      "        return toolTimeoutResult(timeoutMs)",
+      "      }",
+      "      return result",
+      "    } finally {",
+      "      exec.signal = upstream",
+      "    }"
+    ],
+    "notes": {
+      "77": [
+        "finally",
+        "即使前面已选好 return 的结果，也要先走清理代码再离开。这里恢复原信号，异常经过这个区域时也会执行清理。"
+      ]
+    }
+  }
+]

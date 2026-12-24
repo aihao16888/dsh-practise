@@ -1,0 +1,128 @@
+{
+  "title": "MCP 的本地名称为什么与远端调用名不同？",
+  "overview": {
+    "title": "同名工具该叫哪个名字？",
+    "labels": [
+      "远端声明工具",
+      "按来源区分",
+      "本地列出",
+      "显示来源前缀",
+      "发送到已选连接",
+      "还原远端原名"
+    ]
+  },
+  "actors": [
+    {
+      "name": "适配层",
+      "symbol": "mcp-client"
+    },
+    {
+      "name": "远端连接",
+      "symbol": "client"
+    },
+    {
+      "name": "本地命名",
+      "symbol": "publicToolName"
+    }
+  ],
+  "operations": {
+    "检查工具能力": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/mcp/mcp-client/src/tools.ts",
+      "line": 203,
+      "symbol": "getServerCapabilities",
+      "explanation": "先确认对端声明工具能力。缺少声明时使用空清单。"
+    },
+    "刷新工具列表": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/mcp/mcp-client/src/tools.ts",
+      "line": 205,
+      "symbol": "listTools",
+      "explanation": "刷新当前连接的工具清单。这次请求没有执行某个具体工具。"
+    },
+    "构造本地名称": {
+      "sender": 0,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/mcp/mcp-client/src/tools.ts",
+      "line": 208,
+      "symbol": "publicToolName",
+      "explanation": "将服务名和远端工具名交给本地命名函数。"
+    },
+    "加上服务前缀": {
+      "sender": 2,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/mcp/mcp-client/src/tools.ts",
+      "line": 156,
+      "symbol": "mcp__…__…",
+      "explanation": "普通名称拼接服务名，避免不同来源的同名工具冲突。此图假设字符合法且长度合规。"
+    },
+    "发起远端调用": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/mcp/mcp-client/src/tools.ts",
+      "line": 236,
+      "symbol": "callTool",
+      "explanation": "后续真正调用时，引入这个工具的连接已经确定。"
+    },
+    "传入原名和参数": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/mcp/mcp-client/src/tools.ts",
+      "line": 237,
+      "symbol": "tool.name · args",
+      "explanation": "这是同一请求的参数。传给服务的是原始工具名，本地前缀不随请求发送。"
+    },
+    "得到空清单": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/mcp/mcp-client/src/tools.ts",
+      "line": 204,
+      "symbol": "tools: []",
+      "explanation": "没有工具能力，跳过列表刷新。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "发现后调用",
+      "input": "甲和乙都声明 T，选中甲的工具",
+      "result": "走甲的连接，请求中的名称仍为 T",
+      "steps": [
+        "检查工具能力",
+        "刷新工具列表",
+        "构造本地名称",
+        "加上服务前缀",
+        "发起远端调用",
+        "传入原名和参数"
+      ]
+    },
+    {
+      "name": "只发现",
+      "input": "只刷新了甲的工具列表",
+      "result": "本地有了名字，尚未调用远端工具",
+      "steps": [
+        "检查工具能力",
+        "刷新工具列表",
+        "构造本地名称",
+        "加上服务前缀"
+      ]
+    },
+    {
+      "name": "未声明能力",
+      "input": "对端未声明工具能力",
+      "result": "得到空清单，跳过刷新列表的请求",
+      "steps": [
+        "检查工具能力",
+        "得到空清单"
+      ]
+    }
+  ]
+}

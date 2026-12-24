@@ -1,0 +1,76 @@
+[
+  {
+    "path": "packages/todo/tool-todo/src/index.ts",
+    "start": 125,
+    "end": 132,
+    "focus": 129,
+    "h": "先整理文字，再查重",
+    "desc": "trim 去掉首尾空白。空内容和整理后重复的内容都会触发错误。seen 使用字符串相等性，不会合并意思相近的说法。",
+    "code": [
+      "    const content = item.content.trim()",
+      "    if (content.length === 0) {",
+      "      throw new ToolArgsError([`todos[${index}].content must be a non-empty string`])",
+      "    }",
+      "    if (seen.has(content)) {",
+      "      throw new ToolArgsError([`todos[${index}].content duplicates ${JSON.stringify(content)}`])",
+      "    }",
+      "    seen.add(content)"
+    ],
+    "notes": {
+      "129": [
+        "seen.has",
+        "集合回答“这个标题以前出现过吗”。先用 trim 去掉两端空白，再用 has 查找。重复时 throw 抛错，后面的添加不会发生。"
+      ]
+    }
+  },
+  {
+    "path": "packages/todo/tool-todo/src/index.ts",
+    "start": 133,
+    "end": 139,
+    "focus": 136,
+    "h": "限制同时进行的工作",
+    "desc": "每遇到一项 in_progress，计数就加一。配置不允许并行时，第二项进行中的任务会让整份清单校验失败。这里约束的是进度标记，实际工具调度另有负责的代码。",
+    "code": [
+      "    if (item.status === 'in_progress') active++",
+      "    todos.push({ content, status: item.status as TodoItem['status'] })",
+      "  }",
+      "  if (!allowParallel && active > 1) {",
+      "    throw new ToolArgsError([`at most one task may be in_progress (got ${active})`])",
+      "  }",
+      "  return todos"
+    ],
+    "notes": {
+      "134": [
+        "as TodoItem['status']",
+        "as 告诉类型检查器按指定类型看这个值。它不会把错误的状态文字转换为合法值，也不负责执行校验。"
+      ],
+      "136": [
+        "!allowParallel",
+        "前置感叹号把真假颠倒，读成“不允许并行”。再与进行中数量大于一同时成立才报错。前面的 active++ 每次把计数加一。"
+      ]
+    }
+  },
+  {
+    "path": "packages/todo/tool-todo/src/index.ts",
+    "start": 232,
+    "end": 238,
+    "focus": 238,
+    "h": "明确把清单写给谁",
+    "desc": "调用方先完成转换，再确认当前工具有归属的智能体。没有归属就找不到会话，框架会报错。成功的清单作为 todo/write 追加到对应会话。",
+    "code": [
+      "      const todos = toTodoList(args.todos, allowParallel)",
+      "      if (!exec.agent) {",
+      "        // The list is per-agent-session state; a non-agent caller (no owning",
+      "        // session) has nowhere to write it. Reject rather than silently no-op.",
+      "        throw new ToolContextUnavailableError('todo_write requires an owning agent session')",
+      "      }",
+      "      exec.agent.session.append('todo/write', { todos })"
+    ],
+    "notes": {
+      "238": [
+        "{ todos }",
+        "同名字段的简写，等同于把整份列表放到名为 todos 的字段。前面的转换抛错或没有所属会话时，根本到不了这里。"
+      ]
+    }
+  }
+]

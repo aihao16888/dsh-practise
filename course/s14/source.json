@@ -1,0 +1,72 @@
+[
+  {
+    "path": "packages/llm/llm-retry/src/index.ts",
+    "start": 219,
+    "end": 223,
+    "focus": 221,
+    "h": "先检查普通模式的次数限制",
+    "desc": "从当前提供方和策略的历史中取出已经重试的次数。达到上限就把处理交给后续逻辑。这里的重试次数不包括最开始那次请求。",
+    "code": [
+      "    const previous = retryState[retryStateKey(provider, policyKey)]",
+      "    const previousRetry = previous?.retry ?? 0",
+      "    if (policy.mode === 'normal' && previousRetry >= policy.maxRetries) return next()",
+      "    const retry = previousRetry + 1",
+      "    const retryId = previous?.retryId ?? brandString<RetryId>(randomUUID())"
+    ],
+    "notes": {
+      "220": [
+        "previous?.retry",
+        "历史不存在时，可选读取给出 undefined。后面的双问号才补上零。第一次请求因此从“已重试零次”开始算。"
+      ]
+    }
+  },
+  {
+    "path": "packages/llm/llm-retry/src/index.ts",
+    "start": 225,
+    "end": 235,
+    "focus": 232,
+    "h": "判断服务端给出的等待时长",
+    "desc": "建议值必须是有限的正数。若在上限内，就直接采用。普通模式下建议超过上限时，会转交其他处理逻辑，不能简单理解成一律等到上限就重试。",
+    "code": [
+      "    if (failure.providerRetryAfterMs !== undefined",
+      "      && Number.isFinite(failure.providerRetryAfterMs)",
+      "      && failure.providerRetryAfterMs > 0) {",
+      "      if (failure.providerRetryAfterMs > policy.maxDelayMs) {",
+      "        if (policy.mode === 'normal') return next()",
+      "        delayMs = localDelay(policy, retry, random)",
+      "      } else {",
+      "        delayMs = failure.providerRetryAfterMs",
+      "      }",
+      "    } else {",
+      "      delayMs = localDelay(policy, retry, random)"
+    ],
+    "notes": {
+      "229": [
+        "return next()",
+        "调用下一层并把其返回值交出去。本层后面的本地计算被跳过。仅看这一行无法断定外层最终会怎么处理。"
+      ]
+    }
+  },
+  {
+    "path": "packages/llm/llm-retry/src/index.ts",
+    "start": 60,
+    "end": 65,
+    "focus": 62,
+    "h": "没有合适建议时计算本地延迟",
+    "desc": "第几次重试减一作为指数。初始为一秒、抖动为零、上限为三秒时，前三次依次等一、二、三秒。抖动会随机调整结果，避免每个客户端同时醒来。",
+    "code": [
+      "function localDelay(config: ResolvedRetryPolicy, retry: number, random: () => number): number {",
+      "  const exponent = Math.min(retry - 1, 1024)",
+      "  const exponential = Math.min(config.initialDelayMs * 2 ** exponent, config.maxDelayMs)",
+      "  const jitter = 1 - config.jitterRatio + 2 * config.jitterRatio * random()",
+      "  return Math.min(exponential * jitter, config.maxDelayMs)",
+      "}"
+    ],
+    "notes": {
+      "62": [
+        "2 ** exponent",
+        "两个星号表示乘方。重试序号从一开始，指数从零开始，倍数依次是 1、2、4。Math.min 在两个数中取较小值。"
+      ]
+    }
+  }
+]

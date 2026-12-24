@@ -36,7 +36,7 @@ function atlas(){
     <path d="M0 32H34" class="wire dash" stroke="var(--amber)"/><text x="45" y="37" class="mapKey">返回数据</text></g>
     ${nodes.map(([n,x,y,title,sub,i,c])=>`<a href="#read/${id(n)}" aria-label="${title} · ${sub}"><g transform="translate(${x} ${y})" style="color:var(--${c})"><rect class="node" width="196" height="82" rx="13"/>
     <rect x="13" y="22" width="38" height="38" rx="10" fill="currentColor" opacity=".1"/><g transform="translate(20 29)">${icon(i)}</g>
-    <text x="63" y="35" class="mapTitle">${title}</text><text x="63" y="57" class="mapSub">${sub}</text></g></a>`).join('')}
+    <text x="63" y="35" class="mapTitle">${esc(title)}</text><text x="63" y="57" class="mapSub">${sub}</text></g></a>`).join('')}
     </svg></div></div>`;
 }
 const colors=['blue','purple','teal','amber'];
@@ -48,25 +48,29 @@ function example(n,v){
   return `<div><b>假设</b>${esc(input)}</div><span aria-hidden="true">→</span><div><b>结果</b>${esc(result)}</div>`;
 }
 function steps(n,variant){
-  const [,names,rows,cases]=traces[n-1],owners=names.split(',');
-  return Array.from(Object.values(cases)[variant],key=>{
-    const [op,line,label,note]=rows[parseInt(key,16)];
-    const idx=lessons[n-1].parts.findIndex(p=>line>=p.start&&line<=p.end);
-    const action=teaching[n-1].labels[parseInt(key,16)];
-    return {action,from:+op[0],to:+op[1],kind:op[2],line,label,note,idx,part:lessons[n-1].parts[idx],owners};
+  const {actors,operations,scenarios}=traces[n-1];
+  const owners=actors.map(a=>a.name+'|'+a.symbol);
+  const kinds={call:'>',return:'<',check:'?',write:'+'};
+  return scenarios[variant].steps.map(action=>{
+    const {sender:from,receiver:to,kind,line,symbol:label,explanation:note,file}=operations[action];
+    const parts=lessons[n-1].parts;
+    const idx=parts.findIndex(p=>file===p.path && line>=p.start&&line<=p.end);
+    if(idx<0)throw Error('未找到源码 '+file+' L'+line);
+    return {action,from,to,kind:kinds[kind],line,label,note,idx,part:parts[idx],owners};
   });
 }
 function sequence(n,variant,selected){
   const items=steps(n,variant),lanes=items[0].owners,step=46,H=84+step*items.length,uid='flow'+n+'-';
-  const x=i=>125+i*520/(lanes.length-1);
+  const compact=lanes.length>4;
+  const x=i=>compact?81+i*585/(lanes.length-1):125+i*520/(lanes.length-1);
   const lifelines=lanes.map((a,i)=>{
     const [title,owner]=a.split('|'),xx=x(i);
-    return `<g transform="translate(${xx} 0)" style="color:var(--${colors[i]})">
+    return `<g transform="translate(${xx} 0)" style="color:var(--${colors[i%colors.length]})">
       <path d="M0 60V${H-10}" class="life"/>
-      <rect x="-80" y="7" width="160" height="53" rx="9" class="node"/>
-      <rect x="-67" y="19" rx="3" width="8" height="8" fill="currentColor"/>
-      <text y="29" class="actor">${title}</text>
-      <text y="48" class="actorCode" style="font-size:${Math.min(13,223/owner.length)}px">${owner}</text></g>`;
+      <rect x="${compact?-55:-80}" y="7" width="${compact?110:160}" height="53" rx="9" class="node"/>
+      <rect x="${compact?-48:-67}" y="19" rx="3" width="8" height="8" fill="currentColor"/>
+      <text y="29" class="actor">${esc(title)}</text>
+      <text y="48" class="actorCode" style="font-size:${Math.min(13,223/owner.length)}px">${esc(owner)}</text></g>`;
   }).join('');
   const arrows=items.map(({from,to,kind,label:symbol,action,line},i)=>{
     const label=useSymbols?symbol:action;
@@ -94,9 +98,9 @@ function detail(n,variant,i){
    ${useSymbols?'<pre><code>'+highlight(part.code[line-part.start].trim())+'</code></pre>':''}`;
 }
 function traceView(n,v=0,i=0){
-  const variants=Object.keys(traces[n-1][3]);
+  const variants=traces[n-1].scenarios.map(s=>s.name);
   return `<section class="trace" data-topic="${n}" data-mode="${v}" data-step="${i}">
-    <div class="controls"><div class="switch" role="group" aria-label="源码分支">${variants.map((name,j)=>`<button data-mode-button="${j}" aria-pressed="${j===v}">${name}</button>`).join('')}</div>
+    <div class="controls"><div class="switch" role="group" aria-label="源码分支">${variants.map((name,j)=>`<button data-mode-button="${j}" aria-pressed="${j===v}">${esc(name)}</button>`).join('')}</div>
     <div class="readingTools"><div class="switch" role="group" aria-label="箭头标注">
       <button data-symbols="0" aria-pressed="${!useSymbols}">中文逻辑</button><button data-symbols="1" aria-pressed="${useSymbols}">源码名称</button>
     </div><button class="scale" aria-pressed="false">放大</button></div></div>
@@ -151,4 +155,35 @@ function inset(n){
     caption='本地用服务名前缀区分两个 T。连接选定之后，两端收到的都是各自声明的原名。';
   }
   return `<h2>${name}</h2><div class="paper inset"><svg viewBox="0 0 720 186" role="img" aria-label="${caption}">${marker('extra'+n,colors)}${s}</svg></div><p>${caption}</p>`;
+}
+
+// The first diagram teaches the decision, the sequence view traces implementation.
+function overview(n){
+  const {title,labels}=traces[n-1].overview;
+  const line=(path,color)=>wire('why'+n,path,color);
+  const box=(x,y,width,t,c)=>`<g transform="translate(${x} ${y})" style="color:var(--${c})"><rect class="node" width="${width}" height="46" rx="9"/><text x="${width/2}" y="29">${esc(t)}</text></g>`;
+  const paths=n===1?labels.slice(0,3).map((label,j)=>{
+    const top=24+63*j,c=['blue','teal','purple'][j];
+    return box(24,top,226,label,c)+line('M250 '+(top+23)+'H365',c)+box(370,top,204,labels[3+j],c)+
+      `<text x="665" y="${top+29}" class="legend">${['单次回答','固定流程','智能体循环'][j]}</text>`;
+  }).join(''):
+    box(18,87,160,labels[0],'blue')+line('M178 110H219','blue')+
+    box(223,87,164,labels[1],'purple')+
+    line('M387 110H410V53H433','teal')+line('M387 110H410V167H433','amber')+
+    box(437,30,139,labels[2],'teal')+box(437,144,139,labels[4],'amber')+
+    line('M576 53H605','teal')+line('M576 167H605','amber')+
+    box(609,30,145,labels[3],'teal')+box(609,144,145,labels[5],'amber');
+  return `<div class="concept paper"><h3>${esc(title)}</h3><svg role="img" aria-label="${esc(labels.join('，'))}" viewBox="0 0 774 220">${marker('why'+n,colors)}${paths}</svg></div>`;
+}
+function loopMap(){
+  const line=(path,color)=>wire('cycle',path,color);
+  const node=(x,y,t,c)=>`<g transform="translate(${x} ${y})" style="color:var(--${c})"><rect width="155" height="49" rx="10" class="node"/><text x="77" y="30">${t}</text></g>`;
+  return `<div class="paper concept"><svg role="img" aria-label="模型提出工具请求，框架检查并执行，结果写入会话。若本步没有结束要求，下一步带回结果。可结束时仍需检查队列。" viewBox="0 0 774 245">${marker('cycle',colors)}
+  ${node(29,36,'框架组装消息','blue')}${node(302,36,'模型回复','purple')}${node(586,36,'检查并执行工具','teal')}
+  ${node(586,157,'结果写入会话','teal')}${node(302,157,'外层检查队列','amber')}
+  ${line('M184 60H298','blue')}${line('M457 60H582','purple')}${line('M663 85V153','teal')}
+  ${line('M379 85V153','amber')}${line('M663 206V227H106V89','teal')}
+  <text x="241" y="48">请求</text><text x="520" y="48">有工具指令</text><text x="453" y="120">纯文本完成</text>
+  <text x="199" y="210">本步未要求结束</text>
+  </svg></div>`;
 }

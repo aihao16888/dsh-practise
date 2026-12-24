@@ -1,0 +1,70 @@
+[
+  {
+    "path": "packages/skill/tool-skill/src/index.ts",
+    "start": 174,
+    "end": 178,
+    "focus": 175,
+    "h": "在当前范围内找摘要",
+    "desc": "lookup 带着当前智能体的查找条件。先按技能名和可用性筛选，再排除明确排除的项目。旧对话里曾经出现的名字，当前未必还能找到。",
+    "code": [
+      "      const lookup = exec.agent === undefined ? { signal: exec.signal } : await lookupFor(exec.agent, exec.signal)",
+      "      const summary = (await ctx.skills.list(lookup)).find(skill => skill.name === args.name && usable(lookup, skill))",
+      "      if (!summary || excludedSkills.has(args.name)) {",
+      "        throw new SkillError(`skill \"${args.name}\" is unknown or no longer available`, 'SKILL_NOT_FOUND')",
+      "      }"
+    ],
+    "notes": {
+      "175": [
+        ".find",
+        "等列表返回后，逐项检查名称和可用性。find 只给出第一个同时符合条件的摘要，找不到就得到 undefined。"
+      ]
+    }
+  },
+  {
+    "path": "packages/skill/tool-skill/src/index.ts",
+    "start": 179,
+    "end": 184,
+    "focus": 182,
+    "h": "检查调用资格后取详情",
+    "desc": "第 179 行检查摘要标明的模型调用资格。通过后才用 get 读取详情。两次读取之间资源可能变化，所以取得的对象还要再检查一次。",
+    "code": [
+      "      if (!isModelInvocable(summary)) {",
+      "        throw new SkillError(`skill \"${args.name}\" is not available for model invocation`, 'SKILL_NOT_MODEL_INVOCABLE')",
+      "      }",
+      "      const skill = await ctx.skills.get(args.name, lookup)",
+      "      if (!skill || !usable(lookup, skill)) {",
+      "        throw new SkillError(`skill \"${args.name}\" is unknown or no longer available`, 'SKILL_NOT_FOUND')"
+    ],
+    "notes": {
+      "183": [
+        "!skill",
+        "先检查详情是否缺失。若缺失，或右边检查发现不可用，就报错。左边已成立时不会把空值交给右边的函数。"
+      ]
+    }
+  },
+  {
+    "path": "packages/skill/tool-skill/src/index.ts",
+    "start": 186,
+    "end": 194,
+    "focus": 193,
+    "h": "把真正的内容交回去",
+    "desc": "详情必须仍然允许模型调用。返回值包含名称、提供方、定位信息和正文。取得正文只完成了技能加载。",
+    "code": [
+      "      if (!isModelInvocable(skill)) {",
+      "        throw new SkillError(`skill \"${args.name}\" is not available for model invocation`, 'SKILL_NOT_MODEL_INVOCABLE')",
+      "      }",
+      "      return {",
+      "        name: skill.name,",
+      "        provider: skill.provider,",
+      "        ...located(skill.resourceBase),",
+      "        content: skill.content,",
+      "      }"
+    ],
+    "notes": {
+      "193": [
+        "content: skill.content",
+        "左边约定对外字段叫 content，右边从已经通过检查的详情取正文。这里在组装返回数据，没有执行正文中的步骤。"
+      ]
+    }
+  }
+]

@@ -1,0 +1,190 @@
+[
+  {
+    "path": "packages/core/agent-loop/src/agent.ts",
+    "start": 329,
+    "end": 340,
+    "focus": 335,
+    "h": "先决定能不能进入下一步",
+    "desc": "外层循环由框架推进。每次先检查取消、计算步骤编号，再问这一步能否进入。被拒时直接结束，循环并不保证一定调用模型。",
+    "code": [
+      "    let turnEnds: TurnEndReason | null = null",
+      "    let target: InboxTarget = 'next-turn'",
+      "    try {",
+      "      while (true) {",
+      "        signal.throwIfAborted()",
+      "        const step = phase.step + 1",
+      "        const decision = await this.preStep(target, { turn, step })",
+      "        if (decision.kind === 'reject') {",
+      "          turnEnds = { kind: 'blocked' }",
+      "          return false",
+      "        }",
+      "        if (turnEnds && decision.messages.length === 0) break"
+    ],
+    "notes": {
+      "335": [
+        "await this.preStep",
+        "先等准入判断，再使用它的结果。while (true) 表示没有预先指定圈数，下面的 return 和 break 都能让它离开。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/agent-loop/src/agent.ts",
+    "start": 357,
+    "end": 360,
+    "focus": 360,
+    "code": [
+      "          const stepEnd = await this.step(decision)",
+      "          // max-tokens stays sticky: a later completed step must not",
+      "          // downgrade the turn outcome.",
+      "          if (turnEnds === null || turnEnds.kind !== 'max-tokens') turnEnds = stepEnd"
+    ],
+    "h": "把这一步的状态交给外层",
+    "desc": "step 的结果先保存在 stepEnd。普通路径下，第 360 行把它交给 turnEnds。若本轮先前已经触发过输出上限，后续步骤的普通完成不能抹掉这个原因。",
+    "notes": {
+      "357": [
+        "this.step(decision)",
+        "this 指当前智能体。括号把本步决定交给它的 step 方法，await 等待方法完成，得到的结束状态用 stepEnd 这个名字保存。"
+      ],
+      "360": [
+        "||",
+        "左边成立就跳过右边。还没有结束原因时直接更新，有原因时仅允许覆盖非上限状态。这样后一步的完成不会抹掉先前的上限。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/agent-loop/src/agent.ts",
+    "start": 461,
+    "end": 472,
+    "focus": 472,
+    "h": "组装请求，再选择模型入口",
+    "desc": "第 461 行形成请求。第 472 行才选择本次的流式调用入口。它们和第 572 行的工具执行分属不同位置。",
+    "code": [
+      "      const request = this.buildRequest(config, preparedCall, assembly.tools, { turn, step }, startsRequestSeries, signal)",
+      "      const live = new AssistantStreamAttempt(",
+      "        this.session.id,",
+      "        ++this.assistantAttemptCounter,",
+      "        () => ++this.assistantStreamRevision,",
+      "        turn,",
+      "        step,",
+      "        (frame) => { this.dispatch.emit('agent/assistant-stream', { frame }) },",
+      "      )",
+      "      let started = false",
+      "      try {",
+      "        const stream = preparedCall?.stream(request) ?? this.loopCtx.llm.stream(request)"
+    ],
+    "notes": {
+      "472": [
+        "??",
+        "若左边已有可用的流就使用它。左边缺失或结果为空时，才走右边的默认模型入口。这里不会无条件调两遍。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/agent-loop/src/agent.ts",
+    "start": 709,
+    "end": 721,
+    "focus": 710,
+    "h": "为什么下一步能看到新结果",
+    "desc": "组装每次请求时，框架向当前会话重新取可见消息。工具结果需要先被记录，再通过这个入口变成下一步的输入。这里省略了具体协议转换。",
+    "code": [
+      "    deepFreeze(header)",
+      "    const boundaryMessages = session.deriveMessages()",
+      "    for (const message of boundaryMessages) {",
+      "      if (this.frozenMessages.has(message)) continue",
+      "      deepFreeze(message)",
+      "      this.frozenMessages.add(message)",
+      "    }",
+      "    Object.freeze(boundaryMessages)",
+      "    const request = markAgentLoopRequest(Object.freeze({",
+      "      ...header.config,",
+      "      messages: boundaryMessages,",
+      "      toolHistory: session.toolHistory(),",
+      "      ...header.tools !== undefined ? { tools: header.tools } : {},"
+    ],
+    "notes": {
+      "710": [
+        "session.deriveMessages()",
+        "调用会话的方法，得到此刻要带上的消息列表。第 719 行将其放入请求，工具历史另放一个字段。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/agent-loop/src/agent.ts",
+    "start": 566,
+    "end": 569,
+    "focus": 568,
+    "h": "看内容的类型",
+    "desc": "把 message.content 想成一排有标签的小纸条。filter 只留下标签为 tool-call 的那几张。第 566 行更早处理了输出到达上限的情形，所以不能把所有停止都归因于没有工具。",
+    "code": [
+      "        if (finish.kind === 'max-tokens') return { kind: 'max-tokens' }",
+      "",
+      "        const toolCalls = message.content.filter(block => block.type === 'tool-call')",
+      "        if (toolCalls.length === 0) return { kind: 'completed' }"
+    ],
+    "notes": {
+      "568": [
+        "filter",
+        "逐个检查内容块。箭头左边的 block 是当前块，右边的 === 严格比较类型。文字、指令、文字经过筛选，只剩中间那条指令。"
+      ],
+      "569": [
+        "length === 0",
+        "length 数的是筛选后剩几项。等于零就用 return 结束当前函数，外层循环还要接着判断。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/agent-loop/src/agent.ts",
+    "start": 572,
+    "end": 579,
+    "focus": 579,
+    "h": "把工具结果和停止信号分开",
+    "desc": "框架等待整批调用完成。result.concluded 表示工具批次有没有提出结束要求。返回 null 时，本步没有要求结束，工具本身依然可以有返回值。",
+    "code": [
+      "          const result = await this.loopCtx.tools.execute({",
+      "            calls: toolCalls, signal, agent: this, log: { turn, step },",
+      "            maxParallelToolCalls, toolStep: decision.toolStep,",
+      "          })",
+      "          for (const context of result.additionalContexts) {",
+      "            this.inbox.splice('next-step', this.inbox.nextStep.length, 0, [context])",
+      "          }",
+      "          return result.concluded ? { kind: 'completed' } : null"
+    ],
+    "notes": {
+      "572": [
+        "await",
+        "先发起整批调用，当前异步函数在这里等结果。等到成功返回才会继续向下读，等待期间其他工作仍可进行。"
+      ],
+      "579": [
+        "result.concluded",
+        "问号前是条件。成立就取问号后的完成标记，否则取冒号后的 null。这里的空值回答“要结束吗”，工具内容另有去处。"
+      ]
+    }
+  },
+  {
+    "path": "packages/core/agent-loop/src/agent.ts",
+    "start": 377,
+    "end": 383,
+    "focus": 382,
+    "h": "在退出前再看一次队列",
+    "desc": "外层收到结束信号后先通知监听者。如果此时有人补了一句「请再补一条说明」，收件箱就不再为空。第二次检查可以防止遗漏这条新输入。",
+    "code": [
+      "        signal.throwIfAborted()",
+      "        if (turnEnds && this.inbox.nextStep.length === 0) {",
+      "          await this.dispatch.serial('agent/turn-stopping', { turn, signal })",
+      "          signal.throwIfAborted()",
+      "        }",
+      "        if (turnEnds && this.inbox.nextStep.length === 0) break",
+      "        target = 'next-step'"
+    ],
+    "notes": {
+      "378": [
+        "turnEnds &&",
+        "左边有结束标记时才检查右侧的队列长度。如果此刻可以结束，先发停止通知。这里还没跳出循环。"
+      ],
+      "382": [
+        "&&",
+        "读成“并且”。已有结束信号，还得有零条待处理消息，才执行 break 跳出循环。少一项都要往下走。"
+      ]
+    }
+  }
+]

@@ -1,0 +1,65 @@
+[
+  {
+    "path": "packages/mcp/mcp-client/src/tools.ts",
+    "start": 203,
+    "end": 208,
+    "focus": 205,
+    "h": "先确认对端提供工具",
+    "desc": "若服务没有声明 tools 能力，直接返回空清单。具备能力时才刷新列表。发现服务能力与发起一次具体调用发生在不同阶段。",
+    "code": [
+      "  const response = client.getServerCapabilities()?.tools === undefined",
+      "    ? { tools: [] }",
+      "    : await client.listTools(undefined, { cacheMode: 'refresh', signal: opts.signal })",
+      "  const outputValidators = new AjvJsonSchemaValidator()",
+      "  for (const tool of response.tools) {",
+      "    const publicName = publicToolName(opts.serverName, tool.name)"
+    ],
+    "notes": {
+      "203": [
+        "?.tools",
+        "先读取服务能力，能力对象不存在时得到 undefined。整个判断成立就生成空列表，冒号后的远端请求不会执行。"
+      ]
+    }
+  },
+  {
+    "path": "packages/mcp/mcp-client/src/tools.ts",
+    "start": 155,
+    "end": 158,
+    "focus": 156,
+    "h": "为本地调用准备可区分的名字",
+    "desc": "普通名称由服务名和工具名拼接而成。两个服务暴露同名工具时，客户端仍可区分它们。这里展示字符合法且长度未超限的分支。",
+    "code": [
+      "export function publicToolName(serverName: string, rawName: string): string {",
+      "  const joined = `mcp__${serverName}__${rawName}`",
+      "  const normalized = joined.replace(INVALID_NAME_CHARS, '_')",
+      "  if (normalized === joined && normalized.length <= MAX_PUBLIC_NAME_LENGTH) return normalized"
+    ],
+    "notes": {
+      "156": [
+        "${serverName}",
+        "反引号里用这个占位符插入变量值。例如服务名 alpha、原名 T，拼出 mcp__alpha__T。下一步还要处理字符和长度。"
+      ]
+    }
+  },
+  {
+    "path": "packages/mcp/mcp-client/src/tools.ts",
+    "start": 236,
+    "end": 240,
+    "focus": 237,
+    "h": "真正发给服务时使用原名",
+    "desc": "远端收到的是它最初提供的 tool.name 和实际参数。来源信息已由客户端连接确定，不能把本地拼出来的整个名字当成远端方法名。",
+    "code": [
+      "        result = await client.callTool(",
+      "          { name: tool.name, arguments: args },",
+      "          { signal: AbortSignal.any([execution.signal, opts.signal]),",
+      "            timeout: opts.toolCallTimeoutMs, toolDefinition: callDefinition },",
+      "        )"
+    ],
+    "notes": {
+      "237": [
+        "name: tool.name",
+        "冒号右边从最初列出的工具上取名称，左边是发给服务的字段。不会把界面上带前缀的公开名发回去。"
+      ]
+    }
+  }
+]

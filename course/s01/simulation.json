@@ -1,0 +1,300 @@
+{
+  "title": "一次调用结束，为什么整轮还能继续？",
+  "overview": {
+    "title": "下一步由谁决定？",
+    "labels": [
+      "原文已经给出",
+      "规则和来源已知",
+      "需解释新证据再判断",
+      "直接回答",
+      "程序按规则读取",
+      "模型根据结果选择"
+    ]
+  },
+  "actors": [
+    {
+      "name": "轮次控制",
+      "symbol": "turnEnds"
+    },
+    {
+      "name": "单步处理",
+      "symbol": "step"
+    },
+    {
+      "name": "工具服务",
+      "symbol": "tools"
+    },
+    {
+      "name": "收件箱",
+      "symbol": "inbox"
+    },
+    {
+      "name": "会话",
+      "symbol": "session"
+    },
+    {
+      "name": "模型入口",
+      "symbol": "stream"
+    }
+  ],
+  "operations": {
+    "执行这一步": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 357,
+      "symbol": "step(decision)",
+      "explanation": "外层等待一步的结果。一轮可以包含多步。"
+    },
+    "筛出工具指令": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 568,
+      "symbol": "tool-call",
+      "explanation": "只收集带工具类型的内容块，普通文字不会触发执行。"
+    },
+    "交给工具服务": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "call",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 572,
+      "symbol": "tools.execute",
+      "explanation": "把筛出的调用整批交给工具服务，等待批次返回。"
+    },
+    "查看结束要求": {
+      "sender": 2,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 579,
+      "symbol": "concluded",
+      "explanation": "这里读批次是否要求结束。工具返回了内容，也可能还要继续。"
+    },
+    "本步不要求结束": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 579,
+      "symbol": "null",
+      "explanation": "本批没有要求结束。空值表示继续，不代表工具没有返回数据。"
+    },
+    "更新结束状态": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "write",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 360,
+      "symbol": "turnEnds",
+      "explanation": "普通路径把单步结果交给外层。已有的输出上限状态优先。"
+    },
+    "再查待处理消息": {
+      "sender": 0,
+      "receiver": 3,
+      "kind": "check",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 382,
+      "symbol": "inbox.nextStep.length",
+      "explanation": "短路判断先看结束信号，再看队列。两者分别为真和零才会退出。"
+    },
+    "本步已完成": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 569,
+      "symbol": "completed",
+      "explanation": "没有工具指令，单步返回完成。外层仍有权继续。"
+    },
+    "通知即将停止": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "call",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 379,
+      "symbol": "turn-stopping",
+      "explanation": "第一次检查通过才通知监听器。监听器可能在此时追加消息。"
+    },
+    "准备下一步": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "write",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 383,
+      "symbol": "next-step",
+      "explanation": "转向下一步。图中假定下一步获准，回到同一个 step 调用点。"
+    },
+    "达到输出上限": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 566,
+      "symbol": "max-tokens",
+      "explanation": "输出达到上限时直接返回特殊状态，未进入工具筛选。"
+    },
+    "检查本步准入": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "check",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 335,
+      "symbol": "preStep",
+      "explanation": "先检查这一步能否进入。图中取允许分支。"
+    },
+    "准备模型请求": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "write",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 461,
+      "symbol": "buildRequest",
+      "explanation": "按本步配置准备调用，组装过程中会向会话取消息。"
+    },
+    "取得可见消息": {
+      "sender": 1,
+      "receiver": 4,
+      "kind": "call",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 710,
+      "symbol": "deriveMessages",
+      "explanation": "从当前可见记录中派生消息，新结果只有在可见范围内才会进入。"
+    },
+    "请求模型输出": {
+      "sender": 1,
+      "receiver": 5,
+      "kind": "call",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 472,
+      "symbol": "stream",
+      "explanation": "把本次请求交给选中的模型入口。这里只画一次成功尝试。"
+    },
+    "准入被拒绝": {
+      "sender": 0,
+      "receiver": 0,
+      "kind": "check",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 338,
+      "symbol": "return false",
+      "explanation": "第 336 行判断未通过，把本轮标记为受阻，直接返回。此时没有执行第 357 行，也没有发起模型请求。"
+    },
+    "本批要求结束": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "return",
+      "file": "packages/core/agent-loop/src/agent.ts",
+      "line": 579,
+      "symbol": "completed",
+      "explanation": "批次给出的结束标志为真，单步返回完成。整轮能否真正退出，仍需外层检查队列。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "工具返回后继续",
+      "input": "工具交回原文，未要求结束",
+      "result": "外层继续，下一步可以利用原文",
+      "steps": [
+        "检查本步准入",
+        "执行这一步",
+        "准备模型请求",
+        "取得可见消息",
+        "请求模型输出",
+        "筛出工具指令",
+        "交给工具服务",
+        "查看结束要求",
+        "本步不要求结束",
+        "更新结束状态",
+        "准备下一步",
+        "检查本步准入",
+        "执行这一步",
+        "准备模型请求",
+        "取得可见消息"
+      ]
+    },
+    {
+      "name": "纯文本退出",
+      "input": "只有文字，停止通知后队列仍空",
+      "result": "两项退出条件都满足，本轮结束",
+      "steps": [
+        "检查本步准入",
+        "执行这一步",
+        "准备模型请求",
+        "取得可见消息",
+        "请求模型输出",
+        "筛出工具指令",
+        "本步已完成",
+        "更新结束状态",
+        "通知即将停止",
+        "再查待处理消息"
+      ]
+    },
+    {
+      "name": "停止前有新消息",
+      "input": "已有结束信号，通知时又收到一条消息",
+      "result": "第二次检查发现队列非空，继续处理",
+      "steps": [
+        "检查本步准入",
+        "执行这一步",
+        "准备模型请求",
+        "取得可见消息",
+        "请求模型输出",
+        "筛出工具指令",
+        "本步已完成",
+        "更新结束状态",
+        "通知即将停止",
+        "再查待处理消息",
+        "准备下一步",
+        "检查本步准入",
+        "执行这一步",
+        "准备模型请求",
+        "取得可见消息"
+      ]
+    },
+    {
+      "name": "输出达上限",
+      "input": "输出到达上限",
+      "result": "保留这个原因，跳过本步的工具筛选",
+      "steps": [
+        "检查本步准入",
+        "执行这一步",
+        "准备模型请求",
+        "取得可见消息",
+        "请求模型输出",
+        "达到输出上限",
+        "更新结束状态"
+      ]
+    },
+    {
+      "name": "工具要求结束",
+      "input": "批次返回结束标志，队列为空",
+      "result": "不再发起下一次请求",
+      "steps": [
+        "检查本步准入",
+        "执行这一步",
+        "准备模型请求",
+        "取得可见消息",
+        "请求模型输出",
+        "筛出工具指令",
+        "交给工具服务",
+        "查看结束要求",
+        "本批要求结束",
+        "更新结束状态",
+        "通知即将停止",
+        "再查待处理消息"
+      ]
+    },
+    {
+      "name": "准入被拒绝",
+      "input": "进入步骤前收到拒绝决定",
+      "result": "本轮受阻，没有模型请求",
+      "steps": [
+        "检查本步准入",
+        "准入被拒绝"
+      ]
+    }
+  ]
+}

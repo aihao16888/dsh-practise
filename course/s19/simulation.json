@@ -1,0 +1,123 @@
+{
+  "title": "依赖、就绪和版本分别由谁维护？",
+  "overview": {
+    "title": "分配等于可以开工吗？",
+    "labels": [
+      "任务已有负责人",
+      "查看就绪标记",
+      "已就绪",
+      "通过就绪筛选",
+      "尚有依赖未满足",
+      "不在就绪列表"
+    ]
+  },
+  "actors": [
+    {
+      "name": "工具入口",
+      "symbol": "tool-agent-team"
+    },
+    {
+      "name": "团队服务",
+      "symbol": "agentTeams"
+    },
+    {
+      "name": "本地结果",
+      "symbol": "filtered"
+    }
+  ],
+  "operations": {
+    "提交创建请求": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/team/tool-agent-team/src/index.ts",
+      "line": 153,
+      "symbol": "createTask",
+      "explanation": "提交任务属性，调用者身份由工具上下文确定。"
+    },
+    "带上前置编号": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/team/tool-agent-team/src/index.ts",
+      "line": 156,
+      "symbol": "blockedBy",
+      "explanation": "同一创建请求把前置任务编号交给服务，这里没有执行依赖调度。"
+    },
+    "读取任务列表": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/team/tool-agent-team/src/index.ts",
+      "line": 192,
+      "symbol": "listTasks",
+      "explanation": "读取任务列表，再由当前工具执行过滤。"
+    },
+    "检查就绪标记": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "check",
+      "file": "packages/team/tool-agent-team/src/index.ts",
+      "line": 196,
+      "symbol": "task.ready",
+      "explanation": "直接使用服务提供的就绪状态。负责人和就绪状态是不同条件。"
+    },
+    "截取所需页": {
+      "sender": 2,
+      "receiver": 2,
+      "kind": "write",
+      "file": "packages/team/tool-agent-team/src/index.ts",
+      "line": 197,
+      "symbol": "slice",
+      "explanation": "先筛选再分页，因此第一页找不到某项不代表它不存在。"
+    },
+    "请求修改任务": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/team/tool-agent-team/src/index.ts",
+      "line": 245,
+      "symbol": "updateTask",
+      "explanation": "向服务提交指定任务的变更。"
+    },
+    "附上读到的版本": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "call",
+      "file": "packages/team/tool-agent-team/src/index.ts",
+      "line": 247,
+      "symbol": "expectedRevision",
+      "explanation": "在同一请求中携带调用者看到的版本。冲突裁决还要看服务实现。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "查询就绪",
+      "input": "乙已分配但没有就绪，要求只看就绪项",
+      "result": "筛选后看不到乙",
+      "steps": [
+        "读取任务列表",
+        "检查就绪标记",
+        "截取所需页"
+      ]
+    },
+    {
+      "name": "设置依赖",
+      "input": "乙需要甲先完成",
+      "result": "把甲的编号随创建请求交给服务",
+      "steps": [
+        "提交创建请求",
+        "带上前置编号"
+      ]
+    },
+    {
+      "name": "更新版本",
+      "input": "读到第 3 版后提交修改",
+      "result": "请求带第 3 版，服务是否接受还要看返回",
+      "steps": [
+        "请求修改任务",
+        "附上读到的版本"
+      ]
+    }
+  ]
+}

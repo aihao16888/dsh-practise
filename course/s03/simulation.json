@@ -1,0 +1,125 @@
+{
+  "title": "拒绝原因如何变成模型可见的错误？",
+  "overview": {
+    "title": "失败怎样交还给模型？",
+    "labels": [
+      "调用有编号",
+      "准备阶段",
+      "规则拒绝",
+      "写回错误",
+      "查询抛错",
+      "保留异常"
+    ]
+  },
+  "actors": [
+    {
+      "name": "定义来源",
+      "symbol": "source"
+    },
+    {
+      "name": "准备阶段",
+      "symbol": "pipeline"
+    },
+    {
+      "name": "结果记录",
+      "symbol": "batch"
+    },
+    {
+      "name": "会话",
+      "symbol": "session"
+    }
+  ],
+  "operations": {
+    "询问拒绝原因": {
+      "sender": 1,
+      "receiver": 0,
+      "kind": "call",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 199,
+      "symbol": "reject?.(exec)",
+      "explanation": "查询定义后，若来源提供拒绝检查，就调用它。检查本身也可能抛错。"
+    },
+    "保留拒绝原因": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 200,
+      "symbol": "rejection",
+      "explanation": "来源返回原因，管线把它保存在 refusal 中。"
+    },
+    "捕获检查异常": {
+      "sender": 0,
+      "receiver": 1,
+      "kind": "return",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 202,
+      "symbol": "error",
+      "explanation": "查询或拒绝检查抛出的异常也会写入 refusal，所以单看这个字段还无法断定原因。"
+    },
+    "检查有无取消": {
+      "sender": 1,
+      "receiver": 1,
+      "kind": "check",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 266,
+      "symbol": "signal.aborted",
+      "explanation": "先区分是否已经取消。本图取没有取消的分支。"
+    },
+    "生成最终结果": {
+      "sender": 1,
+      "receiver": 2,
+      "kind": "return",
+      "file": "packages/core/tools/src/pipeline.ts",
+      "line": 267,
+      "symbol": "final-result",
+      "explanation": "无须进入工具实现，准备阶段就能给出终态结果。"
+    },
+    "写入结果事件": {
+      "sender": 2,
+      "receiver": 3,
+      "kind": "write",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 256,
+      "symbol": "tool/result",
+      "explanation": "开启批次日志时，结果以会话事件形式追加。"
+    },
+    "附编号和错误标记": {
+      "sender": 2,
+      "receiver": 3,
+      "kind": "write",
+      "file": "packages/core/tools/src/batch.ts",
+      "line": 258,
+      "symbol": "callId · isError",
+      "explanation": "这是同一次追加里的消息字段。编号用于配对，错误标志表示本次失败。"
+    }
+  },
+  "scenarios": [
+    {
+      "name": "显式拒绝",
+      "input": "来源明确拒绝，且调用未取消",
+      "result": "写回同一编号的错误消息",
+      "steps": [
+        "询问拒绝原因",
+        "保留拒绝原因",
+        "检查有无取消",
+        "生成最终结果",
+        "写入结果事件",
+        "附编号和错误标记"
+      ]
+    },
+    {
+      "name": "查找异常",
+      "input": "检查是否拒绝时抛错，且调用未取消",
+      "result": "异常也进入错误结果，不能只凭失败断定权限不足",
+      "steps": [
+        "询问拒绝原因",
+        "捕获检查异常",
+        "检查有无取消",
+        "生成最终结果",
+        "写入结果事件",
+        "附编号和错误标记"
+      ]
+    }
+  ]
+}
