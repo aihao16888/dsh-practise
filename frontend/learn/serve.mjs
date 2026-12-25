@@ -1,4 +1,5 @@
 // Read the course directly from the checkout, without starting the SDK or exposing the repo.
+import { firstRun } from './first-run.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -21,10 +22,11 @@ export function courseServer() {
     if (!['GET', 'HEAD'].includes(request.method)) return end(405, {Allow: 'GET, HEAD'});
     const path = request.url.split('?')[0];
     if (path === '/learn' || path === '/learn/') return end(302, {Location: '/'});
-    const file = asset(path);
+    const sample = path === '/first-run' || path === '/first-run/';
+    const file = sample ? 'first-run.html' : asset(path);
     if (!file) return end(404);
     try {
-      const data = await readFile(new URL(file, import.meta.url));
+      const data = sample ? Buffer.from(firstRun()) : await readFile(new URL(file, import.meta.url));
       response.writeHead(200, {
         'Content-Type': types[file.split('.').pop()] + '; charset=utf-8',
         'Content-Length': data.length,

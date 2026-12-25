@@ -1,0 +1,157 @@
+{
+  "commit": "694d792285df923a7c11ae86cd107c66d8e082e8",
+  "snippets": {
+    "entry": {
+      "path": "python/sdk/src/deepseek_harness/api.py",
+      "start": 242,
+      "lines": [
+        "        self.harness.start()",
+        "        with self.harness.client.subscribe_session_notifications(self.id) as subscription:",
+        "            response = self.harness.client._query(self.id, input, time_zone)"
+      ]
+    },
+    "decision": {
+      "path": "packages/core/agent-loop/src/agent.ts",
+      "start": 566,
+      "lines": [
+        "        if (finish.kind === 'max-tokens') return { kind: 'max-tokens' }",
+        "",
+        "        const toolCalls = message.content.filter(block => block.type === 'tool-call')",
+        "        if (toolCalls.length === 0) return { kind: 'completed' }",
+        "        const maxParallelToolCalls = this.loopCtx.agentLoop.config.maxParallelToolCalls.get()",
+        "        try {",
+        "          const result = await this.loopCtx.tools.execute({",
+        "            calls: toolCalls, signal, agent: this, log: { turn, step },",
+        "            maxParallelToolCalls, toolStep: decision.toolStep,",
+        "          })"
+      ]
+    },
+    "dispatch": {
+      "path": "packages/core/tools/src/pipeline.ts",
+      "start": 392,
+      "lines": [
+        "      const tool = this.capturedDefinition(exec)",
+        "      state.bodyInvoked = true",
+        "      const returned = await tool.execute(exec.arguments, exec)",
+        "      const result = this.createSuccessResult(exec, tool, returned)",
+        "      return isAborted(signal)",
+        "        ? toolAbortedResult(result)",
+        "        : result"
+      ]
+    },
+    "log": {
+      "path": "packages/core/tools/src/batch.ts",
+      "start": 256,
+      "lines": [
+        "      agent!.session.append('tool/result', {",
+        "        turn, step,",
+        "        message: createToolResultMessage({ callId: block.id, content: result.content, isError: result.isError }),",
+        "        ...result.error?.info ? { error: result.error.info } : {},",
+        "        ...result.meta !== undefined ? { meta: result.meta } : {},"
+      ]
+    },
+    "back": {
+      "path": "packages/core/agent-loop/src/agent.ts",
+      "start": 576,
+      "lines": [
+        "          for (const context of result.additionalContexts) {",
+        "            this.inbox.splice('next-step', this.inbox.nextStep.length, 0, [context])",
+        "          }",
+        "          return result.concluded ? { kind: 'completed' } : null"
+      ]
+    },
+    "inbox": {
+      "path": "packages/core/agent-loop/src/agent.ts",
+      "start": 377,
+      "lines": [
+        "        signal.throwIfAborted()",
+        "        if (turnEnds && this.inbox.nextStep.length === 0) {",
+        "          await this.dispatch.serial('agent/turn-stopping', { turn, signal })",
+        "          signal.throwIfAborted()",
+        "        }",
+        "        if (turnEnds && this.inbox.nextStep.length === 0) break",
+        "        target = 'next-step'"
+      ]
+    },
+    "view": {
+      "path": "packages/core/session/src/surface.ts",
+      "start": 144,
+      "lines": [
+        "    case 'tool/result': {",
+        "      return event.data.message",
+        "    }"
+      ]
+    },
+    "derive": {
+      "path": "packages/core/agent-loop/src/agent.ts",
+      "start": 709,
+      "lines": [
+        "    deepFreeze(header)",
+        "    const boundaryMessages = session.deriveMessages()",
+        "    for (const message of boundaryMessages) {",
+        "      if (this.frozenMessages.has(message)) continue",
+        "      deepFreeze(message)",
+        "      this.frozenMessages.add(message)",
+        "    }",
+        "    Object.freeze(boundaryMessages)",
+        "    const request = markAgentLoopRequest(Object.freeze({",
+        "      ...header.config,",
+        "      messages: boundaryMessages,",
+        "      toolHistory: session.toolHistory(),",
+        "      ...header.tools !== undefined ? { tools: header.tools } : {},"
+      ]
+    },
+    "config": {
+      "path": "packages/bundle/sdk-minimal/cordis.patch.yml",
+      "start": 47,
+      "lines": [
+        "    - id: tool-fs",
+        "      name: '@deepseek-ai/dsh-tool-fs'",
+        "      config:",
+        "        read: false",
+        "        readImage: true",
+        "        write: false",
+        "        edit: false"
+      ]
+    },
+    "tool": {
+      "path": "packages/fs/tool-fs/src/index.ts",
+      "start": 89,
+      "lines": [
+        "  const selection = new CallFileSelection(ctx)",
+        "  if (resolved.read) {",
+        "    applyReadTool(ctx, {",
+        "      limit: resolved.readLimit,",
+        "      maxLineLength: resolved.readMaxLineLength,",
+        "      maxBytes: resolved.readMaxBytes,",
+        "      streamMinSize: resolved.readStreamMinSize,",
+        "    }, selection)"
+      ]
+    },
+    "snapshot": {
+      "path": "packages/core/agent-loop/src/agent.ts",
+      "start": 295,
+      "lines": [
+        "    const toolStep = ToolStep.capture(this.loopCtx.tools, this)",
+        "    const assembly = await this.loopCtx.systemPrompt.assemble({ ...assembleContextFor(this, signal), modelSelection: selection, toolStep })"
+      ]
+    },
+    "proof": {
+      "path": "packages/core/agent-loop/tests/loop.spec.ts",
+      "start": 516,
+      "lines": [
+        "    // two model calls happened (tool-call step, then final step)",
+        "    expect(adapter.requests).toHaveLength(2)",
+        "",
+        "    // the second request's derived history contains the tool result",
+        "    const secondMessages = adapter.requests[1]!.messages",
+        "    const toolResultMessage = secondMessages.find(m => m.role === 'tool')",
+        "    expect(toolResultMessage).toBeDefined()",
+        "    const message = toolResultMessage!",
+        "    expect(message).toMatchObject({ toolCallId: 'c1', isError: false })",
+        "    expect(message.content).toEqual([{ type: 'text', text: 'echo: ping' }])",
+        ""
+      ]
+    }
+  }
+}

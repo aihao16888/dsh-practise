@@ -1,0 +1,282 @@
+[
+    {
+        "profile": "sdk-minimal",
+        "case": "verify",
+        "schemas": {
+            "bash": [
+                "command"
+            ]
+        },
+        "requests": 4,
+        "actions": [
+            {
+                "call": "op1",
+                "feedback": "op1",
+                "requestNumber": 2,
+                "contentHash": "13001927ab8eb17e5457ecc691d680bf2b6e799122dde8c6992c970e739bc3d8",
+                "tool": "bash",
+                "argument": "npm start",
+                "error": false,
+                "output": "npm error Missing script: \"start\"",
+                "exit": 1
+            },
+            {
+                "call": "op2",
+                "feedback": "op2",
+                "requestNumber": 3,
+                "contentHash": "a8d10f50f309a1d937995cf5567e7d1cfd8807dd0d7f2325d6925581af3f253a",
+                "tool": "bash",
+                "argument": "cat package.json",
+                "error": false,
+                "output": "{\"scripts\":{\"dev\":\"node app.mjs\",\"check\":\"node app.mjs --check\"}}",
+                "exit": 0
+            },
+            {
+                "call": "op3",
+                "feedback": "op3",
+                "requestNumber": 4,
+                "contentHash": "6c1a8e166ac3f73f8cfb85ad59e91f20c3a82d9228b51b767dd23de9bd5123d4",
+                "tool": "bash",
+                "argument": "npm run check",
+                "error": false,
+                "output": "READY-4653b9ea402c",
+                "exit": 0
+            }
+        ],
+        "finish": "completed",
+        "answer": "npm run dev READY-4653b9ea402c"
+    },
+    {
+        "profile": "sdk-minimal",
+        "case": "inspect",
+        "schemas": {
+            "bash": [
+                "command"
+            ]
+        },
+        "requests": 3,
+        "actions": [
+            {
+                "call": "op1",
+                "feedback": "op1",
+                "requestNumber": 2,
+                "contentHash": "f52e28b635dd6d9916d6f949202594669bfd9977e2060a2b64d439822f8d9191",
+                "tool": "bash",
+                "argument": "npm start",
+                "error": false,
+                "output": "npm error Missing script: \"start\"",
+                "exit": 1
+            },
+            {
+                "call": "op2",
+                "feedback": "op2",
+                "requestNumber": 3,
+                "contentHash": "a8d10f50f309a1d937995cf5567e7d1cfd8807dd0d7f2325d6925581af3f253a",
+                "tool": "bash",
+                "argument": "cat package.json",
+                "error": false,
+                "output": "{\"scripts\":{\"dev\":\"node app.mjs\",\"check\":\"node app.mjs --check\"}}",
+                "exit": 0
+            }
+        ],
+        "finish": "completed",
+        "answer": "npm run dev"
+    },
+    {
+        "profile": "sdk-minimal",
+        "case": "say",
+        "schemas": {
+            "bash": [
+                "command"
+            ]
+        },
+        "requests": 1,
+        "actions": [],
+        "finish": "completed",
+        "answer": "npm start"
+    },
+    {
+        "profile": "sdk",
+        "case": "verify",
+        "schemas": {
+            "bash": [
+                "description",
+                "command"
+            ],
+            "read": [
+                "file_path"
+            ]
+        },
+        "requests": 4,
+        "actions": [
+            {
+                "call": "op1",
+                "feedback": "op1",
+                "requestNumber": 2,
+                "contentHash": "0da301c72cb96e1269a5b502173dbff3faa8166461c59183811b4ab3639b8806",
+                "tool": "bash",
+                "argument": "npm start",
+                "error": false,
+                "output": "npm error Missing script: \"start\"",
+                "exit": null
+            },
+            {
+                "call": "op2",
+                "feedback": "op2",
+                "requestNumber": 3,
+                "contentHash": "6417416eaa22c6e55043014bea77447903b62e758f29b8b7385c0fe20728976d",
+                "tool": "read",
+                "argument": "package.json",
+                "error": false,
+                "output": "1: {\"scripts\":{\"dev\":\"node app.mjs\",\"check\":\"node app.mjs --check\"}}",
+                "exit": null
+            },
+            {
+                "call": "op3",
+                "feedback": "op3",
+                "requestNumber": 4,
+                "contentHash": "b98bc548ee915fbf58fa13066a16b56b4679a7ded27144073df8c9a9fee6d58f",
+                "tool": "bash",
+                "argument": "npm run check",
+                "error": false,
+                "output": "READY-d4ae38787df5",
+                "exit": null
+            }
+        ],
+        "finish": "completed",
+        "answer": "npm run dev READY-d4ae38787df5"
+    },
+    {
+        "profile": "sdk",
+        "case": "inspect",
+        "schemas": {
+            "bash": [
+                "description",
+                "command"
+            ],
+            "read": [
+                "file_path"
+            ]
+        },
+        "requests": 3,
+        "actions": [
+            {
+                "call": "op1",
+                "feedback": "op1",
+                "requestNumber": 2,
+                "contentHash": "0da301c72cb96e1269a5b502173dbff3faa8166461c59183811b4ab3639b8806",
+                "tool": "bash",
+                "argument": "npm start",
+                "error": false,
+                "output": "npm error Missing script: \"start\"",
+                "exit": null
+            },
+            {
+                "call": "op2",
+                "feedback": "op2",
+                "requestNumber": 3,
+                "contentHash": "6417416eaa22c6e55043014bea77447903b62e758f29b8b7385c0fe20728976d",
+                "tool": "read",
+                "argument": "package.json",
+                "error": false,
+                "output": "1: {\"scripts\":{\"dev\":\"node app.mjs\",\"check\":\"node app.mjs --check\"}}",
+                "exit": null
+            }
+        ],
+        "finish": "completed",
+        "answer": "npm run dev"
+    },
+    {
+        "profile": "sdk",
+        "case": "say",
+        "schemas": {
+            "bash": [
+                "description",
+                "command"
+            ],
+            "read": [
+                "file_path"
+            ]
+        },
+        "requests": 1,
+        "actions": [],
+        "finish": "completed",
+        "answer": "npm start"
+    },
+    {
+        "profile": "sdk",
+        "case": "bad",
+        "schemas": {
+            "bash": [
+                "description",
+                "command"
+            ],
+            "read": [
+                "file_path"
+            ]
+        },
+        "requests": 2,
+        "actions": [
+            {
+                "call": "op1",
+                "feedback": "op1",
+                "requestNumber": 2,
+                "contentHash": "f7a2dc4ba4ebd12b73a54781bd819ebcd775b292df43bb132d46b9d9c88046e9",
+                "tool": "bash",
+                "argument": "npm start",
+                "error": true,
+                "output": "Error: invalid arguments: missing required property \"description\"",
+                "exit": null
+            }
+        ],
+        "finish": "completed",
+        "answer": "unresolved"
+    },
+    {
+        "profile": "sdk-minimal",
+        "case": "missing",
+        "schemas": {
+            "bash": [
+                "command"
+            ]
+        },
+        "requests": 4,
+        "actions": [
+            {
+                "call": "op1",
+                "feedback": "op1",
+                "requestNumber": 2,
+                "contentHash": "faddf63ed6bff19b718ebdf92f4458a2a60d5cc991c40ae976bfeb13fcd72745",
+                "tool": "bash",
+                "argument": "npm start",
+                "error": false,
+                "output": "npm error Missing script: \"start\"",
+                "exit": 1
+            },
+            {
+                "call": "op2",
+                "feedback": "op2",
+                "requestNumber": 3,
+                "contentHash": "a8d10f50f309a1d937995cf5567e7d1cfd8807dd0d7f2325d6925581af3f253a",
+                "tool": "bash",
+                "argument": "cat package.json",
+                "error": false,
+                "output": "{\"scripts\":{\"dev\":\"node app.mjs\",\"check\":\"node app.mjs --check\"}}",
+                "exit": 0
+            },
+            {
+                "call": "op3",
+                "feedback": "op3",
+                "requestNumber": 4,
+                "contentHash": "155364f4d6c08ee5a2406d51fcb3a6fdb1a3f5a5380851a6e883dee2970ed262",
+                "tool": "bash",
+                "argument": "npm run check",
+                "error": false,
+                "output": "CONFIG_MISSING",
+                "exit": 1
+            }
+        ],
+        "finish": "completed",
+        "answer": "\u7f3a\u5c11 config.json\uff0c\u65e0\u6cd5\u901a\u8fc7\u81ea\u68c0"
+    }
+]

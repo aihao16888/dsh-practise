@@ -9,11 +9,15 @@ const highlight=s=>esc(s).replace(/(\/\/.*)|('[^']*')|\b(await|const|return|let|
 const link=(url,t)=>`<a href="${url}" target="_blank" rel="noopener">${t} ↗</a>`;
 const topicLink=(n,t)=>`<a href="#read/${id(n)}">${t}</a>`;
 const footer=()=>`<footer>${link(root+'tree/'+sha,'DeepSeek Harness · '+sha.slice(0,8))}<details><summary>MIT 源码许可</summary><pre>${esc(notice)}</pre></details></footer>`;
+function sampleLink(){
+  if(typeof location==='undefined'||!/^https?:$/.test(location.protocol))return '';
+  return '<a class="routeStart" href="/first-run">第一章试读 · 一次 run，四次模型请求 →</a>';
+}
 function home(){
   return `<div class="landing">
     <section class="hero"><h1>Learn DeepSeek Harness</h1>
-      <p>用 DeepSeek Harness SDK 开发自己的 Agent，从查对一份文档开始。</p>
-      <a class="primary" href="#path">进入学习路径 <span>→</span></a><a class="routeStart" href="#route">追踪一次 SDK 调用 →</a>
+      <p>用 DeepSeek Harness SDK 开发自己的 Agent，从工具怎样参与决策开始。</p>
+      <a class="primary" href="#path">进入学习路径 <span>→</span></a>${sampleLink()||'<a class="routeStart" href="#route">追踪一次 SDK 调用 →</a>'}
     </section>
     <section class="overview"><h2>框架里的数据怎样流动？</h2><p>实线表示调用或写入，虚线表示返回。</p>
       ${atlas()}
@@ -28,7 +32,7 @@ function path(){
     [15,'deadline','到期时发出取消信号。','await next()','等待下游返回，之后才能处理结果。'],
     [18,'listTools','发现当前连接提供的工具。','callTool','携带原始工具名和参数发起调用。']
   ];
-  return `<div class="pathPage"><h1>学习路径</h1><p class="lead">用 DeepSeek Harness SDK 搭一个能核对文档版本的 Agent。</p>
+  return `<div class="pathPage"><h1>学习路径</h1>${sampleLink()}<p class="lead">用 DeepSeek Harness SDK 搭一个能核对文档版本的 Agent。</p>
     ${buildBoard()}
     <h2>从一次查询到批量核对</h2>
     ${buildRoad()}

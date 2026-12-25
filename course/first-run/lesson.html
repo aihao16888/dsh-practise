@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一次 run，四次模型请求 · Learn DeepSeek Harness</title>
+<style>{{css}}</style>
+<header><div class="top"><a class="brand" href="#start"><svg width="29" height="29" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#2055cb"/><path d="M7 12h18l-5-5m5 13H7l5 5" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Learn DeepSeek Harness</a>
+<nav><a href="#start">学习</a><a href="#sim">模拟</a><a href="#src">源码分析</a><a href="#deep">深入探索</a></nav>
+<button id="theme" aria-label="切换深浅主题">◐</button></div></header>
+<div class="layout"><aside><span>工具与执行　/　01</span><h3>Agent Loop</h3><div id="outline"></div>
+<a class="repo" href="https://github.com/aihao16888/learn-deepseek-harness/tree/test/course/first-run">本章材料 ↗</a></aside>
+<main id="start">
+<div class="tag">01　工具与执行　 /　 Agent Loop</div>
+<h1>只调了一次 run，<br>谁又问了模型三次？</h1>
+<p class="lead">同事说“跑一下 <code>npm start</code> 就行”。你照做，终端却说项目里没有这条启动脚本。</p>
+<section class="terminal"><div>实验终端输出 <span>第一次尝试</span></div><pre><b>❯</b> npm start
+<em>npm error</em> Missing script: "start"</pre></section>
+<p>你大概会打开 <code>package.json</code> 找到项目实际声明的命令，再跑一遍。把这件事交给 Agent，遇到同样的错误，它怎么知道接下来该看哪个文件？</p>
+<h2 id="loop">先把失败送回去</h2>
+<p>在下面的实验中，模型第一次只提出了一个动作。执行命令的是运行时提供的工具。倘若执行到此为止，知道命令失败的只有运行时，模型连那句报错都没见过。</p>
+<figure class="canvas">
+<svg viewBox="0 0 620 294" role="img" aria-label="应用调用一次 SDK，Harness 请求模型、分派工具，工具结果进入会话后随下一次请求回到模型。没有新调用并满足结束条件时返回应用。">
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--green)"/></marker></defs>
+<rect x="171" y="15" width="433" height="264" rx="15" class="base"/>
+<text x="221" y="39" class="tiny">Harness</text>
+<g class="lines"><path d="M138 85H209"/><path d="M341 85H455"/><path d="M519 114V208"/><path class="return" d="M456 233H343"/><path class="return" d="M276 208V115"/><path class="return" d="M230 114V164H79V114"/></g>
+<g class="node"><rect x="19" y="59" width="119" height="54"/><rect x="211" y="59" width="130" height="54"/><rect x="457" y="59" width="125" height="54"/><rect x="457" y="209" width="125" height="51"/><rect x="211" y="209" width="130" height="51"/></g>
+<g class="lbl"><text x="79" y="92">你的应用</text><text x="276" y="92">请求模型</text><text x="519" y="92">分派工具</text><text x="519" y="241">执行命令</text><text x="276" y="241">写入会话</text></g>
+<g class="tiny"><text x="173" y="73">run()</text><text x="399" y="73">提出调用</text><text x="552" y="164">Bash</text><text x="399" y="220">带回报错</text><text x="341" y="165">下次带上结果</text><text x="147" y="186">满足退出条件</text></g>
+</svg><figcaption>蓝线跟踪调用，绿线跟踪结果。模型服务和终端由运行时调用，图中省略网络与进程边界。</figcaption></figure>
+<p>这里的 <b>Agent Loop</b> 就是 Harness 反复做的一件事。把当前知道的材料交给模型，让它选下一步。如果它提出工具调用，框架执行并记下结果，再判断是否继续。循环给了模型改变主意的机会。至于查哪个文件，取决于模型得到的线索和可用工具。</p>
+<h2 id="sim">查到命令，就能说可以运行吗？</h2>
+<p>目标始终相同。找出启动命令，并跑一次项目自带的自检。实验里的 <code>dev</code> 是模拟启动入口，只打印端口后退出，不会监听网络。<code>check</code> 用来验证启动配置。两条脚本进入同一个程序。它先读取配置，检查端口是否为 1 到 65535 之间的整数，自检通过后才产生一次性的 <code>READY</code> 标记。</p>
+<div class="notice">本地实验回放 · 使用 Linux 上的最小运行配置 sdk-minimal。SDK 和工具真实执行，模型回复由脚本控制。下面切换的是已记录的运行，不会在你的电脑上执行命令。</div>
+<noscript><style>.lab,#predict,#theme{display:none}</style>
+<p>当前阅读器未启用脚本。下面是最小配置下四次模型请求的静态记录，下载到浏览器可切换实验。</p>
+<ol><li>尝试 npm start，返回缺少 start，退出码为 1。</li><li>通过 Bash 查看 package.json，发现 dev 和 check。</li><li>运行 npm run check，自检返回随机标记。删掉配置后则返回 CONFIG_MISSING。</li><li>模型给出启动命令和自检标记，或报告配置缺失。</li></ol>
+</noscript><section class="lab" aria-label="选择运行记录">
+<div class="switch" id="strategy"><button data-case="say">照抄说明</button><button data-case="inspect">查到命令就停</button><button data-case="verify">执行自检</button><button data-case="missing">删掉配置</button></div>
+<div class="lane"><div id="meter"></div><div id="rail"></div><div id="frame" aria-live="polite"></div>
+<div class="ctrl"><button id="prev">← 上一步</button><span id="count"></span><button id="next">下一步 →</button></div></div></section>
+<p>“查到命令就停”和“执行自检”都能回答 <code>npm run dev</code>。前者读到了脚本声明，后者还运行了配置文件里找到的 <code>npm run check</code>。本次自检没有启动网络服务。若要承诺服务可用，还得启动服务并请求健康接口。</p>
+<h3>换一份输入，判断会不会变？</h3>
+<p>选“删掉配置”，跳到第四次请求。项目的脚本和启动命令没有变，可运行条件变了。前三次模型选择完全相同，直到最后一次请求收到 <code>CONFIG_MISSING</code>，回答才变成“缺少配置”。两次的 SDK 结束原因都是 <code>completed</code>。</p>
+<h3>把主动权交给谁？</h3>
+<p>手工操作时，你把终端报错复制到聊天框里。Harness 接过了这份工作，但不会替模型判断“缺少启动脚本”应该查哪个文件。下面把普通路径缩成几行，先忽略审批、取消和中途追加的消息。</p>
+<div class="terminal"><div>控制流示意 <span>省略异常路径</span></div><pre>反复执行
+    回复 = 询问模型（会话里的可见消息，可用工具）
+    记下回复
+    如果没有工具指令，退出循环
+    执行工具，把结果写进会话
+    如果工具要求结束，退出循环
+    带上刚才的结果，回到开头</pre></div>
+<p>在自己的 Python 应用里，只需提交这一次请求。下面的 <code>harness</code> 指已初始化的 SDK 对象。实验脚本把它连接到本地模拟端点，便于逐次检查模型实际收到了什么。</p>
+<div class="terminal"><div>应用端 · Python</div><pre>result = harness.run("旧说明说用 npm start。请找出这个项目的启动命令，并做一次启动自检。")
+for event in result.events:
+    if event["type"] == "tool/result":
+        print(event["data"]["message"])
+print(result.finish_reason, result.final_response)</pre></div>
+<details><summary>在本地复现这组实验</summary><p>在装有 Node.js 和 npm 的 Linux 隔离开发环境中，进入本项目 test 分支根目录。需要 Python 3.12，安装依赖需要联网。示例不会请求在线模型，也不会运行你的项目。</p>
+<div class="terminal"><pre>python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m examples.first_run</pre></div><p>脚本只在临时目录中生成并运行受控样例。不要将未审查的仓库交给有 Shell 权限的工具。最后一行是全部记录，随机标记每次不同。</p></details>
+<h2 id="src">从第二次请求倒查源码</h2>
+<p>如果循环真的把报错交还给模型，第二次请求中就应出现第一次工具输出，且指向同一次调用。实验脚本逐项核对了运行时事件与本地模型端收到的内容。</p>
+<p class="meta">以下为 DeepSeek Harness 官方源码选段 · 694d7922。行号链接可核对原文。源码快照与实验使用的发行包分别标注，不假定二者逐行相同。</p>
+<h3>① 第二次多了什么？</h3>
+<p>除了原始问题，模型还会看到上次助手提出的调用，以及对应的工具结果。只给一句“缺少 start”会丢掉来历。保留调用编号，就能把它和前一次 <code>npm start</code> 对上。</p>
+<div id="pair"></div>
+<p class="meta">本次本地模型接口收到的第二次请求，按字段摘录。两处相同的编号将指令和结果配对。下方是运行时写入会话时的内部字段名。</p>
+<details><summary>结果怎样写入会话</summary>{{log:256,258}}</details>
+<p>上面写入会话的是一条事件。会话同时还保存用量等记录。每次发请求前，<code>deriveMessages()</code> 从当前可见记录中取出模型需要的消息。下方第一段说明工具结果会交出它携带的消息，第二段把整理好的列表放进请求。</p>
+<details><summary>结果怎样成为下次请求的一条消息</summary>{{view:145}}{{derive:710,719}}</details>
+<p>如果只把结果打印到终端，漏了写入会话这一步，下一次请求就没有这条工具消息。应用界面看得到报错，也无法弥补模型输入里少掉的内容。</p>
+<h3>② 是谁又发了一次请求？</h3>
+<p>Python 的 <code>run()</code> 先订阅通知，再提交用户输入。之后由运行时推进步骤。一次用户提交和一次模型请求在这里分开。</p>
+<details><summary>SDK 在哪里提交输入</summary>{{entry:243,244}}</details>
+<p>模型的答复可以同时含文字和指令。第 568 行逐块挑出工具指令。只写“我去查一下”时，列表仍然为空，这一步就返回完成。若输出因长度截断，第 566 行更早返回，避免拿不完整的参数执行。</p>
+<details><summary>模型回复如何触发一次工具调用</summary>{{decision:566,568,569,572}}</details>
+<p>工具批次返回后，第 579 行问的是“这批工具要求结束本轮吗”。返回 <code>null</code> 表示本步没有提出结束要求，即便工具返回了好几行报错，仍可继续。</p>
+<details><summary>工具有返回值，为什么这里仍会返回 null</summary>{{back:579}}</details>
+<p>普通路径上，有结束原因且下一步收件箱为空时，框架才准备收尾。发出即将停止的通知后，它又检查了一次。通知期间若来了补充指令，不能把它丢在门外。</p>
+<details><summary>为什么退出前检查两次收件箱</summary>{{inbox:378,382}}</details>
+<details><summary>用官方测试核对“结果进入下次请求”</summary><p>上游测试用一个原样返回输入的工具，故意把任务简化。它检查了两次请求，还检查了第二次的工具编号、错误状态和具体内容。我们的实验多走几步，验证的方法相同。</p>{{proof:517,520,524,525}}</details>
+<h2 id="deep">命令失败了，为什么工具没报错？</h2>
+<p>在最小配置的自检记录里，第一条命令出现了一个容易误读的组合。命令行报告启动失败，工具却没有把这次调用标记为错误，最终 SDK 也正常结束。三个信号分别回答不同的问题。</p>
+<div id="signals"></div>
+<p>再把同一条命令的参数改坏。切换到本次完整配置后，Bash 除了命令还要求填写用途。少传它时，连 npm 都还没启动。这种失败应先修调用参数，重写项目启动脚本没有用。</p>
+<div id="bad"></div>
+<details><summary>工具返回值如何进入结果？</summary><p>第 394 行调用实际工具。工具正常返回时，框架先生成成功结果。命令本身的失败信息仍可能保存在正文里。不同工具如何报告失败，需要逐个核对。</p>{{dispatch:394,395}}</details>
+<h2 id="profile">拿掉 read，文件还能读吗？</h2>
+<p>回放里，模型通过 Bash 调用 <code>cat</code> 读文件。换成完整的 <code>sdk</code> 配置，同一项目会多出一个专用的 <code>read</code> 工具。假如应用只检查工具清单里有没有 <code>read</code>，能据此判断文件不可访问吗？</p>
+<div id="predict" class="choices"><button data-pick="stop">可以，去掉 read 就够了</button><button data-pick="shell">还要检查其他执行路径</button></div>
+<div id="prediction" role="status"></div>
+<div id="profiles"></div>
+<p>模型替身优先选 <code>read</code>，没有它时请求 Bash 执行 <code>cat package.json</code>。两种配置都找到了脚本。本次 Shell 有权访问该文件。若数据不能被读取，应从操作系统、隔离环境或数据服务端限制访问。两套配置有多处差异，不能把所有差异归因于一个开关。</p>
+<details><summary>为什么同一个 SDK 能走两条读取路径？</summary><p>最小配置关闭了专用的文本读取，图片读取单独开启。文件插件装载时，根据配置选择是否注册文本读取能力。组装提示前，Harness 捕获该步骤的工具。</p>{{config:50,51}}{{tool:90,91}}{{snapshot:295}}</details>
+<h3>什么时候可以省掉这整个循环？</h3>
+<p>如果每个仓库都约定把自检放在同一个固定入口，直接用程序执行并核对退出状态，成本更低，也更容易复现。就连这个小实验，规则写死也能跑通。它证明了结果怎样回传，无法证明模型会自己找到正确答案。</p>
+<p>真正需要选择的是未知项目。比如说明移到了子目录，项目又同时提供三个启动配置。此时可以让模型依据刚看到的内容，决定继续查文件还是追问用户要哪个环境。应用仍需规定可读范围、执行预算与验收条件。</p>
+<section class="quiz"><div class="tag">换一个任务</div><h3>哪份报表可以交付？</h3>
+<p>两次任务都返回 completed。周报导出命令退出码为 0，下载链接指向上周的旧文件。月报服务已生成本月的新文件，但当前用户的下载权限尚未确认。</p>
+<label for="conditions">如果由你的应用决定是否发送链接，需要核对哪些条件？</label>
+<textarea id="conditions" rows="3" placeholder="写下判断依据，内容只留在当前页面"></textarea>
+<details><summary>对照一种验收办法</summary><p>两份都不能直接发。先把文件与本次任务、报告周期对应，再从可信服务核实内容和权限。只核对退出码会把旧文件交出去，只看生成时间则容易遗漏权限。</p>
+<div class="terminal"><div>应用判断示意 · Python</div><pre>def deliverable(job, file, user):
+    return (file.job_id == job.id
+            and file.period == job.period
+            and content_valid(file)
+            and can_download(user, file))</pre></div><p>这段示意只列交付条件。实际下载时，服务端仍需核验当前身份和权限。</p></details></section>
+<h3>留给下一章的问题</h3><p>既然 Shell 已经可以读文件，为什么还需要专门的 <code>read</code>？想想刚才两种读取路径。要把一次读取限制在指定目录和行数内，哪一种输入更容易在执行前检查？</p>
+<details id="evidence"><summary>实验记录与复现条件</summary>
+<p>Linux · Python 3.12 · DeepSeek Harness SDK 与运行时 0.3.0rc2。只运行自建的临时项目。输入里的旧说明是实验设定。每次调用使用独立的临时 Harness 主目录、同一项目文件和同一问题。本页只展示相关工具，折叠了命令输出中的无关提示。</p>
+<p>表格每行一次调用。最后一行移除了 config.json。模拟模型读取上一步返回内容，按预设条件选择下一条指令。自检标记在执行时随机生成。工具编号和回传内容由脚本核对，页面展示摘要。</p>
+<div id="records"></div>
+<p><a href="https://github.com/aihao16888/learn-deepseek-harness/blob/test/examples/first_run.py">查看实验脚本 ↗</a>　<a href="https://github.com/deepseek-ai/deepseek-harness/blob/694d792285df923a7c11ae86cd107c66d8e082e8/python/sdk/examples/README.md">官方最小配置示例 ↗</a></p>
+</details>
+<footer>Learn DeepSeek Harness　 ·　 工具与执行　01 <details><summary>上游源码许可</summary><pre>{{license}}</pre></details></footer>
+</main></div>
+<script>const runs={{runs}};</script><script>{{js}}</script>
+</html>
