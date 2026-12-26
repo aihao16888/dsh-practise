@@ -14,7 +14,7 @@ export function firstRun(){
     const parts=lines.map((line,i)=>`<span class="${focus.includes(start+i)?'hit':''}"><i>${start+i}</i>${escape(line.slice(indent))}</span>`);
     return `<div class="listing"><a href="${link}" target="_blank" rel="noopener">${path.split('/').pop()} · L${start}–${end} ↗</a><pre>${parts.join('')}</pre></div>`;
   }
-  const tokens={css:read('first-run.css'),js:read('first-run.js'),license:escape(read(directory+'../LICENSE-DeepSeek.txt')),
+  const tokens={example:escape(read('../../examples/first_agent.py').trim()),css:read('first-run.css'),js:read('first-run.js'),license:escape(read(directory+'../LICENSE-DeepSeek.txt')),
     runs:JSON.stringify(JSON.parse(read(directory+'runs.json'))).replaceAll('<','\\u003c')};
   return read(directory+'lesson.html').replace(/\{\{(\w+)(?::([\d,]+))?\}\}/g,
     (_,key,lines)=>lines?listing(key,lines):tokens[key]);

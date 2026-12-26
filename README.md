@@ -6,13 +6,14 @@
 
 **课程研究**　[R01 · 仓库组织与发布验证](docs/learn-claude-code-repository.md) · [R02 · 逐课对照与第一课试教](docs/learn-claude-code-curriculum.md) · [R03 · 网站交互与动态线图](docs/learn-claude-code-interaction.md) · [Claude Code 与 DSH 机制比较](docs/product-design.md#comparison)
 
-## 工具与执行 · 第一章试读
+## 工具与执行 · 第一章
 
-在仓库根目录执行 `npm run dev`，打开 [一次 run，四次模型请求](http://127.0.0.1:5173/first-run)。用同一个项目检验三种答案的依据，再更换 Profile 看文件从哪里读出。页面使用已采集的结果，无需密钥。
+在仓库根目录执行 `npm run dev`，打开 [查得到启动命令，为什么跑不了自检？](http://127.0.0.1:5173/first-run)。在同一个 sdk-minimal 环境中改变 read 和 bash，改名或移走配置，追踪模型看见的工具、下一次请求和业务结果。页面使用已采集的结果，无需密钥。
 
-- [教学设计](course/first-run/design.md) · [讲义](course/first-run/lesson.html) · [八组记录](course/first-run/runs.json)
+- [教学设计](course/first-run/design.md) · [讲义](course/first-run/lesson.html) · [实验记录](course/first-run/runs.json)
 - 独立导出可执行 `node frontend/learn/first-run.mjs Agent-Loop.html`。原版课程与导出命令保留。
-- [复现实验](examples/first_run.py) 需要 Linux、Python 3.12、requirements.txt 固定的 SDK、Node.js 与 npm。在独立的开发环境运行 `python -m examples.first_run`。脚本创建临时项目、启动本地模型替身和 SDK，并执行受控命令。随机自检标记每次不同，其他环境可能出现不同输出。不要用未知项目替换实验材料。
+- [最小 Agent](examples/first_agent.py) 与下方实验使用相同环境。执行 `python -m examples.first_agent`，先看工具清单和请求次数，再对照两次自检的不同结果。
+- [复现实验](examples/capability_lab.py) 需要 Linux、Python 3.12、requirements.txt 固定的 SDK、Node.js 与 npm。在独立的开发环境运行 `python -m examples.capability_lab`。脚本创建临时项目、启动本地模型替身和 SDK，并执行受控命令。随机自检标记每次不同，其他环境可能出现不同输出。不要用未知项目替换实验材料。
 - 固定源码选段的版本见 [excerpts.json](course/first-run/excerpts.json)。在对应版本的上游源码根目录设置环境变量 `DSH_SOURCE` 指向该目录，再在本项目运行 `npm test` 可以核对行号。
 
 ## 历史课程 · 用同一个 Agent 学会做取舍

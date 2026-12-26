@@ -152,6 +152,70 @@
         "    expect(message.content).toEqual([{ type: 'text', text: 'echo: ping' }])",
         ""
       ]
+    },
+    "defaults": {
+      "path": "packages/fs/tool-fs/src/index.ts",
+      "start": 51,
+      "lines": [
+        "export const Config: z<Config> = z.object({",
+        "  read: z.boolean().default(true),",
+        "  readImage: z.boolean().default(true),",
+        "  write: z.boolean().default(true),",
+        "  edit: z.boolean().default(true),",
+        "  applyPatch: z.boolean(),"
+      ]
+    },
+    "resolve": {
+      "path": "packages/fs/tool-fs/src/index.ts",
+      "start": 69,
+      "lines": [
+        "/** Decide `applyPatch` from `edit` when the composition leaves it unset. */",
+        "function resolveConfig(config: ParsedConfig): ResolvedConfig {",
+        "  return { ...config, applyPatch: config.applyPatch ?? config.edit }",
+        "}"
+      ]
+    },
+    "bash": {
+      "path": "packages/bundle/sdk-minimal/cordis.patch.yml",
+      "start": 145,
+      "lines": [
+        "    - id: persistent-bash",
+        "      name: '@deepseek-ai/dsh-tool-bash-persistent'",
+        "      disabled: !!js process.platform === 'win32'",
+        "      config:"
+      ]
+    },
+    "overlay": {
+      "path": "packages/bundle/base/cordis.patch.yml",
+      "start": 6,
+      "lines": [
+        "# A patch replaces the targeted row's whole `config` rather than merging into",
+        "# it, so a row whose value differs by mode does NOT live here: it belongs to",
+        "# each mode bundle, keeping any single row down to one bundle layer plus the",
+        "# user's. Mode-specific rows appear below only with shared plugin identity and"
+      ]
+    },
+    "api": {
+      "path": "python/sdk/src/deepseek_harness/api.py",
+      "start": 129,
+      "lines": [
+        "        self._client = HarnessClient(",
+        "            HarnessConfig(",
+        "                dsh_bin=self.config.dsh_bin,",
+        "                profile=self.config.profile,",
+        "                patches=self.config.patches,",
+        "                dsh_home=self.config.dsh_home,",
+        "                cwd=runtime_cwd,"
+      ]
+    },
+    "start": {
+      "path": "python/sdk/src/deepseek_harness/api.py",
+      "start": 197,
+      "lines": [
+        "    ) -> RunResult:",
+        "        \"\"\"Run input to completion on a fresh or named Session and return its RunResult.\"\"\"",
+        "        return self.start_session(session_id).run(input, on_notification=on_notification, time_zone=time_zone)"
+      ]
     }
   }
 }

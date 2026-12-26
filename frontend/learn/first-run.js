@@ -1,73 +1,157 @@
-const by=id=>document.getElementById(id);
-const find=(strategy,profile='sdk-minimal')=>runs.find(r=>r.case===strategy&&r.profile===profile);
-const html=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-const code=s=>'<code>'+html(s)+'</code>';
-const all=q=>Array.from(document.querySelectorAll(q));
-const paths={say:'照抄说明',inspect:'只查配置',verify:'执行自检',bad:'缺少参数',missing:'删掉配置'};
-function stepData(r,i){
-  const action=r.actions[i],prev=r.actions[i-1];
-  const last=!action;
-  return {label:last?'交回答案':['尝试启动','检查配置','执行自检'][i],
-    received:prev?prev.output:'旧说明说用 npm start。请找出这个项目的启动命令，并做一次启动自检。',
-    choice:last?r.answer:action.tool+'  ·  '+action.argument,
-    reason:last?({say:'唯一依据是用户转述的旧说明。没有任何工具结果。',inspect:'文件声明了 dev。入口能否运行仍未验证。',missing:'配置缺失。脚本仍然存在，但本次自检没有通过。',verify:'自检进程产生的随机标记已回到模型。这次证据比配置多了一步。'})[r.case]:
-    ['模型请求尝试旧命令。工具报告缺少 start，下一步才有理由查配置。','失败信息改变了下一步。用 Shell 查看项目实际声明的脚本。','文件声明了 check 脚本。运行它检查端口配置。'][i]};
+const el=id=>document.getElementById(id);
+const put=(id,value)=>{el(id).textContent=value};
+const on=(id,fn)=>{el(id).onclick=fn};
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const flags={read:false,bash:false,renamed:false,missing:false};
+function find({read,bash,renamed,missing}){
+  return lab.runs.find(r=>!r.partial && r.read===read && r.bash===bash && r.renamed===renamed && r.present===!missing);
 }
-let active='verify',at=0;
-function draw(){
- const r=find(active),s=stepData(r,at),action=r.actions[at];
- all('[data-case]').forEach(b=>b.setAttribute('aria-pressed',String(active===b.dataset.case)));
- by('meter').textContent=`sdk-minimal　·　1 次 run　/　${r.requests} 次模型请求　/　${r.actions.length} 次工具调用`;
- by('rail').innerHTML=Array.from({length:r.requests},(_,i)=>`<button data-hop="${i}" aria-pressed="${at===i}"><span>${i+1}</span>${stepData(r,i).label}</button>`).join('');
- by('frame').innerHTML=`<div><small>${at?'本次新增的工具结果':'用户的任务'}</small>${code(s.received)}</div>
- <div><small>${action?'模型提出调用':'模型返回文字'}</small>${code(s.choice)}</div>
- ${action?`<div><small>工具交回</small>${code(action.output)}</div>`:''}<p>${s.reason}</p>`;
- by('count').textContent=`请求 ${at+1} / ${r.requests}`;
- by('prev').disabled=at===0;by('next').disabled=at===r.requests-1;
+const cmd=step=>step.args.command||step.args.file_path;
+function assess(run){
+  const step=run.steps[1];
+  if(!step)return '未执行';
+  return !step.error && step.call===step.returned && step.exit===0 && /^READY-[a-f0-9]{12}$/.test(step.output)?'通过':'失败';
 }
-function changeStep(n){
- if(n>=0&&n<find(active).requests){at=n;draw()}
-}
-function profiles(){
- return ['sdk-minimal','sdk'].map(p=>{
-  const r=find('verify',p),act=r.actions[1];
-  return `<section><h3>${p}</h3><small>相关工具　${Object.keys(r.schemas).join(' · ')}</small><div class="track"><b>${act.tool}</b>${code(act.argument)}<span>找到 dev 脚本</span></div></section>`;
- }).join('');
-}
-function table(rows){
- return '<div class="table"><table>'+rows.map((row,i)=>'<tr>'+row.map(x=>i?'<td>'+html(x)+'</td>':'<th>'+html(x)+'</th>').join('')+'</tr>').join('')+'</table></div>';
-}
-const full=find('verify'),bad=find('bad','sdk');
-function init(){
- draw();
- const first=full.actions[0];
- by('pair').innerHTML=table([['第二次请求里的字段','配对编号','内容摘录'],['tool_use · id', first.call, first.argument],['tool_result · tool_use_id', first.feedback, first.output]]);
- by('profiles').innerHTML=profiles();
- by('signals').innerHTML=table([['观察位置','本次记录','能据此判断什么'],['Bash 工具','isError = '+full.actions[0].error,'调用返回了内容'],['npm start','退出码 '+full.actions[0].exit,'启动失败，缺少脚本'],['SDK 最终返回',full.finish,'本轮结束，不能单独证明成功']]);
- by('bad').innerHTML=`<div class="terminal"><div>sdk · 参数检查 <span>isError = ${bad.actions[0].error}</span></div><pre>${html(bad.actions[0].output)}</pre></div>`;
- by('records').innerHTML=table([['配置','选择','模型请求','工具调用','最终答复'],...runs.map(r=>[r.profile,paths[r.case],r.requests,r.actions.length,r.answer])]);
- by('outline').innerHTML=all('main h2').map(h=>`<a href="#${h.id}">${h.textContent}</a>`).join('');
- document.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  const d=b.dataset;
-  if(b.id==='theme')document.body.classList.toggle('night');
-  if(d.case){active=d.case;changeStep(0)}
-  if(b.id==='prev')changeStep(at-1);
-  if(b.id==='next')changeStep(at+1);
-  if(d.hop!==undefined){changeStep(+d.hop);by('rail').querySelector('[aria-pressed=true]').focus({preventScroll:true})}
-  if(d.pick){
-    all('[data-pick]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-    by('prediction').textContent=d.pick==='shell'?'对。最小配置仍然能用 Bash 读文件。':'本次实验里，去掉专用工具也没有阻止 Shell 访问文件。';
+const panel=(title,v)=>`<div><small>${title}</small><strong>${esc(v)}</strong></div>`;
+function frame(r,index){
+  const before=r.steps[index-1], action=r.steps[index];
+  for(let i=0;i<r.requests;i++)el('f'+i).setAttribute('aria-pressed',i===index);
+  const input=before?before.output:lab.task;
+  const title=before?'新增工具结果 · '+before.returned+'　←　上次调用 '+before.call:'用户输入';
+  const output=action?action.name+'　'+cmd(action):r.answer;
+  const actionName=action?'模型请求调用 · '+action.call:'模型回复 · 无新调用';
+  const inference=index===0?(action?'还不知道脚本名，先取项目的命令清单。':'没有可用工具，只能向用户要文件。'):
+    index===1?(action?'从文件找到带 --check 的那一项，用它的名字拼出命令。':'知道了脚本名，但没有工具能执行它。'):
+    '自检已经返回。模型将结果告诉用户，这次没有再提出工具调用。';
+  const flow=action?[['模型提议',output],['Harness 执行',action.name+' · '+action.call],['写回会话',action.returned+' · '+(index?'退出码 '+action.exit:'脚本清单')]]:
+    [['模型回复','没有工具调用'],['Harness 检查','没有排队消息'],['结束本轮',r.finish]];
+  el('stages').innerHTML=flow.map(([name,value])=>panel(name,value)).join('');
+  const blocks=r.frames[index];
+  const history=blocks.messages.filter(b=>b.type==='tool_result');
+  const chips=history.map(b=>`<span class="${b.tool_use_id===before?.returned?'fresh':''}">${b.tool_use_id} · ${b.tool_use_id==='op1'?'文件内容':'自检输出'}</span>`).join('');
+  el('detail').innerHTML=`<div class="memory"><span>原问题</span>${chips}</div>
+    <small>${title}</small><pre>${esc(input)}</pre><p>${inference}</p>
+    <small>${actionName}</small><pre>${esc(output)}</pre>
+    <details><summary>核对本次请求中的工具名与消息块</summary>
+    <p>仅保留 tools 中的名称，以及 messages 里的工具调用与返回块。没有把系统提示或普通文字消息列在这里。</p>
+    <pre>${esc(JSON.stringify(blocks,null,2))}</pre></details>`;
+  if(action){
+    el('detail').insertAdjacentHTML('beforeend',`<button id="advance">看结果如何进入第 ${index+2} 次请求 →</button>`);
+    on('advance',()=>frame(r,index+1));
   }
- });
- const links=all('nav a, #outline a');
- function sync(){
-  for(const parent of ['nav','#outline']){
-   const local=links.filter(a=>a.closest(parent));
-   const current=local.filter(a=>by(a.hash.slice(1)).getBoundingClientRect().top<=152).pop()||local[0];
-   local.forEach(a=>a===current?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
-  }
- }
- sync();window.addEventListener('scroll',sync,{passive:true});
 }
-if(typeof document!=='undefined')init();
+function replay(r){
+  el('frames').innerHTML=Array.from({length:r.requests},(_,i)=>`<button id="f${i}">第 ${i+1} 次 · ${['提问','收到脚本','收到自检结果'][i]}</button>`).join('');
+  for(let i=0;i<r.requests;i++)on('f'+i,()=>frame(r,i));
+  frame(r,0);
+  const step=r.steps[1];
+  el('verdict').innerHTML=panel('SDK · 会话结束原因',r.finish)+panel('自检工具 · isError',step?String(step.error):'没有调用')+panel('自检进程 · 退出码',step?step.exit:'—');
+  put('decision',!step?'没有自检的调用记录。会话虽然结束了，应用仍应把自检记为“未执行”。':
+    assess(r)==='通过'?'进程正常退出，返回了 '+step.output+'。本次配置自检通过。':
+    'Bash 成功带回了失败信息 '+step.output+'。工具完成了工作，进程却以 1 退出。应用应报告配置缺失。');
+  put('selected',(r.tools.join(' + ')||'无工具')+'　·　'+r.requests+' 次请求');
+}
+function guide(){
+  const {read,bash,missing}=flags;
+  if(!read&&!bash)return ['加上 read →',{read:true}];
+  if(!bash)return ['加上 bash →',{bash:true}];
+  if(missing)return ['放回配置文件 →',{missing:false}];
+  if(read)return ['关掉 read，还能读吗？',{read:false}];
+  return ['移走配置，观察失败 →',{missing:true}];
+}
+function render(previous){
+  const r=find(flags), [first,last]=r.steps;
+  const {read,bash,renamed,missing}=flags;
+  const ok=assess(r)==='通过', has=!!first;
+  const names=has?Object.keys(JSON.parse(first.output).scripts):[];
+  for(const k of Object.keys(flags))el(k).setAttribute('aria-pressed',flags[k]);
+  const active={viaRead:read,viaShell:bash,fileRead:read,fileCat:bash&&!read,execute:bash,fromFile:has,fromCheck:bash,loop:has,
+    reader:read,shell:bash,file:has,check:bash,return:has};
+  for(const [id,value] of Object.entries(active))el(id).classList.toggle('off',!value);
+  el('check').classList.toggle('fail',bash&&!ok);
+  el('outcome').classList.toggle('good',ok);
+  put('turns',r.requests+' 次请求');
+  put('readLabel',read?'读文件':'未提供');
+  put('shellLabel',!bash?'未提供':read?'执行自检':'读取 + 自检');
+  put('scripts',has?names.join(' · '):'未读取');
+  put('checkName',last?cmd(last):'配置自检');
+  put('status',last?'退出码 '+last.exit:'未执行');
+  put('return',!has?'无结果写回':bash?'两次写回会话':'脚本写回会话');
+  put('command',has?'npm run '+names[0]:'启动命令未知');
+  put('outcome','配置自检 · '+assess(r));
+  const headline=!has?'没有工具，第一次回复就结束了。':!bash?'读到了脚本，还没有执行它。':!read?'关了 read，文件依然能读。':!ok?'自检失败了，会话却正常结束。':'同一条用户输入，模型收到了三次请求。';
+  const why=!has?'模型替身请用户提供文件。项目里有什么，它现在无从得知。':!bash?'read 带回了 '+names.join(' 和 ')+' 两条脚本。它能看见自检命令，但无法运行。':
+    (read?'读完 package.json，模型才提出执行 '+cmd(last)+'。':'Bash 先运行 cat package.json，再运行 '+cmd(last)+'。限制读文件还要管住其他读取路径。')+
+    (ok?'工具返回 '+last.output+'。':'进程返回 CONFIG_MISSING。');
+  put('delta',headline);
+  put('why',why);
+  el('diagram').setAttribute('aria-label',headline+why);
+  const [label,update]=guide();
+  put('guide',label);
+  on('guide',()=>change(update));
+  const state=(renamed?'serve / verify':'dev / check')+'　·　'+(missing?'缺少 config.json':'config.json 存在');
+  const diff=previous? '　｜　'+previous.requests+' → '+r.requests+' 次请求，'+assess(previous)+' → '+assess(r):'';
+  put('change',state+diff);
+  put('patch',r.patch.trim());
+  put('tools',r.tools.join('、')||'零个');
+  put('branch','顶部实验选中的运行　·　'+(has?'第一次回复要求 '+first.name+' 执行 '+cmd(first)+'。到了第 '+r.requests+' 次回复，调用数量才变成零。':'本次第一条回复只有文字。没有调用交给执行器，也没有新消息排队。'));
+  replay(r);
+}
+function change(update){
+  const previous=find(flags);
+  Object.assign(flags,update);
+  render(previous);
+}
+for(const k of Object.keys(flags))on(k,()=>change({[k]:!flags[k]}));
+on('reset',()=>change({read:false,bash:false,renamed:false,missing:false}));
+const reference=(renamed=false,missing=false)=>find({read:true,bash:true,renamed,missing});
+on('full',()=>{change({read:true,bash:true});frame(find(flags),0)});
+on('failure',()=>{
+  const target=el('failedPair');
+  target.hidden=!target.hidden;
+  put('failure',target.hidden?'对照同一套工具下的成功与失败':'收起对照');
+  target.innerHTML='<p>独立对照 · 都给 read 和 bash，脚本名相同，只改变 config.json 是否存在。</p><div class="pair">'+
+    [reference(),reference(false,true)].map(r=>{
+      const last=r.steps[1];
+      return `<div><small>${r.present?'有配置':'缺少配置'} · ${assess(r)}</small><pre>finish_reason = ${r.finish}
+isError = ${last.error}
+exit = ${last.exit}</pre><strong>${last.output}</strong></div>`;
+    }).join('')+'</div><p>这里的 isError 描述工具返回。Bash 把失败的进程输出正常交了回来。只检查 completed 或 isError，就会把两次运行都判成成功。</p>';
+});
+const full=reference();
+el('removed').innerHTML=panel('原请求 · 保留两份结果',full.answer)+panel('只移除文件内容 · 自检标记仍在',full.without_file);
+function compareNames(renamed){
+  const r=reference(renamed);
+  const [first,last]=r.steps;
+  put('compareNames',renamed?'恢复原来的脚本名':'把 check 改名为 verify →');
+  put('fixed',renamed?'找不到这个脚本':'脚本存在');
+  put('picked',cmd(last));
+  put('basis','使用刚读到的 '+Object.keys(JSON.parse(first.output).scripts)[1]+' 字段');
+  el('names').innerHTML=`<small>第 2 次请求中的文件内容 · 摘录</small><pre>${esc(first.output)}</pre>`;
+  on('compareNames',()=>compareNames(!renamed));
+}
+compareNames(false);
+el('pitfall').innerHTML=[lab.runs.find(r=>r.partial),find({read:true,bash:false,renamed:false,missing:false})].map(r=>
+  `<div><small>${r.partial?'只写一个字段':'明确关闭其他文件能力'}</small><pre>${esc(r.patch.trim())}</pre><small>首次请求 · ${r.tools.length} 个工具</small><strong>${r.tools.join(' · ')}</strong></div>`).join('');
+const feedback={
+  choiceRead:'read 能读到脚本定义，但不能执行。把“读过配置”当成“自检通过”，会漏掉缺失文件。',
+  choiceShell:'Bash 能完成任务，也能运行别的命令。去掉 read 后仍能 cat 文件，就是反例。仅在提示里要求克制不足以限制执行。',
+  choiceService:'让服务端固定检查逻辑和目标范围，只接收经授权的项目标识。避免代跑可被仓库作者任意改写的脚本，也不接收命令字符串。返回项目、版本和检查结果，供应用核对。'
+};
+for(const id of Object.keys(feedback))on(id,()=>{
+  for(const key of Object.keys(feedback))el(key).setAttribute('aria-pressed',key===id);
+  put('feedback',feedback[id]);
+});
+if(typeof location!=='undefined'&&/^https?:$/.test(location.protocol)&&/^\/first-run\/?$/.test(location.pathname)){
+  el('home').href='/#path';put('home','学习路径');
+  el('next').href='/#read/s02';
+}
+if(typeof IntersectionObserver!=='undefined'){
+  const observer=new IntersectionObserver(entries=>{
+    for(const item of entries)if(item.isIntersecting){
+      document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('current',a.hash==='#'+item.target.id));
+    }
+  },{rootMargin:'-15% 0px -70% 0px'});
+  document.querySelectorAll('section').forEach(s=>observer.observe(s));
+}
+render();

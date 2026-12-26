@@ -7,11 +7,13 @@ const id=n=>'s'+String(n).padStart(2,'0');
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const highlight=s=>esc(s).replace(/(\/\/.*)|('[^']*')|\b(await|const|return|let|if|else|function|throw|true|false|undefined|new|try|catch|export|break|null)\b/g,(a,b,c)=>'<span class="'+(b?'cm':c?'str':'kw')+'">'+a+'</span>');
 const link=(url,t)=>`<a href="${url}" target="_blank" rel="noopener">${t} ↗</a>`;
+const topicURL=n=>n===1 && typeof location!=='undefined' && /^https?:$/.test(location.protocol)
+  ? '/first-run' : `#read/${id(n)}`;
 const topicLink=(n,t)=>`<a href="#read/${id(n)}">${t}</a>`;
 const footer=()=>`<footer>${link(root+'tree/'+sha,'DeepSeek Harness · '+sha.slice(0,8))}<details><summary>MIT 源码许可</summary><pre>${esc(notice)}</pre></details></footer>`;
 function sampleLink(){
   if(typeof location==='undefined'||!/^https?:$/.test(location.protocol))return '';
-  return '<a class="routeStart" href="/first-run">第一章试读 · 一次 run，四次模型请求 →</a>';
+  return '<a class="routeStart" href="/first-run">第一章 · 查得到启动命令，为什么跑不了自检？ →</a>';
 }
 function home(){
   return `<div class="landing">
@@ -38,7 +40,7 @@ function path(){
     ${buildRoad()}
     ${delivery()}
     <h2 class="catalogTitle">专题索引</h2>
-    ${groups.map((g,i)=>`<section class="band g${i}" id="group-${i+1}"><a href="#read/${id(i*4+1)}"><h2><i></i>${g} <span>→</span></h2><p>${goals[i]}</p></a>
+    ${groups.map((g,i)=>`<section class="band g${i}" id="group-${i+1}"><a href="${topicURL(i*4+1)}"><h2><i></i>${g} <span>→</span></h2><p>${goals[i]}</p></a>
     <div class="rail">${topics.slice(i*4,i*4+4).map((t,j)=>topicLink(4*i+j+1,`<small>${id(4*i+j+1)}</small> ${t.cn}`)).join('')}</div></section>`).join('')}
     <section class="module" id="compare"><h2>机制对照</h2><p>同一条链路上，两个相似的接口往往承担不同职责。</p>
     ${pairs.map(([k,a,b,c,d])=>topicLink(k,`<div class="pair"><div><code>${a}</code><p>${b}</p></div><div><code>${c}</code><p>${d}</p></div><small>${id(k)} ↗</small></div>`)).join('')}</section>
@@ -52,7 +54,7 @@ function showContents(dest){
 function sidebar(n,mode='learn'){
   return '<a class="catalogHome" href="#path">学习路径</a>'+(trailReturn&&n?`<a class="resumeTrail" href="${trailUrl(trailReturn.scenario,trailReturn.step)}">← 回到主线 · 第 ${trailReturn.step+1} 步</a>`:'')+groups.map((name,i)=>`<section class="g${i}"><a class="group" href="#group-${i+1}"><i></i>${name}</a>${topics.slice(i*4,i*4+4).map((t,j)=>{
     const k=i*4+j+1;
-    return `<a class="item" href="#read/${id(k)}" ${k===n&&mode!=='hooks'?'aria-current="page"':''} title="${t.name}"><small>${id(k)}</small>${t.cn}</a>`+(k===3?`<a class="item hookItem" href="#read/s03/hooks" ${n===3&&mode==='hooks'?'aria-current="page"':''}><small>↳</small>执行钩子</a>`:'');
+    return `<a class="item" href="${topicURL(k)}" ${k===n&&mode!=='hooks'?'aria-current="page"':''} title="${t.name}"><small>${id(k)}</small>${t.cn}</a>`+(k===3?`<a class="item hookItem" href="#read/s03/hooks" ${n===3&&mode==='hooks'?'aria-current="page"':''}><small>↳</small>执行钩子</a>`:'');
   }).join('')}</section>`).join('');
 }
 const state=new Map();
@@ -147,6 +149,9 @@ if(typeof document!=='undefined'){
       html='<h1>暂时无法读取本课</h1><p>'+esc(err.message)+'</p>'+picker+'<p><a href="#path">返回学习路径</a></p>';
     }
     main.innerHTML=html;
+    if(topicURL(1)==='/first-run'){
+      main.querySelectorAll('a[href="#read/s01"]').forEach(a=>a.href=topicURL(1));
+    }
     const contents=showContents(dest);
     document.body.classList.toggle('reading',contents);
     side.innerHTML=contents?sidebar(current,mode):'';
